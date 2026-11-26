@@ -38,7 +38,8 @@ def test_kpi_deltas_compare_with_previous_window(client, api_settings):
         "SELECT count(*) FROM transactions WHERE day::DATE BETWEEN ? AND ?",
         [date(2026, 10, 25), date(2026, 10, 31)],
     )
-    assert body["deltas"]["tx_count"] == pytest.approx(100 * (body["tx_count"] - prev) / prev)
+    expected = 100 * (body["tx_count"] - prev) / prev  # deltas are served rounded to 2 decimals
+    assert body["deltas"]["tx_count"] == pytest.approx(expected, abs=0.005)
     assert body["reference_label"] == "vs 2026-10-25 to 2026-10-31"
 
 

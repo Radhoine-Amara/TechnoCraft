@@ -1,6 +1,82 @@
 {
   "components": {
     "schemas": {
+      "Breakdown": {
+        "properties": {
+          "by": {
+            "enum": [
+              "channel",
+              "category",
+              "merchant"
+            ],
+            "title": "By",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BreakdownRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window"
+          }
+        },
+        "required": [
+          "by",
+          "window",
+          "rows"
+        ],
+        "title": "Breakdown",
+        "type": "object"
+      },
+      "BreakdownRow": {
+        "properties": {
+          "amount_sum": {
+            "title": "Amount Sum",
+            "type": "number"
+          },
+          "anomalies": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Flagged merchant-days; `null` for channels.",
+            "title": "Anomalies"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reject_rate": {
+            "title": "Reject Rate",
+            "type": "number"
+          },
+          "tx_count": {
+            "title": "Tx Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "tx_count",
+          "amount_sum",
+          "reject_rate",
+          "anomalies"
+        ],
+        "title": "BreakdownRow",
+        "type": "object"
+      },
       "FilterOptions": {
         "properties": {
           "categories": {
@@ -130,6 +206,60 @@
         "title": "Health",
         "type": "object"
       },
+      "HeatCell": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "declined": {
+            "title": "Declined",
+            "type": "integer"
+          },
+          "hour": {
+            "title": "Hour",
+            "type": "integer"
+          },
+          "tx_count": {
+            "title": "Tx Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "hour",
+          "tx_count",
+          "declined"
+        ],
+        "title": "HeatCell",
+        "type": "object"
+      },
+      "Hourly": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/HeatCell"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "window",
+          "cells"
+        ],
+        "title": "Hourly",
+        "type": "object"
+      },
       "Kpis": {
         "properties": {
           "active_merchants": {
@@ -222,6 +352,46 @@
         "title": "Kpis",
         "type": "object"
       },
+      "MerchantHealth": {
+        "properties": {
+          "benchmark": {
+            "description": "`network`: scored against the network benchmark (limited own history).",
+            "enum": [
+              "own_history",
+              "network"
+            ],
+            "title": "Benchmark",
+            "type": "string"
+          },
+          "health_band": {
+            "enum": [
+              "critical",
+              "watch",
+              "healthy"
+            ],
+            "title": "Health Band",
+            "type": "string"
+          },
+          "health_score": {
+            "description": "0-100, see config/triage.yaml `health`.",
+            "title": "Health Score",
+            "type": "number"
+          },
+          "is_new": {
+            "description": "Fewer own days than `health.new_merchant_days`.",
+            "title": "Is New",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "health_score",
+          "health_band",
+          "is_new",
+          "benchmark"
+        ],
+        "title": "MerchantHealth",
+        "type": "object"
+      },
       "MerchantOption": {
         "properties": {
           "category": {
@@ -247,6 +417,173 @@
         "title": "MerchantOption",
         "type": "object"
       },
+      "MerchantProfile": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "channel_mix": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Share of transactions per channel code.",
+            "title": "Channel Mix",
+            "type": "object"
+          },
+          "first_seen": {
+            "format": "date",
+            "title": "First Seen",
+            "type": "string"
+          },
+          "health": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MerchantHealth"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` when the merchant has no days in the window (not yet onboarded)."
+          },
+          "is_new_in_test": {
+            "title": "Is New In Test",
+            "type": "boolean"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/Kpis"
+          },
+          "last_seen": {
+            "format": "date",
+            "title": "Last Seen",
+            "type": "string"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "category",
+          "first_seen",
+          "last_seen",
+          "is_new_in_test",
+          "health",
+          "kpis",
+          "channel_mix"
+        ],
+        "title": "MerchantProfile",
+        "type": "object"
+      },
+      "MerchantSummary": {
+        "properties": {
+          "anomalies": {
+            "description": "Flagged days in the window.",
+            "title": "Anomalies",
+            "type": "integer"
+          },
+          "benchmark": {
+            "description": "`network`: scored against the network benchmark (limited own history).",
+            "enum": [
+              "own_history",
+              "network"
+            ],
+            "title": "Benchmark",
+            "type": "string"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "decline_rate": {
+            "title": "Decline Rate",
+            "type": "number"
+          },
+          "delta_tx_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "vs the previous equal period, in %.",
+            "title": "Delta Tx Pct"
+          },
+          "health_band": {
+            "enum": [
+              "critical",
+              "watch",
+              "healthy"
+            ],
+            "title": "Health Band",
+            "type": "string"
+          },
+          "health_score": {
+            "description": "0-100, see config/triage.yaml `health`.",
+            "title": "Health Score",
+            "type": "number"
+          },
+          "is_new": {
+            "description": "Fewer own days than `health.new_merchant_days`.",
+            "title": "Is New",
+            "type": "boolean"
+          },
+          "last_anomaly_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Most recent flagged day up to window end.",
+            "title": "Last Anomaly Day"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "tx_count": {
+            "title": "Tx Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "health_score",
+          "health_band",
+          "is_new",
+          "benchmark",
+          "merchant_id",
+          "category",
+          "tx_count",
+          "delta_tx_pct",
+          "decline_rate",
+          "anomalies",
+          "last_anomaly_day"
+        ],
+        "title": "MerchantSummary",
+        "type": "object"
+      },
       "Option": {
         "properties": {
           "label": {
@@ -265,6 +602,179 @@
           "label"
         ],
         "title": "Option",
+        "type": "object"
+      },
+      "Page_MerchantSummary_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[MerchantSummary]",
+        "type": "object"
+      },
+      "TimePoint": {
+        "properties": {
+          "anomaly_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Flagged merchant-days (day points only).",
+            "title": "Anomaly Count"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expected value from the detector's normal reference (tx_count, by day, without channel/status filters); `null` otherwise.",
+            "title": "Baseline"
+          },
+          "hi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Upper edge of the normal band (95%).",
+            "title": "Hi"
+          },
+          "holiday_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holiday Name"
+          },
+          "is_holiday": {
+            "title": "Is Holiday",
+            "type": "boolean"
+          },
+          "is_weekend": {
+            "description": "Algerian weekend: Friday and Saturday.",
+            "title": "Is Weekend",
+            "type": "boolean"
+          },
+          "lo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lower edge of the normal band (95%).",
+            "title": "Lo"
+          },
+          "t": {
+            "description": "`YYYY-MM-DD` (day) or `YYYY-MM-DDTHH:00` (hour).",
+            "title": "T",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Metric value; `null` for a rate with no transactions.",
+            "title": "Value"
+          }
+        },
+        "required": [
+          "t",
+          "value",
+          "baseline",
+          "lo",
+          "hi",
+          "anomaly_count",
+          "is_holiday",
+          "holiday_name",
+          "is_weekend"
+        ],
+        "title": "TimePoint",
+        "type": "object"
+      },
+      "Timeseries": {
+        "properties": {
+          "granularity": {
+            "enum": [
+              "day",
+              "hour"
+            ],
+            "title": "Granularity",
+            "type": "string"
+          },
+          "metric": {
+            "enum": [
+              "tx_count",
+              "amount_sum",
+              "reject_rate",
+              "cancel_rate"
+            ],
+            "title": "Metric",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TimePoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window"
+          }
+        },
+        "required": [
+          "metric",
+          "granularity",
+          "window",
+          "points"
+        ],
+        "title": "Timeseries",
         "type": "object"
       },
       "ValidationError": {
@@ -356,31 +866,98 @@
         ]
       }
     },
-    "/api/v1/meta/filters": {
+    "/api/v1/merchants": {
       "get": {
-        "operationId": "filters_api_v1_meta_filters_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FilterOptions"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Options for every filter",
-        "tags": [
-          "meta"
-        ]
-      }
-    },
-    "/api/v1/overview/kpis": {
-      "get": {
-        "operationId": "kpis_api_v1_overview_kpis_get",
+        "operationId": "list_merchants_api_v1_merchants_get",
         "parameters": [
+          {
+            "description": "Substring of id or category.",
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Substring of id or category.",
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "health",
+              "enum": [
+                "health",
+                "tx_count",
+                "delta_tx",
+                "decline_rate",
+                "anomalies",
+                "merchant_id"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "default": "asc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Order",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Repeatable merchant id filter.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "description": "Repeatable merchant id filter.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Merchant Id",
+              "type": "array"
+            }
+          },
           {
             "description": "First day (inclusive).",
             "in": "query",
@@ -420,6 +997,582 @@
             }
           },
           {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MerchantSummary_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Merchant health leaderboard (lowest score first by default)",
+        "tags": [
+          "merchants"
+        ]
+      }
+    },
+    "/api/v1/merchants/{merchant_id}": {
+      "get": {
+        "operationId": "merchant_profile_api_v1_merchants__merchant_id__get",
+        "parameters": [
+          {
+            "description": "Merchant id, e.g. `MER-1000`.",
+            "in": "path",
+            "name": "merchant_id",
+            "required": true,
+            "schema": {
+              "description": "Merchant id, e.g. `MER-1000`.",
+              "maxLength": 40,
+              "title": "Merchant Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Merchant profile",
+        "tags": [
+          "merchants"
+        ]
+      }
+    },
+    "/api/v1/merchants/{merchant_id}/hourly": {
+      "get": {
+        "operationId": "merchant_hourly_api_v1_merchants__merchant_id__hourly_get",
+        "parameters": [
+          {
+            "description": "Merchant id, e.g. `MER-1000`.",
+            "in": "path",
+            "name": "merchant_id",
+            "required": true,
+            "schema": {
+              "description": "Merchant id, e.g. `MER-1000`.",
+              "maxLength": 40,
+              "title": "Merchant Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hourly"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Day x hour heatmap",
+        "tags": [
+          "merchants"
+        ]
+      }
+    },
+    "/api/v1/merchants/{merchant_id}/timeseries": {
+      "get": {
+        "operationId": "merchant_timeseries_api_v1_merchants__merchant_id__timeseries_get",
+        "parameters": [
+          {
+            "description": "Merchant id, e.g. `MER-1000`.",
+            "in": "path",
+            "name": "merchant_id",
+            "required": true,
+            "schema": {
+              "description": "Merchant id, e.g. `MER-1000`.",
+              "maxLength": 40,
+              "title": "Merchant Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "metric",
+            "required": false,
+            "schema": {
+              "default": "tx_count",
+              "enum": [
+                "tx_count",
+                "amount_sum",
+                "reject_rate",
+                "cancel_rate"
+              ],
+              "title": "Metric",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "granularity",
+            "required": false,
+            "schema": {
+              "default": "day",
+              "enum": [
+                "day",
+                "hour"
+              ],
+              "title": "Granularity",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Timeseries"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Merchant trend with normal band (zero-activity days included)",
+        "tags": [
+          "merchants"
+        ]
+      }
+    },
+    "/api/v1/meta/filters": {
+      "get": {
+        "operationId": "filters_api_v1_meta_filters_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilterOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Options for every filter",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/api/v1/overview/breakdown": {
+      "get": {
+        "operationId": "breakdown_api_v1_overview_breakdown_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "by",
+            "required": false,
+            "schema": {
+              "default": "channel",
+              "enum": [
+                "channel",
+                "category",
+                "merchant"
+              ],
+              "title": "By",
+              "type": "string"
+            }
+          },
+          {
             "description": "Repeatable merchant id filter.",
             "in": "query",
             "name": "merchant_id",
@@ -431,6 +1584,186 @@
               },
               "title": "Merchant Id",
               "type": "array"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Breakdown"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Totals by channel, category, merchant",
+        "tags": [
+          "overview"
+        ]
+      }
+    },
+    "/api/v1/overview/kpis": {
+      "get": {
+        "operationId": "kpis_api_v1_overview_kpis_get",
+        "parameters": [
+          {
+            "description": "Repeatable merchant id filter.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "description": "Repeatable merchant id filter.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Merchant Id",
+              "type": "array"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
             }
           },
           {
@@ -514,6 +1847,178 @@
           }
         },
         "summary": "Network KPIs vs the previous equal period",
+        "tags": [
+          "overview"
+        ]
+      }
+    },
+    "/api/v1/overview/timeseries": {
+      "get": {
+        "operationId": "timeseries_api_v1_overview_timeseries_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "metric",
+            "required": false,
+            "schema": {
+              "default": "tx_count",
+              "enum": [
+                "tx_count",
+                "amount_sum",
+                "reject_rate",
+                "cancel_rate"
+              ],
+              "title": "Metric",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "granularity",
+            "required": false,
+            "schema": {
+              "default": "day",
+              "enum": [
+                "day",
+                "hour"
+              ],
+              "title": "Granularity",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Repeatable merchant id filter.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "description": "Repeatable merchant id filter.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Merchant Id",
+              "type": "array"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Timeseries"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Daily or hourly trend with normal band, anomaly and holiday markers",
         "tags": [
           "overview"
         ]
