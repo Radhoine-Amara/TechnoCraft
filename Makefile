@@ -2,7 +2,10 @@ PY        ?= backend/.venv/bin/python
 PIP       ?= backend/.venv/bin/pip
 RAW_FILES := X_train_transactions.csv X_test_transactions.csv y_train_labels.csv y_pred_template.csv
 
-.PHONY: help venv init data pipeline calibrate experiments stress verify reproduce test lint
+API_HOST  ?= 127.0.0.1
+API_PORT  ?= 8000
+
+.PHONY: help venv init data pipeline calibrate experiments stress verify reproduce api openapi test lint
 
 help:
 	@echo "venv        create backend/.venv and install pinned deps"
@@ -14,6 +17,8 @@ help:
 	@echo "stress      run stress tests -> outputs/reports/stress.md"
 	@echo "verify      re-run into a temp dir and compare the CSV SHA-256"
 	@echo "reproduce   init + data + pipeline + verify"
+	@echo "api         serve the REST API on http://$(API_HOST):$(API_PORT)/api/v1 (docs: /api/v1/docs)"
+	@echo "openapi     regenerate frontend/openapi.json from the API schemas"
 	@echo "test / lint"
 
 venv:
@@ -47,6 +52,12 @@ verify:
 	cd backend && ../$(PY) -m satim.pipeline verify
 
 reproduce: init data pipeline verify
+
+api:
+	cd backend && ../$(PY) -m uvicorn --factory satim.api.main:create_app --host $(API_HOST) --port $(API_PORT)
+
+openapi:
+	cd backend && ../$(PY) -m satim.api.openapi ../frontend/openapi.json
 
 test:
 	cd backend && ../$(PY) -m pytest

@@ -1,0 +1,523 @@
+{
+  "components": {
+    "schemas": {
+      "FilterOptions": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "date_max": {
+            "format": "date",
+            "title": "Date Max",
+            "type": "string"
+          },
+          "date_min": {
+            "format": "date",
+            "title": "Date Min",
+            "type": "string"
+          },
+          "merchants": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantOption"
+            },
+            "title": "Merchants",
+            "type": "array"
+          },
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "title": "Statuses",
+            "type": "array"
+          },
+          "test_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "First day of the unlabelled (test) period.",
+            "title": "Test Start"
+          }
+        },
+        "required": [
+          "merchants",
+          "categories",
+          "channels",
+          "statuses",
+          "date_min",
+          "date_max",
+          "test_start"
+        ],
+        "title": "FilterOptions",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "db": {
+            "enum": [
+              "ok",
+              "missing"
+            ],
+            "title": "Db",
+            "type": "string"
+          },
+          "db_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pipeline run that produced the served database.",
+            "title": "Db Run Id"
+          },
+          "llm": {
+            "enum": [
+              "up",
+              "down",
+              "disabled"
+            ],
+            "title": "Llm",
+            "type": "string"
+          },
+          "status": {
+            "description": "`degraded` if the database is missing.",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "db",
+          "db_run_id",
+          "llm"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "Kpis": {
+        "properties": {
+          "active_merchants": {
+            "description": "Merchants with at least one transaction.",
+            "title": "Active Merchants",
+            "type": "integer"
+          },
+          "amount_sum": {
+            "description": "Value of accepted, valid-amount transactions (DZD).",
+            "title": "Amount Sum",
+            "type": "number"
+          },
+          "anomalies": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Flagged merchant-days in `window` by criticality (merchant/category filters).",
+            "propertyNames": {
+              "enum": [
+                "Critical",
+                "High",
+                "Medium",
+                "Low"
+              ]
+            },
+            "title": "Anomalies",
+            "type": "object"
+          },
+          "approval_rate": {
+            "description": "Accepted / all transactions, 0-1.",
+            "title": "Approval Rate",
+            "type": "number"
+          },
+          "cancel_rate": {
+            "description": "(Cancelled + refunded) / all transactions, 0-1.",
+            "title": "Cancel Rate",
+            "type": "number"
+          },
+          "deltas": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Change vs `reference`: tx_count, amount_sum, active_merchants in % (relative); approval_rate, reject_rate, cancel_rate in percentage points. `null` when the reference value is 0.",
+            "title": "Deltas",
+            "type": "object"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/Window",
+            "description": "Equal-length period immediately before `window`."
+          },
+          "reference_label": {
+            "title": "Reference Label",
+            "type": "string"
+          },
+          "reject_rate": {
+            "description": "Declined / all transactions, 0-1.",
+            "title": "Reject Rate",
+            "type": "number"
+          },
+          "tx_count": {
+            "description": "Transactions, all statuses.",
+            "title": "Tx Count",
+            "type": "integer"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window",
+            "description": "Period the KPIs cover. Default: last 7 data days."
+          }
+        },
+        "required": [
+          "window",
+          "reference",
+          "reference_label",
+          "tx_count",
+          "amount_sum",
+          "approval_rate",
+          "reject_rate",
+          "cancel_rate",
+          "active_merchants",
+          "deltas",
+          "anomalies"
+        ],
+        "title": "Kpis",
+        "type": "object"
+      },
+      "MerchantOption": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "category"
+        ],
+        "title": "MerchantOption",
+        "type": "object"
+      },
+      "Option": {
+        "properties": {
+          "label": {
+            "description": "Plain-language label to display.",
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "description": "Value to send back as a query parameter.",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "Option",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "Window": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Window",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "SATIM Payment Anomaly Intelligence API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness, database and assistant status",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/api/v1/meta/filters": {
+      "get": {
+        "operationId": "filters_api_v1_meta_filters_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilterOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Options for every filter",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/api/v1/overview/kpis": {
+      "get": {
+        "operationId": "kpis_api_v1_overview_kpis_get",
+        "parameters": [
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Repeatable merchant id filter.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "description": "Repeatable merchant id filter.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Merchant Id",
+              "type": "array"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kpis"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Network KPIs vs the previous equal period",
+        "tags": [
+          "overview"
+        ]
+      }
+    }
+  }
+}
