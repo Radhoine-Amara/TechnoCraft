@@ -4,7 +4,7 @@ Template: `## DL-NNN — title (YYYY-MM-DD HH:MM)` / Options / Decision / Eviden
 Modeling decisions use the `MD-` prefix from the modeling plan.
 
 ## MD-01 — Statistical detector leads; supervised model becomes a challenger (2026-11-26 22:00)
-**Options:** LightGBM-led hybrid (02-architecture §6.1) · statistical tail-probability detector · unsupervised IsolationForest.
+**Options:** LightGBM-led hybrid (docs/design/02-architecture.md §6.1) · statistical tail-probability detector · unsupervised IsolationForest.
 **Decision:** statistical detector B1 is the production model; logistic regression (E6) and IsolationForest (E7) are reported challengers.
 **Evidence:** 31 positive days in only 7 episodes. Under leave-one-episode-merchant-out, E6 finds 4/7 episodes (PR-AUC 0.62) and E7 finds 5/7 (0.72), vs B1 7/7 (0.944).
 **What would change our mind:** substantially more labelled episodes, or a challenger beating B1 on LOEO PR-AUC *and* FPR.
