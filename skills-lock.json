@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "poteto-mode": {
+      "source": "backnotprop/pstack",
+      "commit": "c81f1bf680803f9e3f0cade6adb62593f43fb61f",
+      "sourceType": "github",
+      "skillPath": "skills/poteto-mode/SKILL.md",
+      "computedHash": "e633a251623d4099cc4bd3d328f40d9abb31998ba59f183f0ae946deb6a50503"
+    }
+  }
+}
