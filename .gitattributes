@@ -1,0 +1,2 @@
+outputs/y_pred_anomalies.csv -text
+outputs/y_pred_anomalies.sha256 -text
