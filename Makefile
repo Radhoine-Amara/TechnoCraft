@@ -7,7 +7,7 @@ RAW_FILES := X_train_transactions.csv X_test_transactions.csv y_train_labels.csv
 help:
 	@echo "venv        create backend/.venv and install pinned deps"
 	@echo "init        create .env with a fresh SATIM_PAN_SECRET (never overwrites)"
-	@echo "data        copy the 4 official CSVs into data/raw/"
+	@echo "data        check that the 4 official CSVs are in data/raw/ (they are not in git)"
 	@echo "pipeline    run the full anomaly pipeline -> outputs/y_pred_anomalies.csv"
 	@echo "calibrate   recompute the FPR-controlled threshold S* (prints; does not edit config)"
 	@echo "experiments run E1-E7 under the fixed protocol -> outputs/reports/experiments.md"
@@ -26,8 +26,9 @@ init:
 	  rm -f .env.bak && echo "created .env")
 
 data:
-	@mkdir -p data/raw
-	@for f in $(RAW_FILES); do test -f data/raw/$$f || cp $$f data/raw/$$f; done
+	@for f in $(RAW_FILES); do \
+	  test -f data/raw/$$f || { echo "missing data/raw/$$f - place the 4 official files in data/raw/ (see README)"; exit 1; }; \
+	done
 	@echo "data/raw ready"
 
 pipeline:

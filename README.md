@@ -2,19 +2,25 @@
 
 Operational anomaly detection on merchant card-payment activity (TECHNOCRAFT 2026 · ENSIA × SATIM).
 This repository currently contains the **anomaly engine** (`backend/satim/pipeline`). The API and
-web UI described in `02-architecture.md` are later phases.
+web UI described in `docs/design/02-architecture.md` are later phases.
 
-Design documents: `01-discovery-and-requirements.md`, `02-architecture.md`, `03-roadmap.md`,
-`modeling_plan.pdf`, and the engine's own doc, **`docs/model-architecture.md`** (formulas,
-validation results, rejected alternatives, blind spots). Decisions: `docs/decision-log.md`.
+Design documents live in `docs/design/` (discovery and requirements, architecture, roadmap, the
+modeling plan and the work plan). The engine's own documentation is **`docs/model-architecture.md`**
+(formulas, validation results, rejected alternatives, blind spots); decisions are in
+`docs/decision-log.md`.
 
 ## Reproduce the predictions
 
 Requirements: Python ≥ 3.11 and `make`.
 
+**Step 1 — put the official data in `data/raw/`.** The four files are not stored in git (licence
+pending). Copy them there unchanged:
+
+`X_train_transactions.csv`, `y_train_labels.csv`, `X_test_transactions.csv`, `y_pred_template.csv`
+
 ```bash
 make venv        # backend/.venv with pinned dependencies
-make reproduce   # init (.env + PAN secret) → data (copy CSVs to data/raw/) → pipeline → verify
+make reproduce   # init (.env + PAN secret) → data (checks data/raw/) → pipeline → verify
 ```
 
 Output: `outputs/y_pred_anomalies.csv` (711 rows, template order) and `outputs/y_pred_anomalies.sha256`.
@@ -35,10 +41,15 @@ Output: `outputs/y_pred_anomalies.csv` (711 rows, template order) and `outputs/y
 ```
 config/            cleaning.yaml, detection.yaml (all thresholds), triage.yaml (owners, actions,
                    causes), wording.yaml (forbidden vocabulary), holidays_dz_2026.csv (cited)
+backend/           pyproject.toml, requirements.txt (runtime, pinned), requirements-dev.txt
 backend/satim/     config.py, wording.py, pipeline/{ingest,clean,privacy,features,detector,scoring,
                    explain,evaluate,challengers,experiments,stress,export,store,run,cli}.py
 backend/tests/     unit + end-to-end tests on a synthetic fixture (tests/fixtures/synth.py)
+data/raw/          official inputs (git-ignored, see above)
+data/processed/    generated DuckDB file (git-ignored)
 docs/              model-architecture.md, decision-log.md
+docs/design/       design documents and the modeling / work plans
+outputs/           y_pred_anomalies.csv + .sha256 (committed), generated reports (git-ignored)
 ```
 
 ## Data and privacy rules
