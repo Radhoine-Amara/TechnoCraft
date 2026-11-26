@@ -1,0 +1,16 @@
+.env
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+outputs/reports/*
+!outputs/reports/.gitkeep
+*.duckdb
+*.duckdb.tmp
+*.duckdb.wal

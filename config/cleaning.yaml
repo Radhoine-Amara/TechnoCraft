@@ -1,0 +1,41 @@
+# Cleaning rules — evidence in docs/data-audit.md (modeling plan §P2).
+date_formats: ["%Y-%m-%d %H:%M:%S"]
+windows:
+  train: ["2026-09-01", "2026-10-24"]
+  test: ["2026-10-25", "2026-11-13"]
+
+# Exact duplicates: identical on all 7 official columns -> drop copies, keep first.
+exact_duplicate_keys:
+  [merchant_id, masked_pan, transaction_date, amount, payment_channel, transaction_status, merchant_category]
+# Same card/time/amount but differing elsewhere -> kept, flagged.
+key_duplicate_keys: [merchant_id, masked_pan, transaction_date, amount]
+
+# Missing / non-numeric / <= 0 amounts: row kept for counts & status, excluded from amount stats.
+invalid_amount_action: flagged
+
+# Raw status (stripped) -> canonical status. Unknown -> "other" (flagged).
+status_map:
+  Accepted: accepted
+  Declined: declined
+  Cancelled: cancelled
+  Refunded: refunded
+
+# Raw channel (stripped) -> canonical slug. Blank -> unknown (fixed).
+channel_map:
+  "E-commerce (CIB / Edahabia)": ecommerce
+  "TPE / POS Terminal": pos
+  "Mobile App": mobile
+  "Contactless / NFC": contactless
+  "Bank Transfer / Virement": transfer
+  "": unknown
+channel_labels:
+  ecommerce: "E-commerce (CIB / Edahabia)"
+  pos: "POS terminal"
+  mobile: "Mobile app"
+  contactless: "Contactless / NFC"
+  transfer: "Bank transfer"
+  unknown: "Unknown channel"
+  other: "Other channel"
+
+# Blank category -> merchant's single non-blank category; >1 category -> most frequent (flagged).
+category_conflict: majority

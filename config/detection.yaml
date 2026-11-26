@@ -1,0 +1,63 @@
+# Statistical detector B1 (modeling plan §P5, §P6, §P9). All values frozen before scoring the test set.
+reference:
+  window: expanding            # expanding | trailing  (experiment E3)
+  trailing_days: 28
+  min_own_days: 7              # below this -> cold-start blend with the network prior (§P5.4)
+  min_network_days: 3          # no reference at all before the network has this many days
+  exclude_contaminated: true   # experiment E4: keep surprising days out of the reference
+  exclude_if_surprise_at_least: 3.0
+  weekday_shrink_k: 2          # shrink weekday factors toward 1 (in weeks of evidence)
+
+count_model:
+  family: poisson              # poisson | auto  (auto = NB where dispersion > threshold; E2)
+  nb_dispersion_threshold: 1.5
+  nb_min_days: 14
+
+cold_start:
+  shrink_k: 5                  # lambda = (n_own*lambda_own + k*lambda_net) / (n_own + k)
+  early_days: 3                # days 1..3 of own history ...
+  early_days_factor: 0.8       # ... have their surprise multiplied by this
+
+network:
+  holiday_ratio_threshold: 0.8 # net_ratio < this -> scale expectation for S1/S4 (§P5.5)
+  min_merchants: 10
+
+signals:
+  # S5_mix is implemented but disabled: experiment E8 showed it adds false alarms and no recall.
+  enabled: [S1_drop, S1_sustained_drop, S2_volume, S2_amount, S3_decline, S4_interruption, S6_reversal]
+  decline_shrink_alpha: 50
+  reversal_shrink_alpha: 50
+  interruption_min_lambda: 5
+  amount_min_valid_tx: 3
+  amount_min_ref_days: 7
+  amount_min_spread: 0.05      # day-to-day log-level variation added to the median's sampling error
+  sustained_window_days: 3     # S1_sustained_drop: Poisson tail of the 3-day sum (§P5.3)
+  sustained_min_today_surprise: 1.0  # ... only if today alone has p <= 0.1 (no echo after recovery)
+  mix_min_tx: 8
+  mix_min_expected: 1.0        # chi2 cells with smaller expected counts are pooled
+  max_surprise: 12.0           # clip -log10(p) (p below 1e-12 is "certain")
+
+scoring:
+  # S*: smallest value with FPR <= calibration.target_fpr on normal training days.
+  # Recomputed by `make calibrate`; frozen here. 2026-11-26 run: 3.25 -> FPR 0.22% (4 of 1,859).
+  threshold_surprise: 3.25
+  temperature: 0.5             # score = 1 / (1 + exp(-(S_eff - S*) / T))
+  hysteresis: true             # experiment E5
+  hysteresis_ratio: 0.7        # continue an episode while S >= ratio * S*
+
+criticality:
+  # Placeholder until the B1 impact matrix is approved: interruptions are always Critical.
+  critical_signals: [S4_interruption]
+  critical_surprise: 8.0
+  high_surprise: 6.0
+
+calibration:
+  target_fpr: 0.003
+  grid_start: 1.0
+  grid_stop: 12.0
+  grid_step: 0.05
+
+evaluation:
+  seed: 42
+  bootstrap_reps: 1000
+  strict_episode_share: 0.5

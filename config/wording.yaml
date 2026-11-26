@@ -1,0 +1,22 @@
+# Forbidden vocabulary (B4). Matching is case- and accent-insensitive, on word boundaries.
+forbidden:
+  - fraud
+  - fraudulent
+  - fraudster
+  - fraude
+  - frauduleux
+  - frauduleuse
+  - scam
+  - arnaque
+  - theft
+  - vol de carte
+  - criminal
+  - suspicious
+  - suspect
+  - money laundering
+  - blanchiment
+label_scrub:
+  "(?i)fraud\\w*": "irregular activity"
+preferred:
+  anomaly: "unusual activity"
+  rejected: "declined"

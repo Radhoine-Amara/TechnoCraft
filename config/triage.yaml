@@ -1,0 +1,35 @@
+# Per signal (B1/B4): owner team, first action, and the plain-language likely cause shown in explanations.
+# Every sentence is checked by the wording guard at render time.
+actions:
+  S1_drop:
+    owner: Merchant Relations
+    action: Call the merchant to confirm whether the shop is operating normally.
+    cause: This is consistent with reduced opening hours, a closure, or a payment acceptance problem.
+  S1_sustained_drop:
+    owner: Merchant Relations
+    action: Call the merchant to confirm whether the shop is operating normally since activity fell.
+    cause: Activity has stayed low for several days, consistent with a closure or a lasting acceptance problem.
+  S2_volume:
+    owner: Merchant Relations
+    action: Confirm with the merchant whether a promotion or special event explains the extra activity.
+    cause: This is consistent with a promotion, a special event, or customers moving from another merchant.
+  S2_amount:
+    owner: Acquiring Risk Review
+    action: Review this merchant's largest payments of the day with the acquiring bank.
+    cause: This is consistent with a pricing change or an unusual series of large purchases.
+  S3_decline:
+    owner: Gateway Operations
+    action: Check gateway and acquirer decline codes for this merchant on this day.
+    cause: This is consistent with an issuer, gateway, or terminal configuration problem.
+  S4_interruption:
+    owner: Terminal & Network Support
+    action: Contact the acquiring bank's terminal support to check the merchant's connection.
+    cause: No payments at all were recorded, consistent with a terminal or connectivity interruption.
+  S5_mix:
+    owner: Gateway Operations
+    action: Check the payment channel connectors used by this merchant.
+    cause: This is consistent with a channel connector outage moving payments to other channels.
+  S6_reversal:
+    owner: Merchant Relations
+    action: Ask the merchant why cancellations and refunds increased.
+    cause: This is consistent with order problems, customer disputes, or a terminal repeating payments.
