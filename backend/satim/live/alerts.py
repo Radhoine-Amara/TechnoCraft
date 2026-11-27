@@ -28,7 +28,9 @@ _PHRASES = {
 
 def _message(item: Mapping[str, Any]) -> str:
     phrase = _PHRASES.get(item["level"], f"{item['criticality']}, the day has ended")
-    return f"{item['merchant_id']}: {item['signal_label']} ({phrase})."
+    names = ", ".join(e["name"] for e in item.get("explained_by", []))
+    note = f" Explained by event: {names}." if names else ""
+    return f"{item['merchant_id']}: {item['signal_label']} ({phrase}).{note}"
 
 
 def _open_day_rows(scored: pd.DataFrame, day: date, detection: Mapping[str, Any]) -> pd.DataFrame:
@@ -60,8 +62,12 @@ def desired(
     cleaning: Mapping[str, Any],
     detection: Mapping[str, Any],
     actions: Mapping[str, Any],
+    explainer: Any = None,
 ) -> list[dict]:
-    """Alerts for the ended days (from ``judged_items``) and for the open day."""
+    """Alerts for the ended days (from ``judged_items``) and for the open day.
+
+    ``explainer`` (a calendar ``Explainer``) adds ``explained_by`` and lowers the criticality of
+    alerts that a holiday or event explains."""
     category = (
         scored.drop_duplicates("merchant_id").set_index("merchant_id")["category"].to_dict()
         if not scored.empty
@@ -94,6 +100,10 @@ def desired(
                         "category": category.get(r["merchant_id"]),
                     }
                 )
+    if explainer is not None:
+        out = [explainer.apply(a) for a in out]
+    else:
+        out = [a | {"explained_by": [], "original_criticality": None} for a in out]
     return [a | {"message": _message(a)} for a in out]
 
 

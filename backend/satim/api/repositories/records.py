@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 import duckdb
 
 from satim.api import API_PREFIX
+from satim.api.calendar import Explainer
 from satim.api.filters import FilterParams
 
 # Card data never leaves the store: only the keyed token ``card_ref`` is selected.
@@ -98,24 +99,37 @@ def anomalies(
     order: str,
     page: int,
     page_size: int,
+    explainer: Explainer | None = None,
 ) -> dict:
-    where, params = _anomaly_where(f, criticality, signal, min_score)
-    base = f"WITH a AS ({_ANOMALIES}) SELECT {{cols}} FROM a WHERE {where}"
-    (total,) = con.execute(base.format(cols="count(*)"), params).fetchone()
+    """Calendar entries change the criticality shown, so the criticality filter and the pages are
+    applied after the entries (flagged days are a few hundred at most)."""
+    where, params = _anomaly_where(f, None, signal, min_score)
     d = _direction(order)
     cur = con.execute(
-        base.format(cols=", ".join(_SUMMARY_KEYS))
-        + f" ORDER BY {ANOMALY_SORT[sort]} {d}, a.day DESC, a.anomaly_id LIMIT ? OFFSET ?",
-        [*params, page_size, (page - 1) * page_size],
+        f"WITH a AS ({_ANOMALIES}) SELECT {', '.join(_SUMMARY_KEYS)} FROM a WHERE {where} "
+        f"ORDER BY {ANOMALY_SORT[sort]} {d}, a.day DESC, a.anomaly_id",
+        params,
     )
-    return {"items": _rows(cur), "total": total, "page": page, "page_size": page_size}
+    explainer = explainer or Explainer.none()
+    items = [explainer.apply(row) for row in _rows(cur)]
+    if criticality is not None:
+        items = [a for a in items if a["criticality"] == criticality]
+    start = (page - 1) * page_size
+    return {
+        "items": items[start : start + page_size],
+        "total": len(items),
+        "page": page,
+        "page_size": page_size,
+    }
 
 
-def anomaly(con: duckdb.DuckDBPyConnection, anomaly_id: str) -> dict | None:
+def anomaly(
+    con: duckdb.DuckDBPyConnection, anomaly_id: str, explainer: Explainer | None = None
+) -> dict | None:
     rows = _rows(con.execute(f"{_ANOMALIES} WHERE e.anomaly_id = ?", [anomaly_id]))
     if not rows:
         return None
-    row = rows[0]
+    row = (explainer or Explainer.none()).apply(rows[0])
     row["evidence"] = json.loads(row["evidence"]) if row["evidence"] else {}
     row["drilldown"] = _drilldown(row)
     return row

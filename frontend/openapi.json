@@ -92,6 +92,14 @@
             "title": "Day",
             "type": "string"
           },
+          "explained_by": {
+            "description": "Holidays or events that explain it (calendar).",
+            "items": {
+              "$ref": "#/components/schemas/ExplainedBy"
+            },
+            "title": "Explained By",
+            "type": "array"
+          },
           "explanation": {
             "title": "Explanation",
             "type": "string"
@@ -114,6 +122,24 @@
           "message": {
             "title": "Message",
             "type": "string"
+          },
+          "original_criticality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Critical",
+                  "High",
+                  "Medium",
+                  "Low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Criticality before the calendar lowered it one level; null if not.",
+            "title": "Original Criticality"
           },
           "owner_team": {
             "title": "Owner Team",
@@ -264,6 +290,14 @@
             "title": "Evidence",
             "type": "object"
           },
+          "explained_by": {
+            "description": "Holidays or events that explain it (calendar).",
+            "items": {
+              "$ref": "#/components/schemas/ExplainedBy"
+            },
+            "title": "Explained By",
+            "type": "array"
+          },
           "explanation": {
             "title": "Explanation",
             "type": "string"
@@ -271,6 +305,24 @@
           "merchant_id": {
             "title": "Merchant Id",
             "type": "string"
+          },
+          "original_criticality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Critical",
+                  "High",
+                  "Medium",
+                  "Low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Criticality before the calendar lowered it one level; null if not.",
+            "title": "Original Criticality"
           },
           "owner_team": {
             "title": "Owner Team",
@@ -359,9 +411,35 @@
             "title": "Day",
             "type": "string"
           },
+          "explained_by": {
+            "description": "Holidays or events that explain it (calendar).",
+            "items": {
+              "$ref": "#/components/schemas/ExplainedBy"
+            },
+            "title": "Explained By",
+            "type": "array"
+          },
           "merchant_id": {
             "title": "Merchant Id",
             "type": "string"
+          },
+          "original_criticality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Critical",
+                  "High",
+                  "Medium",
+                  "Low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Criticality before the calendar lowered it one level; null if not.",
+            "title": "Original Criticality"
           },
           "signal_label": {
             "title": "Signal Label",
@@ -1126,6 +1204,24 @@
         "title": "EvidenceItem",
         "type": "object"
       },
+      "ExplainedBy": {
+        "properties": {
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "name"
+        ],
+        "title": "ExplainedBy",
+        "type": "object"
+      },
       "FilterOptions": {
         "properties": {
           "categories": {
@@ -1484,6 +1580,14 @@
             "title": "End Day",
             "type": "string"
           },
+          "explained_by": {
+            "description": "Holidays or events that explain it (calendar).",
+            "items": {
+              "$ref": "#/components/schemas/ExplainedBy"
+            },
+            "title": "Explained By",
+            "type": "array"
+          },
           "first_action": {
             "anyOf": [
               {
@@ -1532,6 +1636,24 @@
           "n_merchants": {
             "title": "N Merchants",
             "type": "integer"
+          },
+          "original_criticality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Critical",
+                  "High",
+                  "Medium",
+                  "Low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Criticality before the calendar lowered it one level; null if not.",
+            "title": "Original Criticality"
           },
           "owner_team": {
             "anyOf": [
@@ -1691,6 +1813,14 @@
             "title": "End Day",
             "type": "string"
           },
+          "explained_by": {
+            "description": "Holidays or events that explain it (calendar).",
+            "items": {
+              "$ref": "#/components/schemas/ExplainedBy"
+            },
+            "title": "Explained By",
+            "type": "array"
+          },
           "first_action": {
             "anyOf": [
               {
@@ -1746,6 +1876,24 @@
           "n_merchants": {
             "title": "N Merchants",
             "type": "integer"
+          },
+          "original_criticality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Critical",
+                  "High",
+                  "Medium",
+                  "Low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Criticality before the calendar lowered it one level; null if not.",
+            "title": "Original Criticality"
           },
           "owner_team": {
             "anyOf": [
@@ -2070,6 +2218,14 @@
             "title": "Day",
             "type": "string"
           },
+          "explained_by": {
+            "description": "Holidays or events that explain it (calendar).",
+            "items": {
+              "$ref": "#/components/schemas/ExplainedBy"
+            },
+            "title": "Explained By",
+            "type": "array"
+          },
           "explanation": {
             "title": "Explanation",
             "type": "string"
@@ -2077,6 +2233,24 @@
           "merchant_id": {
             "title": "Merchant Id",
             "type": "string"
+          },
+          "original_criticality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Critical",
+                  "High",
+                  "Medium",
+                  "Low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Criticality before the calendar lowered it one level; null if not.",
+            "title": "Original Criticality"
           },
           "owner_team": {
             "title": "Owner Team",

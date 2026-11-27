@@ -137,7 +137,7 @@ merchant_category` (same as the official files). Maximum 5 MB.
 - File picker, progress, summary, and the first 20 rejected rows with reasons.
 - **Never preview the file contents on screen**: it contains card values.
 
-### N4. Calendar — **backend live (badge fields coming)**
+### N4. Calendar — **backend live**
 ```
 GET    /api/v1/calendar?from=&to=
   {items: [{event_id, name, kind: "fixed_holiday"|"holiday"|"event", start_day, end_day,

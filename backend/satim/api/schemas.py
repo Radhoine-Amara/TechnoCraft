@@ -254,6 +254,11 @@ def _round_evidence(ev: dict[str, Any]) -> dict[str, Any]:
     return {k: round(v, 6) if isinstance(v, float) else v for k, v in ev.items()}
 
 
+class ExplainedBy(BaseModel):
+    event_id: str
+    name: str
+
+
 class AnomalySummary(BaseModel):
     anomaly_id: str = Field(description="`<merchant_id>-<YYYY-MM-DD>`.")
     merchant_id: str
@@ -266,6 +271,12 @@ class AnomalySummary(BaseModel):
     baseline_source: str | None = Field(
         description="Reference used: `own` history; on cold start `peer_category_channel`, "
         "`peer_category` or `network`."
+    )
+    explained_by: list[ExplainedBy] = Field(
+        default_factory=list, description="Holidays or events that explain it (calendar)."
+    )
+    original_criticality: Criticality | None = Field(
+        None, description="Criticality before the calendar lowered it one level; null if not."
     )
 
 
@@ -320,6 +331,12 @@ class Incident(BaseModel):
     n_merchants: int
     n_member_days: int
     merchants: list[str]
+    explained_by: list[ExplainedBy] = Field(
+        default_factory=list, description="Holidays or events that explain it (calendar)."
+    )
+    original_criticality: Criticality | None = Field(
+        None, description="Criticality before the calendar lowered it one level; null if not."
+    )
     categories: list[str]
     acked: bool = Field(description="An operator acknowledged it (POST .../actions).")
 
@@ -614,6 +631,12 @@ class LiveAnomaly(BaseModel):
     explanation: str
     recommended_action: str
     owner_team: str
+    explained_by: list[ExplainedBy] = Field(
+        default_factory=list, description="Holidays or events that explain it (calendar)."
+    )
+    original_criticality: Criticality | None = Field(
+        None, description="Criticality before the calendar lowered it one level; null if not."
+    )
 
 
 class LiveAnomalies(BaseModel):
@@ -650,6 +673,12 @@ class Alert(BaseModel):
     recommended_action: str
     owner_team: str
     acked: bool
+    explained_by: list[ExplainedBy] = Field(
+        default_factory=list, description="Holidays or events that explain it (calendar)."
+    )
+    original_criticality: Criticality | None = Field(
+        None, description="Criticality before the calendar lowered it one level; null if not."
+    )
 
 
 class Alerts(BaseModel):

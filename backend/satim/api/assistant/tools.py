@@ -18,6 +18,7 @@ from urllib.parse import urlencode
 import duckdb
 
 from satim.api import API_PREFIX
+from satim.api.calendar import Explainer
 from satim.api.filters import FilterParams
 from satim.api.repositories import forecasts, incidents, merchants, overview, records
 from satim.config import Settings, load_config
@@ -35,6 +36,11 @@ class Context:
     con: duckdb.DuckDBPyConnection
     settings: Settings
     max_rows: int
+
+    @property
+    def explainer(self) -> Explainer:
+        """Calendar entries, so answers show the same criticality as the screens."""
+        return Explainer.load(self.settings.actions_db_path, load_config("calendar", self.settings))
 
 
 def _n(value: float) -> str:
@@ -195,7 +201,9 @@ def top_incidents(ctx: Context, args: dict) -> dict:
         raise ToolError("status must be Active, Recovered or all")
     triage = load_config("triage", ctx.settings)
     labels = load_config("cleaning", ctx.settings).get("channel_labels", {})
-    queue = incidents.queue(ctx.con, triage["incidents"], triage["actions"], None, labels)
+    queue = incidents.queue(
+        ctx.con, triage["incidents"], triage["actions"], None, labels, ctx.explainer
+    )
     chosen = [i for i in queue if status == "all" or i["status"] == status]
     chosen = chosen[: _limit(args.get("limit"), ctx)]
     return {
@@ -271,7 +279,16 @@ def merchant_summary(ctx: Context, args: dict) -> dict:
     summary = merchants.summaries(ctx.con, f, _health_cfg(ctx))
     health = summary[0] if summary else None
     recent = records.anomalies(
-        ctx.con, replace(f, date_from=None, date_to=None), None, None, None, "day", "desc", 1, 3
+        ctx.con,
+        replace(f, date_from=None, date_to=None),
+        None,
+        None,
+        None,
+        "day",
+        "desc",
+        1,
+        3,
+        ctx.explainer,
     )["items"]
     # the comparison is stated here, so the model never has to decide which number is larger
     net = overview.kpis(ctx.con, replace(f, merchant_id=[]))
@@ -316,11 +333,21 @@ def list_anomalies(ctx: Context, args: dict) -> dict:
     if level is not None and level not in CRITICALITY:
         raise ToolError("criticality must be Critical, High, Medium or Low")
     page = records.anomalies(
-        ctx.con, f, level, None, None, "day", "desc", 1, _limit(args.get("limit"), ctx)
+        ctx.con,
+        f,
+        level,
+        None,
+        None,
+        "day",
+        "desc",
+        1,
+        _limit(args.get("limit"), ctx),
+        ctx.explainer,
     )
     # every level, so "none at High" is never read as "nothing unusual"
+    explainer = ctx.explainer
     levels = {
-        lv: records.anomalies(ctx.con, f, lv, None, None, "day", "desc", 1, 1)["total"]
+        lv: records.anomalies(ctx.con, f, lv, None, None, "day", "desc", 1, 1, explainer)["total"]
         for lv in CRITICALITY
     }
     has_dates = f.date_from or f.date_to
@@ -344,7 +371,7 @@ def list_anomalies(ctx: Context, args: dict) -> dict:
 
 def explain_anomaly(ctx: Context, args: dict) -> dict:
     aid = _id(args.get("anomaly_id"), "anomaly_id")
-    a = records.anomaly(ctx.con, aid)
+    a = records.anomaly(ctx.con, aid, ctx.explainer)
     if a is None:
         raise ToolError(f"no flagged day {aid}")
     return {

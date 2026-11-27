@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 
 import duckdb
 
+from satim.api.calendar import Explainer
 from satim.api.filters import FilterParams
 from satim.api.repositories import forecasts, merchants, overview, records
 
@@ -24,11 +25,15 @@ def window(con: duckdb.DuckDBPyConnection) -> FilterParams:
     return FilterParams(date_from=end - timedelta(days=BRIEF_DAYS - 1), date_to=end)
 
 
-def _evidence(con: duckdb.DuckDBPyConnection, f: FilterParams) -> list[dict]:
-    flagged = records.anomalies(con, f, None, None, None, "day", "desc", 1, MAX_EVIDENCE)["items"]
+def _evidence(
+    con: duckdb.DuckDBPyConnection, f: FilterParams, explainer: Explainer | None
+) -> list[dict]:
+    flagged = records.anomalies(
+        con, f, None, None, None, "day", "desc", 1, MAX_EVIDENCE, explainer
+    )["items"]
     out = []
     for item in flagged:
-        detail = records.anomaly(con, item["anomaly_id"])
+        detail = records.anomaly(con, item["anomaly_id"], explainer)
         out.append({**detail, "transactions_query": detail["drilldown"]["transactions_query"]})
     return out
 
@@ -78,7 +83,11 @@ def _notes(health: dict | None, incidents: list[dict], outlook: dict) -> list[st
 
 
 def build(
-    con: duckdb.DuckDBPyConnection, merchant: dict, incidents: list[dict], health_cfg: dict
+    con: duckdb.DuckDBPyConnection,
+    merchant: dict,
+    incidents: list[dict],
+    health_cfg: dict,
+    explainer: Explainer | None = None,
 ) -> dict:
     """``merchant`` is the profile row; ``incidents`` the merchant's queue items in the window."""
     mid = merchant["merchant_id"]
@@ -86,7 +95,7 @@ def build(
     kpis = overview.kpis(con, f)
     summary = merchants.summaries(con, f, health_cfg)
     health = summary[0] if summary else None
-    evidence = _evidence(con, f)
+    evidence = _evidence(con, f, explainer)
     outlook = forecasts.outlook(con, mid, 28)
     sections = [
         ("overview", "Last 30 days", _overview_items(kpis, health)),
