@@ -104,3 +104,19 @@ Modeling decisions use the `MD-` prefix from the modeling plan.
 - Per-merchant daily counts are small, so a MAPE near 38% is mostly count noise. The outlook is useful for spotting a level that is unusual for the week, not for exact daily volumes.
 
 **What would change our mind:** several months of history (yearly and religious-holiday effects), or a challenger that beats 28.5% merchant WAPE on the same origins.
+
+## DL-001 — Modular monolith: batch pipeline, read-only API, separate operator store (2026-11-27 05:56)
+**Options:** (1) microservices · (2) streaming ingestion · (3) compute on each API request · (4) one Python package: a batch pipeline writes a DuckDB file, the API reads it, operator actions go to SQLite.
+**Decision:** option 4 (ADR-001 and ADR-003 in `docs/design/02-architecture.md`).
+- `make pipeline` writes every table to a new DuckDB file and swaps it in atomically (`os.replace`).
+- The API opens that file read-only on every request.
+- Acknowledgements and notes go to a separate SQLite file, so a pipeline re-run never loses them.
+- Light derived views are computed on read from stored results: incidents (DL-010) and `as_of` replay.
+
+**Evidence:**
+- Every dashboard endpoint answers in under about 170 ms on the real data, except the compliance scan (about 4 s, cached).
+- The full pipeline, including the forecast stage, runs in a few seconds.
+- The submission CSV is byte-identical across runs, natively and in Docker (`MATCH 0f370b3d…`).
+- Tests prove the API serves during a swap and never changes the DuckDB file (`test_api_serves_during_swap`, `test_ack_persists_and_does_not_touch_duckdb`).
+
+**What would change our mind:** live ingestion of new files during judging, or several people writing analytics data at once.
