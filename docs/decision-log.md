@@ -279,3 +279,10 @@ Fine-tuning was rejected:
 **Evidence:** flags, scores and the submission are unchanged (`make verify`: MATCH). On the official data 44 of 70 flagged days change level (Critical 32 → 21, High 10 → 27, Medium 24 → 17, Low 4 → 5); 15 incidents remain and 7 change rank. Training episodes match the business pack's table closely: MER-3964 Critical, MER-5940 rising to Critical, MER-3470 High, MER-9151 Medium then High, MER-1741 and MER-4705 mostly Medium; MER-8410 differs (one day flagged, Medium).
 **Limits:** one level per merchant-day, so an episode's first days can show a lower level than its later ones. A live day in progress gets the type minimum only. Without history the impact is unknown and the type minimum applies.
 **What would change our mind:** SATIM's own severity thresholds or cost ratio.
+
+## DL-022 — Ask SATIM speed: preload the model, shorter answers, smaller context (2026-11-27 21:08)
+**Options:** smaller model · skip the tool-choice call for common questions · stream the answer · keep the model and cut what it writes.
+**Decision:** keep qwen2.5 7B. Load it when the API starts and keep it 24 h (`warm_up`, `keep_alive` in `config/assistant.yaml`); at most 3 short sentences (rule 5) and `num_predict` 200, with an answer cut by the limit ending at its last full sentence; `num_ctx` 4096 (questions use about 2,500 tokens). Attempts to override the rules ("ignore your instructions", "system prompt") are refused before the model.
+**Evidence:** profiling five demo questions inside Docker: each answer is two model calls, and writing the answer dominates at about 30 tokens/s, because the 5.2 GB model does not fit fully in the 6 GB GPU (about 1 GB runs on the CPU). Average 6.1 s → 3.9 s, slowest 10.1 s → 4.7 s; the first question no longer waits 30-60 s for the model to load. Benchmark (52): 98 % overall, safety 8/8, right tool 100 %, facts 98 %, median 3.7 → 2.9 s, p95 7.9 → 5.0 s.
+**Limits:** answers are shorter; the speed depends on free GPU memory on the demo laptop.
+**What would change our mind:** a smaller model that keeps the benchmark at 95 % or more (it would fit the GPU entirely), or a larger GPU.

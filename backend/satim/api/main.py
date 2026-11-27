@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 import time
 import uuid
 
@@ -89,6 +90,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.live = LiveService(app.state.settings, app.state.notifier)
     app.state.compliance = ComplianceCache()
     app.state.llm = ollama_client(app.state.settings)
+    if load_config("assistant", app.state.settings).get("warm_up"):
+        threading.Thread(target=app.state.llm.warm_up, name="llm-warm-up", daemon=True).start()
 
     @app.middleware("http")
     async def request_id(request: Request, call_next):

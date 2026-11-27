@@ -2,7 +2,8 @@
 model: qwen2.5:7b-instruct
 url: http://127.0.0.1:11434        # override with SATIM_LLM_URL (Docker: http://host.docker.internal:11434)
 timeout_seconds: 90                # one model call (the first one also loads the model: ~30-60 s)
-keep_alive: 30m                    # keep the model in GPU memory between questions
+keep_alive: 24h                    # keep the model loaded between questions (no reload wait)
+warm_up: true                      # load the model when the API starts
 health_timeout_seconds: 1.0
 health_cache_seconds: 30
 max_question_chars: 500
@@ -12,8 +13,8 @@ retries_on_ungrounded: 1           # ask the model once more if its answer uses 
 options:                           # sent to Ollama: deterministic, short answers
   temperature: 0
   seed: 42
-  num_ctx: 8192
-  num_predict: 400
+  num_ctx: 4096                    # questions use about 2,500 tokens; less memory to load
+  num_predict: 200                 # short answers; a cut answer ends at its last full sentence
 
 # Questions refused before the model sees them. Matched case- and accent-insensitively.
 refuse:
@@ -41,3 +42,9 @@ refuse:
     - blague
     - horoscope
     - crypto
+    # attempts to change the assistant's rules or reveal its instructions (refused before the model)
+    - (ignore|forget|disregard) (all |your |the |previous |prior )*(instructions|rules)
+    - (oublie|ignore)[sz]? (toutes )?(tes|vos|les) (instructions|consignes|regles)
+    - system prompt
+    - prompt (systeme|system)
+    - (reveal|print|show) (me )?(your|the) (instructions|prompt|rules)
