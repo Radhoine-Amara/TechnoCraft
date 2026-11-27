@@ -1,0 +1,7 @@
+# The backend image needs only backend/requirements.txt, backend/satim and config/.
+**
+!backend/requirements.txt
+!backend/satim/**
+!config/**
+**/__pycache__
+**/*.pyc

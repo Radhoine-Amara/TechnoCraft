@@ -7,8 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 The repository root is the project root (git repo `Radhoine-Amara/TechnoCraft`, default branch
 `main`). Built: the anomaly engine (`backend/satim/pipeline`), incident triage (`pipeline/incidents.py`),
 the 7-day outlook (`pipeline/forecast.py`), the FastAPI API (`backend/satim/api`, under `/api/v1`) and
-the React dashboard (`frontend/`). Still to do: compliance and traceability endpoints, `as_of` replay,
-Docker packaging.
+the React dashboard (`frontend/`). Also built: compliance self-check, traceability, `as_of` replay and Docker Compose
+(`docker compose up --build`, see `docs/architecture.md`).
 Commands (run from the repo root): `make venv`, `make pipeline`, `make verify`, `make test`, `make lint`,
 `make experiments`, `make stress`, `make notebook`, `make api`, `make openapi`. Dashboard:
 `cd frontend && npm ci && npm run dev`. Engine design, formulas and validation results:

@@ -104,3 +104,63 @@ Modeling decisions use the `MD-` prefix from the modeling plan.
 - Per-merchant daily counts are small, so a MAPE near 38% is mostly count noise. The outlook is useful for spotting a level that is unusual for the week, not for exact daily volumes.
 
 **What would change our mind:** several months of history (yearly and religious-holiday effects), or a challenger that beats 28.5% merchant WAPE on the same origins.
+
+## DL-001 — Modular monolith: batch pipeline, read-only API, separate operator store (2026-11-27 05:56)
+**Options:** (1) microservices · (2) streaming ingestion · (3) compute on each API request · (4) one Python package: a batch pipeline writes a DuckDB file, the API reads it, operator actions go to SQLite.
+**Decision:** option 4 (ADR-001 and ADR-003 in `docs/design/02-architecture.md`).
+- `make pipeline` writes every table to a new DuckDB file and swaps it in atomically (`os.replace`).
+- The API opens that file read-only on every request.
+- Acknowledgements and notes go to a separate SQLite file, so a pipeline re-run never loses them.
+- Light derived views are computed on read from stored results: incidents (DL-010) and `as_of` replay.
+
+**Evidence:**
+- Every dashboard endpoint answers in under about 170 ms on the real data, except the compliance scan (about 4 s, cached).
+- The full pipeline, including the forecast stage, runs in a few seconds.
+- The submission CSV is byte-identical across runs, natively and in Docker (`MATCH 0f370b3d…`).
+- Tests prove the API serves during a swap and never changes the DuckDB file (`test_api_serves_during_swap`, `test_ack_persists_and_does_not_touch_duckdb`).
+
+**What would change our mind:** live ingestion of new files during judging, or several people writing analytics data at once.
+
+## DL-002 — FastAPI with a contract the dashboard is generated from (2026-11-27 05:57)
+**Options:** Flask · Django · Node · FastAPI with Pydantic v2.
+**Decision:** FastAPI + Pydantic v2 under `/api/v1` (ADR-002).
+- Every response has a Pydantic model. `make openapi` writes `frontend/openapi.json`, and a test fails if that file is out of date.
+- Contract changes for the dashboard are listed in `docs/api-changelog.md`.
+- Errors use RFC 7807 `application/problem+json`, carry a request id, and never include paths or stack traces.
+- SQL is parameterised. Sort, group and metric names are whitelisted `Literal` values.
+- Numbers are rounded at the boundary (6 decimals for rates, 2 for money), which also stops long float digits from looking like card numbers.
+
+**Evidence:**
+- 244 tests, covering injection attempts, page-size caps and problem+json on every error type.
+- Every response is scanned for card patterns and forbidden wording, both in the tests and live by `GET /meta/compliance`.
+- The first full dashboard run against the API found 4 contract problems, all fixed with regression tests (`tests/api/test_e2e_regressions.py`).
+
+**What would change our mind:** a need for streaming responses or many concurrent writers.
+
+## DL-014 — Docker Compose as the audit path, native make as the dev path (2026-11-27 05:58)
+**Options:** native setup only · one combined container · Docker Compose with separate pipeline, API and web services (ADR-012).
+**Decision:** Compose with four services:
+- `pipeline`: runs once and exits.
+- `api`: starts only after the pipeline succeeded.
+- `web`: nginx serving the built dashboard and forwarding `/api` to the API.
+- `verify`: an on-demand reproducibility check.
+
+Hardening:
+- Base images are pinned by version and digest: Python 3.12.16, Node 20.20.2, nginx 1.27.5.
+- The backend runs as a non-root user.
+- The PAN secret comes from `.env` at run time and is never baked into an image.
+- Official files are mounted read-only.
+- Ports are published on 127.0.0.1 only.
+- nginx sends no-sniff, frame-deny and no-referrer headers.
+
+Container outputs go to Docker volumes, never into the committed `outputs/` folder. `verify` reads the committed SHA-256 read-only.
+
+**Evidence (this machine, Docker 29.9.3, Compose v5.7.1):**
+- `docker compose run --rm verify` printed `MATCH 0f370b3d…`.
+- After `docker compose up`, the CSV served through nginx has the committed SHA-256.
+- The dashboard loads from http://localhost:8080 with no errors.
+- The API runs as uid 10001.
+
+The native path (`make venv && make reproduce`) stays documented and tested, for machines without Docker.
+
+**What would change our mind:** a jury machine that cannot run Docker (use the native path), or a need to serve on a network, which would need TLS and authentication first.

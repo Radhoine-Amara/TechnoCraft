@@ -7,7 +7,7 @@ RAW_FILES := X_train_transactions.csv X_test_transactions.csv y_train_labels.csv
 API_HOST  ?= 127.0.0.1
 API_PORT  ?= 8000
 
-.PHONY: help venv init data pipeline calibrate experiments stress notebook verify reproduce api openapi test lint
+.PHONY: help venv init data pipeline calibrate experiments stress notebook verify reproduce api openapi test lint up down docker-verify
 
 help:
 	@echo "venv        create backend/.venv and install pinned deps"
@@ -22,6 +22,9 @@ help:
 	@echo "reproduce   init + data + pipeline + verify"
 	@echo "api         serve the REST API on http://$(API_HOST):$(API_PORT)/api/v1 (docs: /api/v1/docs)"
 	@echo "openapi     regenerate frontend/openapi.json from the API schemas"
+	@echo "up          docker compose: pipeline, API and dashboard on http://localhost:8080"
+	@echo "down        stop the containers (data volumes are kept)"
+	@echo "docker-verify  re-run the pipeline inside Docker and compare the CSV SHA-256"
 	@echo "test / lint"
 
 venv:
@@ -73,3 +76,13 @@ test:
 lint:
 	cd backend && "$(PYBIN)" -m ruff check satim tests && "$(PYBIN)" -m ruff format --check satim tests
 	cd backend && "$(PYBIN)" -m ruff check --extend-ignore E501 ../notebooks
+
+up:
+	docker compose up --build -d
+	@echo "dashboard: http://localhost:8080   API docs: http://localhost:8000/api/v1/docs"
+
+down:
+	docker compose down
+
+docker-verify:
+	docker compose run --rm verify
