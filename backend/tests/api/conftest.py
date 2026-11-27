@@ -21,6 +21,7 @@ def api_settings(pipeline_result, tmp_path) -> Settings:
             "db_path": db,
             "outputs_dir": built.outputs_dir,
             "actions_db_path": tmp_path / "operator_actions.sqlite",
+            "live_db_path": tmp_path / "live.sqlite",
             "llm_url": "http://127.0.0.1:9",  # nothing listens: tests never reach a real model
         }
     )

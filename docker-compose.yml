@@ -13,6 +13,7 @@ x-backend: &backend
   environment:
     # Ask SATIM: the Ollama server running on this machine (see README).
     SATIM_LLM_URL: ${SATIM_LLM_URL:-http://host.docker.internal:11434}
+    SATIM_LIVE_DB_PATH: /data/actions/live.sqlite   # live payments, apart from the official data
   extra_hosts:
     - "host.docker.internal:host-gateway"   # makes the name work on Linux too
   volumes:

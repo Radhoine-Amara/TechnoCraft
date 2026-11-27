@@ -215,3 +215,10 @@ requirements:
       - tests/api/test_auth_api.py::test_reading_stays_open
       - tests/api/test_accounts.py::test_five_failures_lock_the_name_for_a_minute
       - tests/api/test_accounts.py::test_passwords_and_tokens_are_never_written_to_disk
+  - id: LIVE-1
+    title: Live payments through the API, checked and kept apart from the official data
+    endpoints: [POST /api/v1/live/transactions, GET /api/v1/live/status, GET /api/v1/live/transactions]
+    tests:
+      - tests/api/test_live_ingest.py::test_payments_are_stored_with_a_card_token_only
+      - tests/api/test_live_ingest.py::test_the_official_database_is_never_written
+      - tests/api/test_live_ingest.py::test_days_must_arrive_in_order

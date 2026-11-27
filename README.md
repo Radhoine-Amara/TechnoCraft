@@ -101,6 +101,22 @@ SATIM_PASSWORDS={"supervisor": "a-long-password", "manager.food": "another-one"}
 Accounts that are not listed keep their demo password. A restart signs everyone out. Users and session
 length are in `config/users.yaml`.
 
+## Live payments
+
+Besides the official files, payments can arrive through the API. They are checked with the same
+cleaning rules, card values are replaced on arrival, and they are stored in their own file
+(`data/processed/live.sqlite`), so the official results never change.
+
+```bash
+curl -X POST http://localhost:8000/api/v1/live/transactions   -H "X-API-Key: live-demo-key" -H "Content-Type: application/json"   -d '{"transactions": [{"merchant_id": "MER-1000", "masked_pan": "5054 35** **** 1666",
+       "transaction_date": "2026-10-25 09:15:00", "amount": "1500.00",
+       "payment_channel": "TPE / POS Terminal", "transaction_status": "Accepted",
+       "merchant_category": "Electronics & Tech"}]}'
+```
+
+Live days start after the official training period (25 Oct 2026) and must arrive in order. The key is a
+demo value; set `SATIM_LIVE_API_KEY` in `.env` to replace it. Settings: `config/live.yaml`.
+
 ## Run the dashboard without Docker
 
 ```bash
