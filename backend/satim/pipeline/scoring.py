@@ -16,6 +16,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from satim.pipeline.detector import BASELINE_SOURCES
+
 
 def apply_threshold(
     det: pd.DataFrame,
@@ -67,6 +69,33 @@ def score_from_config(
         bool(sc["hysteresis"]),
         float(sc["hysteresis_ratio"]),
     )
+
+
+def add_confidence(scored: pd.DataFrame, cfg: dict[str, Any]) -> pd.DataFrame:
+    """Add ``confidence`` in [0, 1]: ``anomaly_score x reference reliability``.
+
+    Reliability is ``confidence.reference_weight[baseline_source]``, multiplied by
+    ``confidence.early_days_weight`` during a merchant's first ``cold_start.early_days`` days.
+    A day judged against its own history keeps its score; the same score from a peer or network
+    fallback, or from a merchant's first days, is less certain. Incident ranking uses it.
+    """
+    conf = cfg["confidence"]
+    weights = {str(k): float(v) for k, v in conf["reference_weight"].items()}
+    missing = set(BASELINE_SOURCES) - set(weights)
+    if missing:
+        raise ValueError(f"confidence.reference_weight is missing {sorted(missing)}")
+    early = float(conf["early_days_weight"])
+    if not all(0.0 <= w <= 1.0 for w in [*weights.values(), early]):
+        raise ValueError("confidence weights must be within [0, 1]")
+    unknown = set(scored["baseline_source"].unique()) - set(weights)
+    if unknown:
+        raise ValueError(f"no confidence weight for baseline_source {sorted(unknown)}")
+    reliability = scored["baseline_source"].map(weights).astype(float)
+    is_early = scored["age_days"] < int(cfg["cold_start"]["early_days"])
+    reliability = reliability.where(~is_early, reliability * early)
+    out = scored.copy()
+    out["confidence"] = (out["anomaly_score"] * reliability).clip(0.0, 1.0)
+    return out
 
 
 @dataclass(frozen=True)

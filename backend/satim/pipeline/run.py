@@ -19,7 +19,7 @@ from satim.config import Settings, load_config
 from satim.pipeline import clean, explain, export, features, forecast, ingest, privacy, store
 from satim.pipeline.detector import run_detector
 from satim.pipeline.evaluate import evaluate
-from satim.pipeline.scoring import score_from_config
+from satim.pipeline.scoring import add_confidence, score_from_config
 
 log = logging.getLogger("satim.pipeline")
 
@@ -119,7 +119,7 @@ def run_pipeline(
     with timer("detect"):
         det = run_detector(p.daily, det_cfg, p.channels)
     with timer("score"):
-        scored = score_from_config(det, det_cfg)
+        scored = add_confidence(score_from_config(det, det_cfg), det_cfg)
     with timer("explain"):
         explained = explain.explain_anomalies(
             scored,
@@ -199,6 +199,7 @@ def _tables(
         "is_anomaly",
         "continued",
         "baseline_source",
+        "confidence",
     ]
     metrics = pd.DataFrame(
         [
