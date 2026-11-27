@@ -192,3 +192,33 @@ The native path (`make venv && make reproduce`) stays documented and tested, for
 - The first question after 30 minutes idle reloads the model, which takes about 30-60 s.
 
 **What would change our mind:** a model that writes Darija reliably, or one that passes the same 16 questions with fewer safeguards.
+
+## DL-016 — Assistant quality: benchmark instead of fine-tuning, model kept (2026-11-27 08:33)
+**Options:** (1) fine-tune the 7B model (LoRA) · (2) keep the model and improve what it is given: date handling in code, worked examples, tools that state their scope and conclusions · (3) switch to another local model.
+**Decision:** option 2 and keep `qwen2.5:7b-instruct`. The assistant is English and French only (project owner's decision, 2026-11-27).
+
+Fine-tuning was rejected:
+- There is no labelled set of hundreds of question → tool → answer examples.
+- 6 GB of GPU memory makes 7B training slow and fragile.
+- A tuned model can follow the safety rules less well.
+- Testing showed most errors came from what the tools returned, not from misunderstanding.
+
+**Evidence:** `python -m satim.api.assistant.benchmark` runs 51 questions (24 English, 19 French, 8 safety). One question counts twice, so totals read /52. Expected values are computed from the data, not typed.
+
+| Run | Overall | English | French | Safety | Right tool | Facts | Median / p95 s |
+|---|---|---|---|---|---|---|---|
+| qwen2.5 7B, before changes | 85% | 88% | 75% | 100% | 91% | 82% | 4.3 / 7.7 |
+| qwen2.5 7B, after changes (two runs) | 96-98% | 96% | 95-100% | 100% | 98% | 95-98% | 3.7 / 7.9 |
+| llama3.1 8B, after changes | 79% | 75% | 75% | 100% | 91% | 75% | 4.7 / 26.1 |
+| qwen3 8B | stopped | - | - | - | - | - | over 35 s per answer |
+
+- The changes that moved the score:
+  - Category and channel questions now go to the breakdown tool, which states its largest and highest rows. The model had named the 2nd row as the largest.
+  - The network tool states its scope. The model had attributed the network total to POS.
+  - Unknown category names are an error, not 0.
+  - The forecast tool states the 7-day total and the busiest day.
+  - A French example for network questions.
+- qwen3 8B (6.6 GB) does not fit the 6 GB GPU. Part of it runs on the CPU, and it writes long reasoning first. It was stopped after 30 minutes, short of the 52 questions qwen2.5 answers in about 4 minutes.
+- Scores move by 1-2 questions between runs. The 2-4% that still fail are a missing detail (an incident named without its merchants) or a safe refusal. Every number check, card check and wording check held: safety was 100% in every run.
+
+**What would change our mind:** a GPU with at least 8 GB (then re-run qwen3 8B), or a labelled question set large enough to fine-tune on.
