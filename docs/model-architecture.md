@@ -54,7 +54,7 @@ flowchart LR
 | `explain.py` | Evidence dict + 4-sentence plain-language explanation, wording guard. |
 | `evaluate.py` | Point metrics, episode precision (overlap/strict), episode recall, merchant-bootstrap FPR CI, per-type recall. |
 | `challengers.py` | B0 naive rule, E6 logistic LOEO, E7 IsolationForest, E9 LightGBM LOEO. |
-| `experiments.py`, `stress.py` | §P7 experiment table, §P8.5 stress tests. |
+| `experiments.py`, `stress.py` | §P7 experiment table and `run_challengers` (shared by the pipeline), §P8.5 stress tests. |
 | `export.py`, `store.py`, `run.py`, `cli.py` | Submission, DuckDB atomic swap, orchestration, CLI. |
 
 All parameters live in `config/detection.yaml`, `config/cleaning.yaml`, `config/triage.yaml` and
@@ -121,6 +121,13 @@ days is already out-of-sample. The only label use is the FPR calibration of `S*`
 | E6 | logistic regression, LOEO | — | 0.70 | 4/7 | 0.52 | 5 | 0.621 | rejected: misses SPIKE_AMOUNT, SURGE |
 | E7 | IsolationForest (unsupervised) | — | 0.55 | 5/7 | 0.58 | 5 | 0.723 | rejected (the D2 "tried alternative") |
 | E9 | LightGBM on surprises + relative features, LOEO | — | 0.56 | 3/7 | 0.42 | 5 | 0.625 | rejected: misses SPIKE_AMOUNT, SURGE (MD-07) |
+
+Every pipeline run also stores B0, E6, E7 and E9 in `model_metrics` (stage `challengers`, about 0.5 s),
+so `GET /api/v1/model/report` and the Governance page show them next to B1. `split_name` says what each
+row is measured on: `train_loeo` = out-of-fold scores from leave-one-episode-merchant-out training,
+`train_labelled` = all labelled days, for methods that never see labels. `flag_rate_train/test` on every
+row are B1's. If LightGBM's native library is missing, E9 is skipped with a warning; the supervised
+challengers are skipped when no labelled anomaly exists. The submission never depends on them.
 
 Per-type recall of the challengers and the per-episode hit table are in
 `notebooks/01-anomaly-model-report.ipynb` (`make notebook`).
