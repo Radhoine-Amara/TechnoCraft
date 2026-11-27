@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from contextlib import closing
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -26,6 +26,10 @@ CREATE TABLE IF NOT EXISTS live_transactions (
     received_at  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_live_day ON live_transactions (day);
+CREATE TABLE IF NOT EXISTS live_closed_days (
+    day       TEXT PRIMARY KEY,
+    closed_at TEXT NOT NULL
+);
 """
 _COLUMNS = (
     "ts",
@@ -84,6 +88,39 @@ class LiveStore:
             (day,) = con.execute("SELECT max(day) FROM live_transactions").fetchone()
         return date.fromisoformat(day) if day else None
 
+    def close(self, day: date) -> None:
+        """Mark a day as ended before a later day's payment has arrived."""
+        now = datetime.now(UTC).isoformat(timespec="seconds")
+        with closing(self._connect()) as con, con:
+            con.execute(
+                "INSERT OR IGNORE INTO live_closed_days (day, closed_at) VALUES (?, ?)",
+                [day.isoformat(), now],
+            )
+
+    def closed_through(self) -> date | None:
+        """Last ended day: the latest if it was closed, otherwise the day before it."""
+        with closing(self._connect()) as con:
+            first, latest = con.execute(
+                "SELECT min(day), max(day) FROM live_transactions"
+            ).fetchone()
+            if latest is None:
+                return None
+            closed = con.execute(
+                "SELECT 1 FROM live_closed_days WHERE day = ?", [latest]
+            ).fetchone()
+        end = date.fromisoformat(latest)
+        end = end if closed else end - timedelta(days=1)
+        return end if end >= date.fromisoformat(first) else None
+
+    def version(self) -> tuple:
+        """Changes whenever a payment is added or a day is closed (results cache key)."""
+        with closing(self._connect()) as con:
+            return con.execute(
+                "SELECT (SELECT count(*) FROM live_transactions), "
+                "(SELECT max(id) FROM live_transactions), "
+                "(SELECT count(*) FROM live_closed_days)"
+            ).fetchone()
+
     def status(self) -> dict:
         with closing(self._connect()) as con:
             day, last, total = con.execute(
@@ -97,6 +134,7 @@ class LiveStore:
             "last_received_at": last,
             "payments_today": today,
             "payments_total": total,
+            "closed_through": self.closed_through(),
         }
 
     def page(self, page: int, page_size: int) -> tuple[list[dict], int]:
@@ -125,3 +163,4 @@ class LiveStore:
     def reset(self) -> None:
         with closing(self._connect()) as con, con:
             con.execute("DELETE FROM live_transactions")
+            con.execute("DELETE FROM live_closed_days")

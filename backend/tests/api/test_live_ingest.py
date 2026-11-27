@@ -122,6 +122,7 @@ def test_reset_needs_the_supervisor(client, supervisor_headers, manager_headers)
         "last_received_at": None,
         "payments_today": 0,
         "payments_total": 0,
+        "closed_through": None,
     }
 
 

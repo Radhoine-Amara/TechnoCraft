@@ -31,15 +31,18 @@ Protected calls send `Authorization: Bearer <token>`. Tokens last 8 hours and en
 
 **Breaking change:** `POST /pipeline/runs` now needs the supervisor (401 signed out, 403 manager).
 
-### Live payments — **live** (detection and alerts coming)
+### Live payments — **live** (alerts during the day coming)
 | Endpoint | Notes |
 |---|---|
 | `POST /live/transactions` | `X-API-Key` header. Body `{transactions: [{merchant_id, masked_pan, transaction_date, amount, payment_channel, transaction_status, merchant_category}]}`, at most 1,000 → `202 {accepted, rejected: [{row, reason}], current_day}`. 401 without the key. |
-| `GET /live/status` | `{current_day, last_received_at, payments_today, payments_total}`; `closed_days` and `open_alerts` come with detection |
+| `GET /live/status` | `{current_day, last_received_at, payments_today, payments_total, closed_through}` |
+| `GET /live/anomalies` | `{closed_through, items: [{anomaly_id, merchant_id, day, signal_type, signal_label, criticality, anomaly_score, explanation, recommended_action, owner_team}]}`, newest first. Only days that have ended: a later day's payment arrived, or the supervisor closed it. Same engine as the official run. |
+| `POST /live/days/close` | supervisor: ends the latest day → `{closed_through}`; 409 if none is open |
 | `GET /live/transactions?page=&page_size=` | page of `{ts, merchant_id, card_ref, amount, amount_valid, channel, status, category}`, newest first |
 | `POST /live/reset` | supervisor; 204 |
 
 Rejected rows give only a position and a reason, never their content. Exact duplicates are stored once.
+Streaming the 20 official test days through this API flags the same 37 merchant-days as the submission.
 
 ## 0.2.0 — planned (milestones a–e)
 
