@@ -3632,6 +3632,119 @@
         "title": "RunState",
         "type": "object"
       },
+      "SummaryReport": {
+        "properties": {
+          "anomalies": {
+            "description": "Every flagged day (detailed only).",
+            "items": {
+              "$ref": "#/components/schemas/AnomalySummary"
+            },
+            "title": "Anomalies",
+            "type": "array"
+          },
+          "detail": {
+            "enum": [
+              "summary",
+              "detailed"
+            ],
+            "title": "Detail",
+            "type": "string"
+          },
+          "generated_at": {
+            "description": "UTC timestamp, ISO 8601.",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "incidents": {
+            "items": {
+              "$ref": "#/components/schemas/Incident"
+            },
+            "title": "Incidents",
+            "type": "array"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/Kpis"
+          },
+          "scope": {
+            "enum": [
+              "network",
+              "category",
+              "merchant"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SummarySection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window"
+          }
+        },
+        "required": [
+          "scope",
+          "value",
+          "window",
+          "generated_at",
+          "detail",
+          "kpis",
+          "sections",
+          "incidents",
+          "anomalies"
+        ],
+        "title": "SummaryReport",
+        "type": "object"
+      },
+      "SummarySection": {
+        "properties": {
+          "id": {
+            "enum": [
+              "overview",
+              "merchants",
+              "anomalies",
+              "incidents",
+              "outlook",
+              "notes"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "description": "Ready-to-print sentences.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "items"
+        ],
+        "title": "SummarySection",
+        "type": "object"
+      },
       "TimePoint": {
         "properties": {
           "anomaly_count": {
@@ -7096,6 +7209,216 @@
           }
         },
         "summary": "30-day merchant report as structured data (for the PDF export)",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/summary": {
+      "get": {
+        "operationId": "summary_report_api_v1_reports_summary_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": true,
+            "schema": {
+              "enum": [
+                "network",
+                "category",
+                "merchant"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Category name or merchant id.",
+            "in": "query",
+            "name": "value",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Category name or merchant id.",
+              "title": "Value"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "detail",
+            "required": false,
+            "schema": {
+              "default": "summary",
+              "enum": [
+                "summary",
+                "detailed"
+              ],
+              "title": "Detail",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report for the network, a category or a merchant over a period",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/summary.csv": {
+      "get": {
+        "operationId": "summary_csv_api_v1_reports_summary_csv_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": true,
+            "schema": {
+              "enum": [
+                "network",
+                "category",
+                "merchant"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Category name or merchant id.",
+            "in": "query",
+            "name": "value",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Category name or merchant id.",
+              "title": "Value"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Flagged days of a report as a CSV file",
         "tags": [
           "reports"
         ]

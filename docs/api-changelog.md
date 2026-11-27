@@ -31,6 +31,16 @@ Protected calls send `Authorization: Bearer <token>`. Tokens last 8 hours and en
 
 **Breaking change:** `POST /pipeline/runs` now needs the supervisor (401 signed out, 403 manager).
 
+### Report page — **live**
+| Endpoint | Notes |
+|---|---|
+| `GET /reports/summary?scope=network\|category\|merchant&value=&from=&to=&detail=summary\|detailed` | `{scope, value, window, generated_at, detail, kpis, sections: [{id: overview\|merchants\|anomalies\|incidents\|outlook\|notes, title, items[]}], incidents[], anomalies[]}`. `anomalies` (every flagged day) only when `detail=detailed`. Default period: the last 30 data days; at most 366 days. Open to everyone. |
+| `GET /reports/summary.csv?<same, without detail>` | `text/csv` attachment, one row per flagged day: `anomaly_id, day, merchant_id, category, signal_label, criticality, original_criticality, explained_by, anomaly_score, owner_team, recommended_action` |
+
+422: unknown category, a network report with a value, a category or merchant report without one, or a bad
+period; 404: unknown merchant. A category report has no outlook (none is computed per category).
+Calendar explanations appear in the anomalies and in the CSV. `merchant-brief` is unchanged.
+
 ### Calendar — **live**
 | Endpoint | Notes |
 |---|---|

@@ -154,12 +154,14 @@ DELETE /api/v1/calendar/{event_id}      204
 - Anomalies and incidents will gain `explained_by: [{event_id, name}]` and `original_criticality`.
   Show the badge "Explained by event: <name>" and, when different, "was High". Never hide the item.
 
-### N5. Report page (new tab next to Governance)
+### N5. Report page (new tab next to Governance) — **backend live**
 ```
 GET /api/v1/reports/summary?scope=network|category|merchant&value=&from=&to=&detail=summary|detailed
-  {scope, value, window: {start, end}, generated_at, kpis, sections: [{id, title, items: [string]}],
+  {scope, value, window: {start, end}, generated_at, detail, kpis,
+   sections: [{id: overview|merchants|anomalies|incidents|outlook|notes, title, items: [string]}],
    incidents: [...], anomalies: [...]}            // anomalies only when detail=detailed
-GET /api/v1/reports/summary.csv?<same parameters>        file download
+GET /api/v1/reports/summary.csv?scope=&value=&from=&to=     file download (one row per flagged day)
+  Default period: the last 30 data days. 422 / 404 errors carry a readable `detail`.
 ```
 - Choose scope, value, period and detail → preview → "Save as PDF" (reuse the print view of
   `MerchantReportModal`) and "Download CSV". Open to everyone; a manager's category is preselected.

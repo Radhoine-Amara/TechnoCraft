@@ -739,3 +739,21 @@ class CalendarEntry(BaseModel):
 
 class CalendarList(BaseModel):
     items: list[CalendarEntry]
+
+
+class SummarySection(BaseModel):
+    id: Literal["overview", "merchants", "anomalies", "incidents", "outlook", "notes"]
+    title: str
+    items: list[str] = Field(description="Ready-to-print sentences.")
+
+
+class SummaryReport(BaseModel):
+    scope: Literal["network", "category", "merchant"]
+    value: str | None
+    window: Window
+    generated_at: str = Field(description="UTC timestamp, ISO 8601.")
+    detail: Literal["summary", "detailed"]
+    kpis: Kpis
+    sections: list[SummarySection]
+    incidents: list[Incident]
+    anomalies: list[AnomalySummary] = Field(description="Every flagged day (detailed only).")
