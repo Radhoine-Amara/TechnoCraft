@@ -137,7 +137,7 @@ export default function IncidentQueue({
                           )}
                         </div>
                         <p className="mt-1 text-xs text-mist">
-                          {GROUP_BY_LABELS[inc.group_by] || inc.group_by}: {inc.group_value} ·{" "}
+                          {GROUP_BY_LABELS[inc.group_by] || inc.group_by}: {inc.group_label} ·{" "}
                           {fmtNum(inc.n_merchants)} {inc.n_merchants === 1 ? "merchant" : "merchants"} ·{" "}
                           {fmtDay(inc.start_day)} – {fmtDay(inc.end_day)}
                         </p>
@@ -154,13 +154,13 @@ export default function IncidentQueue({
                     </div>
 
                     <div className="mt-3 grid gap-1.5 rounded-lg bg-ink-950/60 p-2.5 text-xs text-slate-300 sm:grid-cols-2">
-                      <span className="flex items-center gap-1.5">
+                      <span className="flex min-w-0 items-center gap-1.5">
                         <User className="h-3.5 w-3.5 shrink-0 text-mist" aria-hidden />
                         <span>Owner: {inc.owner_team || "Unassigned"}</span>
                       </span>
-                      <span className="flex items-center gap-1.5">
+                      <span className="flex min-w-0 items-center gap-1.5">
                         <Wrench className="h-3.5 w-3.5 shrink-0 text-brass" aria-hidden />
-                        <span className="truncate">{inc.first_action || "Open for details & actions"}</span>
+                        <span className="min-w-0 sm:truncate">{inc.first_action || "Open for details & actions"}</span>
                       </span>
                     </div>
                   </button>

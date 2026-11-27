@@ -15,6 +15,7 @@ import { Badge, ErrorBanner, Panel, Select, Skeleton } from "../components/ui";
 import {
   CRITICALITY_LEVELS,
   CRITICALITY_TONES,
+  EVIDENCE_LABELS,
   fmtDay,
   fmtMetric,
   fmtNum,
@@ -22,6 +23,7 @@ import {
 } from "../lib/format";
 
 const PAGE_SIZE = 20;
+const BASELINE_LABELS = { own: "Own history", network: "Network benchmark" };
 
 const SORT_OPTIONS = [
   { value: "anomaly_score", label: "Surprise score" },
@@ -459,11 +461,14 @@ export default function AnomaliesPage({
                       Supporting evidence
                     </h3>
                     <dl className="grid grid-cols-2 gap-2 text-xs">
-                      {Object.entries(detail.evidence).map(([k, v]) => (
+                      {Object.entries(EVIDENCE_LABELS)
+                        .filter(([k]) => detail.evidence[k] != null && detail.evidence[k] !== "")
+                        .map(([k, label]) => [k, label, detail.evidence[k]])
+                        .map(([k, label, v]) => (
                         <div key={k} className="rounded-lg border border-line/60 bg-ink-800/60 px-2.5 py-2">
-                          <dt className="truncate text-[11px] text-mist">{k.replaceAll("_", " ")}</dt>
+                          <dt className="truncate text-[11px] text-mist">{label}</dt>
                           <dd className="mt-0.5 font-semibold text-slate-100">
-                            {typeof v === "number" ? (Number.isInteger(v) ? fmtNum(v) : v.toFixed(2)) : String(v ?? "—")}
+                            {k === "baseline_source" ? (BASELINE_LABELS[v] ?? String(v)) : String(v)}
                           </dd>
                         </div>
                       ))}

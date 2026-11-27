@@ -132,7 +132,15 @@ export default function NetworkExplorer({
 
       <Panel
         title="Merchant health directory"
-        subtitle={pageData ? `${fmtNum(pageData.total)} merchants match` : "Loading merchants…"}
+        subtitle={
+          !pageData
+            ? "Loading merchants…"
+            : `${fmtNum(pageData.total)} merchants match${
+                filters.channel || filters.status
+                  ? ". Counts show the selected payments only; health covers all activity."
+                  : ""
+              }`
+        }
         action={
           <div className="flex flex-wrap items-end gap-2">
             <label className="relative flex items-center text-xs text-mist">

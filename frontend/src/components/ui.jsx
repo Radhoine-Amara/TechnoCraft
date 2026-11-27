@@ -20,7 +20,7 @@ export function Badge({ tone = "slate", children, className = "" }) {
 
 export function Panel({ title, subtitle, action, children, className = "" }) {
   return (
-    <section className={`rounded-xl border border-line bg-ink-900 ${className}`}>
+    <section className={`min-w-0 rounded-xl border border-line bg-ink-900 ${className}`}>
       {(title || action) && (
         <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-4 py-3">
           <div>
