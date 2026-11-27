@@ -210,6 +210,76 @@ class Drilldown(BaseModel):
     transactions_query: str = Field(description="GET path listing the underlying transactions.")
 
 
+IncidentStatus = Literal["Active", "Recovered"]
+IncidentPhase = Literal["ongoing", "recovering", "recovered"]
+GroupBy = Literal["merchant_category", "payment_channel", "merchant"]
+
+
+class PriorityComponents(BaseModel):
+    """`priority_score` is the product of these five factors (DL-010, config/triage.yaml)."""
+
+    impact_dzd_at_risk: Money = Field(
+        description="DZD departing from normal (missing, extra-declined, extra-reversed or "
+        "unexplained transactions at the reference ticket), floored so it is never 0."
+    )
+    severity: Ratio = Field(description="Highest member criticality: Critical 1 ... Low 0.25.")
+    confidence: Ratio = Field(description="Mean member anomaly_score (floored).")
+    urgency: Ratio = Field(description="ongoing 1.0, recovering 0.75, recovered 0.5.")
+    actionability: Ratio = Field(description="One owner 1.0, several 0.75, unknown 0.5.")
+
+
+class Incident(BaseModel):
+    incident_id: str
+    rank: int = Field(
+        description="Position in the full queue, 1 = handle first. Kept when filtered."
+    )
+    priority_score: Num
+    priority_components: PriorityComponents
+    status: IncidentStatus = Field(
+        description="`Recovered` once the day after the last flagged day is back to normal."
+    )
+    phase: IncidentPhase
+    title: str
+    group_by: GroupBy
+    group_value: str = Field(description="Category, channel code or merchant id.")
+    start_day: date
+    end_day: date
+    criticality: Criticality
+    signal_type: str
+    owner_team: str | None
+    first_action: str | None
+    n_merchants: int
+    n_member_days: int
+    merchants: list[str]
+    categories: list[str]
+
+
+class IncidentMember(BaseModel):
+    anomaly_id: str = Field(description="Open with GET /anomalies/{anomaly_id}.")
+    merchant_id: str
+    day: date
+    category: str | None
+    signal_type: str
+    signal_label: str
+    criticality: Criticality
+    anomaly_score: Ratio
+    observed_tx: int
+    expected_tx: Num | None
+    impact_dzd: Money
+
+
+class TimelineDay(BaseModel):
+    day: date
+    n_merchants: int
+    observed_tx: int
+    expected_tx: Num
+
+
+class IncidentDetail(Incident):
+    members: list[IncidentMember]
+    timeline: list[TimelineDay]
+
+
 class ModelMetrics(BaseModel):
     model_name: str = Field(description="e.g. `B1_statistical` (submitted) or a rejected one.")
     split_name: str = Field(description="Evaluation set or fold, e.g. `train_labelled`.")

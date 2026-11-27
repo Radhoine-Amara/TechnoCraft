@@ -91,48 +91,84 @@ def member_impact(m: MemberDay) -> float:
     return units * ticket
 
 
-def _day_groups(members: list[MemberDay], cfg: Mapping) -> list[tuple[str, str, list[MemberDay]]]:
-    """Category first, then channel, then one incident per remaining merchant (spec #5)."""
+def _episodes(members: Sequence[MemberDay]) -> list[list[MemberDay]]:
+    """Split each merchant's flagged days into runs of consecutive days."""
+    out: list[list[MemberDay]] = []
+    ordered = sorted(members, key=lambda m: (m.merchant_id, m.day))
+    for _, ms in groupby(ordered, key=lambda m: m.merchant_id):
+        run: list[MemberDay] = []
+        for m in ms:
+            if run and m.day != run[-1].day + timedelta(days=1):
+                out.append(run)
+                run = []
+            run.append(m)
+        out.append(run)
+    return out
+
+
+def _components(episodes: list[list[MemberDay]]) -> list[list[list[MemberDay]]]:
+    """Chain episodes whose date ranges share at least one day."""
+    comps: list[list[list[MemberDay]]] = []
+    for ep in sorted(episodes, key=lambda e: (e[0].day, e[0].merchant_id)):
+        if comps and ep[0].day <= max(e[-1].day for e in comps[-1]):
+            comps[-1].append(ep)
+        else:
+            comps.append([ep])
+    return comps
+
+
+def _group_episodes(
+    episodes: list[list[MemberDay]], cfg: Mapping
+) -> list[tuple[str, str, list[list[MemberDay]]]]:
+    """Category first, then channel, then one incident per remaining episode (spec #5).
+
+    Episodes with the same key whose date ranges share a day are chained into one group; a group
+    needs ``min_group_merchants`` distinct merchants.
+    """
     need = int(cfg["min_group_merchants"])
-    groups: list[tuple[str, str, list[MemberDay]]] = []
-    left = sorted(members, key=lambda m: m.merchant_id)
+    groups: list[tuple[str, str, list[list[MemberDay]]]] = []
+    left = episodes
     for by, key in (
-        ("merchant_category", lambda m: m.category),
-        ("payment_channel", lambda m: m.channel if m.channel in cfg["channels"] else None),
+        ("merchant_category", lambda ep: ep[0].category),
+        ("payment_channel", lambda ep: ep[0].channel if ep[0].channel in cfg["channels"] else None),
     ):
-        buckets: dict[str, list[MemberDay]] = {}
-        for m in left:
-            if key(m):
-                buckets.setdefault(key(m), []).append(m)
-        taken = set()
+        buckets: dict[str, list[list[MemberDay]]] = {}
+        for ep in left:
+            if key(ep):
+                buckets.setdefault(key(ep), []).append(ep)
+        taken: list[list[MemberDay]] = []
         for value in sorted(buckets):
-            if len({m.merchant_id for m in buckets[value]}) >= need:
-                groups.append((by, value, buckets[value]))
-                taken.update(id(m) for m in buckets[value])
-        left = [m for m in left if id(m) not in taken]
-    groups += [("merchant", m.merchant_id, [m]) for m in left]
+            for comp in _components(buckets[value]):
+                if len({ep[0].merchant_id for ep in comp}) >= need:
+                    groups.append((by, value, comp))
+                    taken += comp
+        left = [ep for ep in left if all(ep is not t for t in taken)]
+    groups += [("merchant", ep[0].merchant_id, [ep]) for ep in left]
     return groups
 
 
+def _episode_phase(
+    ep: list[MemberDay], days: Mapping[tuple[str, date], DayState], last_day: date, z: float
+) -> str:
+    nxt = ep[-1].day + timedelta(days=1)
+    state = days.get((ep[0].merchant_id, nxt))
+    if nxt > last_day or state is None or state.is_anomaly:
+        return "ongoing"
+    lam = _finite(state.lambda_adjusted)
+    if lam is not None and abs(state.n_tx - lam) > z * math.sqrt(max(lam, 0.0)):
+        return "recovering"
+    return "recovered"
+
+
 def _phase(
-    merchants: set[str],
-    end_day: date,
+    episodes: list[list[MemberDay]],
     days: Mapping[tuple[str, date], DayState],
     last_day: date,
     z: float,
 ) -> str:
-    nxt = end_day + timedelta(days=1)
-    if nxt > last_day:
-        return "ongoing"
-    phase = "recovered"
-    for mid in sorted(merchants):
-        state = days.get((mid, nxt))
-        if state is None or state.is_anomaly:
-            return "ongoing"
-        lam = _finite(state.lambda_adjusted)
-        if lam is not None and abs(state.n_tx - lam) > z * math.sqrt(max(lam, 0.0)):
-            phase = "recovering"
-    return phase
+    """The most urgent phase among the incident's episodes."""
+    order = ("ongoing", "recovering", "recovered")
+    return min((_episode_phase(ep, days, last_day, z) for ep in episodes), key=order.index)
 
 
 def _slug(value: str) -> str:
@@ -207,9 +243,14 @@ def _incident(
                 "anomaly_id": f"{m.merchant_id}-{m.day.isoformat()}",
                 "merchant_id": m.merchant_id,
                 "day": m.day,
+                "category": m.category,
                 "signal_type": m.signal_type,
+                "signal_label": m.signal_label,
                 "criticality": m.criticality,
                 "anomaly_score": m.anomaly_score,
+                "observed_tx": m.n_tx,
+                "expected_tx": _finite(m.lambda_adjusted),
+                "impact_dzd": member_impact(m),
             }
             for m in members
         ],
@@ -225,31 +266,17 @@ def build_incidents(
 ) -> list[dict]:
     """Group, merge consecutive days, classify recovery and rank. Returns incidents by rank."""
     validate_config(cfg)
-    open_: dict[tuple[str, str], tuple[date, list[MemberDay]]] = {}
-    closed: list[tuple[str, str, list[MemberDay]]] = []
-    ordered = sorted(members, key=lambda m: (m.day, m.merchant_id))
-    for day, todays in groupby(ordered, key=lambda m: m.day):
-        for by, value, group in _day_groups(list(todays), cfg):
-            prev = open_.get((by, value))
-            if prev and prev[0] == day - timedelta(days=1):
-                open_[(by, value)] = (day, prev[1] + group)
-            else:
-                if prev:
-                    closed.append((by, value, prev[1]))
-                open_[(by, value)] = (day, list(group))
-    closed += [(by, value, ms) for (by, value), (_, ms) in open_.items()]
-
     z = float(cfg["recovery_band_z"])
     incidents = [
         _incident(
             by,
             value,
-            ms,
-            _phase({m.merchant_id for m in ms}, max(m.day for m in ms), days, last_day, z),
+            [m for ep in eps for m in ep],
+            _phase(eps, days, last_day, z),
             cfg,
             actions,
         )
-        for by, value, ms in closed
+        for by, value, eps in _group_episodes(_episodes(members), cfg)
     ]
     incidents.sort(
         key=lambda i: (

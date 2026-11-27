@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from satim.api import API_PREFIX, API_VERSION
 from satim.api.errors import install_error_handlers
-from satim.api.routers import evaluation, merchants, meta, overview, records
+from satim.api.routers import evaluation, incidents, merchants, meta, overview, records
 from satim.config import Settings, get_settings
 
 log = logging.getLogger("satim.api")
@@ -63,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         records.transactions_router,
         records.anomalies_router,
         evaluation.router,
+        incidents.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app
