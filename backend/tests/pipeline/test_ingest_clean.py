@@ -64,3 +64,12 @@ def test_cleaning_is_deterministic(raw_dir, rules):
     a, _ = clean_transactions(raw.x_train, raw.x_test, rules)
     b, _ = clean_transactions(raw.x_train, raw.x_test, rules)
     pd.testing.assert_frame_equal(a, b)
+
+
+def test_clean_rows_give_an_empty_issue_table(raw_dir, rules):
+    raw = load_raw(raw_dir)
+    tidy = raw.x_test[raw.x_test["merchant_id"] == "M001"].head(3)
+    tidy = tidy.assign(merchant_category="Food", payment_channel="TPE / POS Terminal")
+    clean, issues = clean_transactions(raw.x_train.iloc[0:0], tidy, rules)
+    assert len(clean) == 3 and issues.empty
+    assert list(issues.columns) == ["source_file", "source_row", "issue_type", "action", "detail"]

@@ -136,9 +136,10 @@ def clean_transactions(
     clean = df.loc[:, list(CLEAN_COLUMNS)].reset_index(drop=True)
     clean.insert(0, "tx_id", np.arange(len(clean), dtype="int64"))
 
-    issue_df = pd.concat([i for i in issues if len(i)], ignore_index=True)
-    if issue_df.empty:
-        issue_df = pd.DataFrame(columns=list(ISSUE_COLUMNS))
+    found = [i for i in issues if len(i)]
+    issue_df = (
+        pd.concat(found, ignore_index=True) if found else pd.DataFrame(columns=list(ISSUE_COLUMNS))
+    )
     issue_df = issue_df.loc[:, list(ISSUE_COLUMNS)].astype({"detail": str})
 
     dropped = int((issue_df["action"] == "dropped").sum())
