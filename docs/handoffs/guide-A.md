@@ -74,6 +74,7 @@ why in the decision log.
 always Critical." The jury checks that business documents change the product.
 - Update `criticality:` (and `explain.py: criticality()` if the matrix needs more than two thresholds).
 - `make verify` must still print `MATCH`: criticality should not change flags.
+- B passes you D's rule when it arrives.
 - Record it in the decision log (own commit), citing D's document.
 
 ## Task 4: confidence column (priority 2)

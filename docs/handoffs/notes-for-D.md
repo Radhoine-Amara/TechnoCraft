@@ -1,25 +1,16 @@
-# Notes for D (wording, assistant, reports)
+# Notes for D
 
-From: B (backend). Date: 2026-11-27.
-The project owner asked B to build Ask SATIM (feature #8), which the plan had given to D. Please review
-the wording. Change texts in the files listed below only, and tell B so the tests can follow.
+From: B. Date: 2026-11-27.
 
-## Texts to review
-| What | Where |
-|---|---|
-| Instructions given to the model | `backend/satim/api/assistant/engine.py` → `SYSTEM_PROMPT` |
-| Fixed refusal messages, EN / FR | `engine.py` → `REFUSALS` |
-| Words that trigger a refusal before the model runs | `config/assistant.yaml` → `refuse` |
-| Sample questions in the dashboard | `frontend/src/components/AskSatimDrawer.jsx` → `SAMPLE_PROMPTS` |
-| Merchant brief sentences | `backend/satim/api/repositories/reports.py` |
+Start with [guide-D.md](guide-D.md). It has all your tasks. This note only says what changed.
 
-## Behaviour to know
-- English and French only (project owner's decision, 2026-11-27).
-- Benchmark questions you can extend: `config/assistant_benchmark.yaml`. Expected values are computed
-  from the data, so add a question, the tool and the field. Do not type numbers.
-- Every answer is checked before it is shown:
-  - numbers must come from the data;
-  - no card data and no forbidden words;
-  - the right language.
-- A failing answer is retried once, then replaced by a fixed refusal message.
-- The 16 test questions and their results are summarised in DL-015.
+## What changed
+- All computer work moved to B. You write and decide; B changes the software.
+- B built Ask SATIM (the question box) and the merchant report. You check that their sentences are clear.
+- Ask SATIM answers in English and French only.
+
+## Good to know before the demo
+- Ask SATIM only answers from our data. It refuses questions about card numbers or individual customers,
+  and questions on other subjects.
+- If it cannot check its own answer, it declines to answer. This is intended.
+- The first answer after a long pause can take up to a minute. Later ones take a few seconds.
