@@ -40,9 +40,9 @@ Conventions used by every endpoint:
 | `GET /data-quality` | a, **live** | `{rows_in, rows_out, issues:[{issue_type, action, count}]}` |
 | `GET /export/predictions` | a, **live** | `text/csv`: exactly the committed `y_pred_anomalies.csv` |
 | `GET /incidents` | b, **live** | page of incidents in rank order, see "Incident" below. Filters: `status`, `criticality`, `group_by`, `from`/`to` (overlap), `merchant_id`, `category` |
-| `GET /incidents/{id}` | b, **live** | incident + `members[]` + `timeline[]`. `actions[]` comes with the operator-actions PR |
-| `POST /incidents/{id}/actions` | b | body `{action: "ack"\|"note", note?}` → `201 {id, at}`. Stored in SQLite, never in DuckDB. |
-| `GET /pipeline/runs`, `POST /pipeline/runs` | b | registry / `202 {run_id}`. A second run while one is in progress → `409` |
+| `GET /incidents/{id}` | b, **live** | incident + `members[]` + `timeline[]` + `actions[{id, action, note, at}]` |
+| `POST /incidents/{id}/actions` | b, **live** | body `{action: "ack"\|"note", note?}` → `201 {id, at}`. Stored in SQLite, never in DuckDB. `note` is required for `note`, at most 500 characters, and refused (422) if it contains a card number or wording outside the vocabulary policy. Incidents gain `acked: bool`. |
+| `GET /pipeline/runs`, `POST /pipeline/runs` | b, **live** | `GET` → `{current: {state, started_at, finished_at}, runs: [{run_id, status, finished_at, threshold, submission_sha256}]}`. `POST` → `202 {state: "running", ...}`. A second run while one is in progress → `409`. Poll `GET` until `state` is `succeeded` or `failed`. |
 | `GET /forecasts?merchant_id=` | c | `{merchant_id, model, interval_level, history[], forecast:[{day, yhat, lo, hi, is_holiday, holiday_name}]}` (7 rows) |
 | `GET /forecasts/backtest` | c | `{rows:[{merchant_id, model, mape, mape_excluded_days, wape, baseline_wape, coverage}]}` |
 | `GET /reports/merchant-brief/{merchant_id}` | c | `{merchant_id, generated_at, window, sections:[{id, title, items[]}], kpis{}, incidents[], outlook{}, evidence[]}` |

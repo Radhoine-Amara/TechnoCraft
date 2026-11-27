@@ -1,6 +1,55 @@
 {
   "components": {
     "schemas": {
+      "ActionCreated": {
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "at"
+        ],
+        "title": "ActionCreated",
+        "type": "object"
+      },
+      "ActionIn": {
+        "properties": {
+          "action": {
+            "enum": [
+              "ack",
+              "note"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required for `note`. Refused if it contains a card number or wording outside the vocabulary policy.",
+            "title": "Note"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "ActionIn",
+        "type": "object"
+      },
       "AnomalyDetail": {
         "properties": {
           "anomaly_id": {
@@ -492,6 +541,11 @@
       },
       "Incident": {
         "properties": {
+          "acked": {
+            "description": "An operator acknowledged it (POST .../actions).",
+            "title": "Acked",
+            "type": "boolean"
+          },
           "categories": {
             "items": {
               "type": "string"
@@ -632,13 +686,67 @@
           "n_merchants",
           "n_member_days",
           "merchants",
-          "categories"
+          "categories",
+          "acked"
         ],
         "title": "Incident",
         "type": "object"
       },
+      "IncidentAction": {
+        "properties": {
+          "action": {
+            "enum": [
+              "ack",
+              "note"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "at": {
+            "description": "UTC timestamp, ISO 8601.",
+            "title": "At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "note",
+          "at"
+        ],
+        "title": "IncidentAction",
+        "type": "object"
+      },
       "IncidentDetail": {
         "properties": {
+          "acked": {
+            "description": "An operator acknowledged it (POST .../actions).",
+            "title": "Acked",
+            "type": "boolean"
+          },
+          "actions": {
+            "description": "Operator actions, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/IncidentAction"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
           "categories": {
             "items": {
               "type": "string"
@@ -794,8 +902,10 @@
           "n_member_days",
           "merchants",
           "categories",
+          "acked",
           "members",
-          "timeline"
+          "timeline",
+          "actions"
         ],
         "title": "IncidentDetail",
         "type": "object"
@@ -1612,6 +1722,81 @@
         "title": "Page[Transaction]",
         "type": "object"
       },
+      "PipelineRun": {
+        "properties": {
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "submission_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submission Sha256"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "run_id",
+          "status",
+          "finished_at",
+          "threshold",
+          "submission_sha256"
+        ],
+        "title": "PipelineRun",
+        "type": "object"
+      },
+      "PipelineRuns": {
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/RunState"
+          },
+          "runs": {
+            "description": "Run stored in the served database.",
+            "items": {
+              "$ref": "#/components/schemas/PipelineRun"
+            },
+            "title": "Runs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "current",
+          "runs"
+        ],
+        "title": "PipelineRuns",
+        "type": "object"
+      },
       "PriorityComponents": {
         "description": "`priority_score` is the product of these five factors (DL-010, config/triage.yaml).",
         "properties": {
@@ -1674,6 +1859,50 @@
           "count"
         ],
         "title": "QualityIssue",
+        "type": "object"
+      },
+      "RunState": {
+        "properties": {
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "state": {
+            "description": "Run started from this API process.",
+            "enum": [
+              "idle",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "RunState",
         "type": "object"
       },
       "TimePoint": {
@@ -2603,6 +2832,60 @@
           }
         },
         "summary": "Incident with members",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
+    "/api/v1/incidents/{incident_id}/actions": {
+      "post": {
+        "operationId": "add_action_api_v1_incidents__incident_id__actions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "pattern": "^INC-[0-9]{8}-[a-z]+-[a-z0-9-]+$",
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Acknowledge an incident or add a note (stored in SQLite, never in DuckDB)",
         "tags": [
           "incidents"
         ]
@@ -3784,6 +4067,49 @@
         "summary": "Daily or hourly trend with normal band, anomaly and holiday markers",
         "tags": [
           "overview"
+        ]
+      }
+    },
+    "/api/v1/pipeline/runs": {
+      "get": {
+        "operationId": "list_runs_api_v1_pipeline_runs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineRuns"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stored run and the current run state",
+        "tags": [
+          "pipeline"
+        ]
+      },
+      "post": {
+        "operationId": "start_run_api_v1_pipeline_runs_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "A run is already in progress."
+          }
+        },
+        "summary": "Start a pipeline run in the background (one at a time)",
+        "tags": [
+          "pipeline"
         ]
       }
     },
