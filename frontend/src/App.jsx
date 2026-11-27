@@ -116,6 +116,19 @@ const DEFAULT_TX_FILTERS = {
 const ANOMALY_SORTS = new Set(["day", "merchant_id", "anomaly_score"]);
 const TX_SORTS = new Set(["ts", "amount", "merchant_id"]);
 const ORDERS = new Set(["asc", "desc"]);
+const COMPARE_MODES = new Set(["", "merchants", "periods"]);
+const COMPARE_SCOPES = new Set(["network", "category", "merchant"]);
+
+const DEFAULT_COMPARE = {
+  mode: "",
+  merchants: [],
+  scope: "network",
+  value: "",
+  fromA: "",
+  toA: "",
+  fromB: "",
+  toB: "",
+};
 
 function safePage(raw) {
   const n = parseInt(raw || "1", 10);
@@ -181,6 +194,41 @@ function readUrlState() {
       drilldown: sp.get("tx_drilldown") === "1",
       sourceAnomalyId: sp.get("tx_source_anomaly") || "",
     },
+    compare: (() => {
+      const rawMerchants = sp.get("compare") || "";
+      const merchants = Array.from(
+        new Set(
+          rawMerchants
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+        )
+      ).slice(0, 3);
+      const rawFromA = sp.get("from_a") || "";
+      const rawToA = sp.get("to_a") || "";
+      const rawFromB = sp.get("from_b") || "";
+      const rawToB = sp.get("to_b") || "";
+      const fromA = isValidIsoDate(rawFromA) ? rawFromA : "";
+      const toA = isValidIsoDate(rawToA) ? rawToA : "";
+      const fromB = isValidIsoDate(rawFromB) ? rawFromB : "";
+      const toB = isValidIsoDate(rawToB) ? rawToB : "";
+      const rawMode = sp.get("compare_mode") || "";
+      let mode = COMPARE_MODES.has(rawMode) ? rawMode : "";
+      if (!mode && merchants.length > 0) mode = "merchants";
+      if (!mode && (fromA || toA || fromB || toB)) mode = "periods";
+      const rawScope = sp.get("compare_scope") || "network";
+      const scope = COMPARE_SCOPES.has(rawScope) ? rawScope : "network";
+      return {
+        mode,
+        merchants,
+        scope,
+        value: scope === "network" ? "" : sp.get("compare_value") || "",
+        fromA,
+        toA,
+        fromB,
+        toB,
+      };
+    })(),
   };
 }
 
@@ -238,6 +286,20 @@ function buildUrlSearch(state) {
   if (tf.page > 1) sp.set("tx_page", String(tf.page));
   if (tf.drilldown) sp.set("tx_drilldown", "1");
   if (tf.sourceAnomalyId) sp.set("tx_source_anomaly", tf.sourceAnomalyId);
+
+  const cmp = state.compare || DEFAULT_COMPARE;
+  if (cmp.mode === "merchants") {
+    sp.set("compare_mode", "merchants");
+    if (cmp.merchants?.length > 0) sp.set("compare", cmp.merchants.join(","));
+  } else if (cmp.mode === "periods") {
+    sp.set("compare_mode", "periods");
+    if (cmp.scope && cmp.scope !== "network") sp.set("compare_scope", cmp.scope);
+    if (cmp.scope !== "network" && cmp.value) sp.set("compare_value", cmp.value);
+    if (cmp.fromA) sp.set("from_a", cmp.fromA);
+    if (cmp.toA) sp.set("to_a", cmp.toA);
+    if (cmp.fromB) sp.set("from_b", cmp.fromB);
+    if (cmp.toB) sp.set("to_b", cmp.toB);
+  }
 
   const qs = sp.toString();
   return qs ? `?${qs}` : window.location.pathname;
@@ -667,6 +729,18 @@ export default function App() {
     setNavState((prev) => ({ ...prev, txFilters: DEFAULT_TX_FILTERS }));
   }, []);
 
+  const setCompare = useCallback((updater, { replace = false } = {}) => {
+    if (replace) replaceUrlRef.current = true;
+    setNavState((prev) => ({
+      ...prev,
+      compare: typeof updater === "function" ? updater(prev.compare) : updater,
+    }));
+  }, []);
+
+  const clearCompare = useCallback(() => {
+    setNavState((prev) => ({ ...prev, compare: DEFAULT_COMPARE }));
+  }, []);
+
   const meta = filterState.data;
 
   const setAsOf = useCallback(
@@ -688,7 +762,17 @@ export default function App() {
   const pipelineRunning =
     pipelineState.isRunning || pipelineState.data?.current?.state === "running";
 
-  const { view, merchantId, anomalyId, asOf, filters, merchantFilters, anomalyFilters, txFilters } = navState;
+  const {
+    view,
+    merchantId,
+    anomalyId,
+    asOf,
+    filters,
+    merchantFilters,
+    anomalyFilters,
+    txFilters,
+    compare,
+  } = navState;
   const asOfPending = Boolean(asOf) && filterState.loading && !filterState.error;
   const effectiveAsOf = meta && asOf && isAsOfInRange(asOf, meta) ? asOf : "";
 
@@ -824,6 +908,9 @@ export default function App() {
               filterState={filterState}
               onRetryMeta={reloadMeta}
               onOpenMerchant={openMerchant}
+              compare={compare}
+              onCompareChange={setCompare}
+              onClearCompare={clearCompare}
               asOf={effectiveAsOf}
               asOfPending={asOfPending}
               refreshTick={refreshTick}

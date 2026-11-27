@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDownUp, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { getMerchants, getOverviewBreakdown, isAbortError } from "../api/client";
 import FilterBar from "../components/FilterBar";
+import SideBySideComparison from "../components/SideBySideComparison";
 import { Badge, ErrorBanner, Panel, Select, Skeleton } from "../components/ui";
 import {
   benchmarkBadge,
@@ -32,6 +33,9 @@ export default function NetworkExplorer({
   filterState,
   onRetryMeta,
   onOpenMerchant,
+  compare,
+  onCompareChange,
+  onClearCompare,
   asOf = "",
   asOfPending = false,
   refreshTick = 0,
@@ -123,6 +127,27 @@ export default function NetworkExplorer({
     setPage(1);
   };
 
+  const selectedCompare = compare?.merchants || [];
+
+  const toggleCompareMerchant = (merchantId) => {
+    onCompareChange?.((prev) => {
+      const current = prev?.merchants || [];
+      const exists = current.includes(merchantId);
+      let next;
+      if (exists) {
+        next = current.filter((id) => id !== merchantId);
+      } else {
+        if (current.length >= 3) return prev;
+        next = [...current, merchantId];
+      }
+      return {
+        ...prev,
+        mode: "merchants",
+        merchants: next,
+      };
+    });
+  };
+
   return (
     <div className="space-y-5">
       <FilterBar
@@ -135,6 +160,18 @@ export default function NetworkExplorer({
         filterOptions={filterState.data}
         asOf={asOf}
         loading={filterState.loading}
+      />
+
+      <SideBySideComparison
+        compare={compare}
+        onCompareChange={onCompareChange}
+        onClearCompare={onClearCompare}
+        filterState={filterState}
+        windowBounds={windowBounds}
+        asOf={asOf}
+        asOfPending={asOfPending}
+        refreshTick={refreshTick}
+        onOpenMerchant={onOpenMerchant}
       />
 
       <Panel
@@ -199,6 +236,7 @@ export default function NetworkExplorer({
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="text-xs text-mist">
                 <tr className="border-b border-line">
+                  <th className="py-2 pr-3 font-medium">Compare</th>
                   <th className="py-2 pr-3 font-medium">
                     <button type="button" onClick={() => toggleSort("merchant_id")} className="hover:text-slate-100">
                       Merchant
@@ -236,12 +274,36 @@ export default function NetworkExplorer({
               <tbody className="divide-y divide-line">
                 {pageData.items.map((m) => {
                   const h = healthTone(m.health_band);
+                  const checked = selectedCompare.includes(m.merchant_id);
+                  const limitReached = !checked && selectedCompare.length >= 3;
                   return (
                     <tr
                       key={m.merchant_id}
                       onClick={() => onOpenMerchant(m.merchant_id)}
                       className="cursor-pointer hover:bg-ink-800/60"
                     >
+                      <td
+                        className="py-2.5 pr-3"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <label
+                          className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-mist"
+                          title={
+                            limitReached
+                              ? "Maximum 3 merchants can be compared at once"
+                              : `Compare ${m.merchant_id}`
+                          }
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={limitReached}
+                            onChange={() => toggleCompareMerchant(m.merchant_id)}
+                            aria-label={`Select ${m.merchant_id} for comparison`}
+                            className="h-3.5 w-3.5 accent-amber-400 disabled:opacity-40"
+                          />
+                        </label>
+                      </td>
                       <td className="py-2.5 pr-3">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-medium text-slate-100">{m.merchant_id}</span>
