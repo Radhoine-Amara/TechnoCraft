@@ -11,6 +11,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     SATIM_ACTIONS_DB_PATH=/data/actions/operator_actions.sqlite \
     SATIM_CONFIG_DIR=/app/config
 
+# LightGBM (the E9 rejected alternative) needs the OpenMP runtime, absent from the slim image.
+RUN apt-get update     && apt-get install -y --no-install-recommends libgomp1=12.2.0-14+deb12u1     && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app/backend
 COPY backend/requirements.txt ./requirements.txt
 RUN pip install -r requirements.txt
