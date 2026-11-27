@@ -166,7 +166,7 @@ GET /api/v1/reports/summary.csv?scope=&value=&from=&to=     file download (one r
 - Choose scope, value, period and detail → preview → "Save as PDF" (reuse the print view of
   `MerchantReportModal`) and "Download CSV". Open to everyone; a manager's category is preselected.
 
-### N6. Email and SMS (signed in)
+### N6. Email and SMS (signed in) — **backend live**
 ```
 GET    /api/v1/contacts
   {items: [{contact_id, name, email_masked, phone_masked, category: string|null,
@@ -174,8 +174,10 @@ GET    /api/v1/contacts
 POST   /api/v1/contacts   {name, email, phone, category, channels, min_criticality}     201
 DELETE /api/v1/contacts/{contact_id}      204
 GET    /api/v1/notifications?page=
-  {mode: "dry_run"|"smtp", items: [{id, created_at, channel, to_masked, subject, body,
-            status: "simulated"|"sent"|"failed"}], total, page, page_size}
+  {mode: "dry_run"|"smtp", items: [{id, created_at, channel, to_name, to_masked, category, alert_id,
+            merchant_id, day, subject, body, status: "simulated"|"sent"|"failed"}], total, page,
+   page_size}
+POST   /api/v1/contacts/{contact_id}/test      a "Send test" button; returns the messages written
 ```
 - A manager sees and edits only their category; the supervisor sees all.
 - Show a clear note when `mode` is `dry_run`: "Test mode: messages are listed, not sent." SMS is always

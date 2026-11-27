@@ -23,8 +23,9 @@ class NothingToClose(Exception):
 
 
 class LiveService:
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, notifier=None) -> None:
         self.settings = settings
+        self.notifier = notifier  # sends messages for final alerts (optional)
         self.cfg = load_config("live", settings)
         self.rules = load_config("cleaning", settings)
         self.history_end = date.fromisoformat(str(self.cfg["history_end"]))
@@ -125,7 +126,11 @@ class LiveService:
             self.actions,
             self._explainer(),
         )
+        before = self.store.last_seq()
         self.store.sync_alerts(wanted, r["closed_through"])
+        if self.notifier is not None:
+            changed, _ = self.store.alerts(before, "all", 100_000)
+            self.notifier.notify(changed)
 
     def _explainer(self) -> Explainer:
         return Explainer.load(self.settings.actions_db_path, load_config("calendar", self.settings))

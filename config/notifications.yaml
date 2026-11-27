@@ -1,0 +1,10 @@
+# Alert messages (design 2026-11-27). Contacts are managed in the dashboard (signed in).
+# dry_run: messages are listed, never sent. smtp: email goes through the server below.
+# SMS is always simulated (a real provider would send data outside the platform).
+mode: dry_run
+smtp:                      # used only with mode: smtp; replace from .env, never commit a password
+  host: localhost
+  port: 25
+  starttls: false
+  sender: alerts@satim.local
+  timeout_seconds: 10

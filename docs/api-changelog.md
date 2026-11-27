@@ -31,6 +31,22 @@ Protected calls send `Authorization: Bearer <token>`. Tokens last 8 hours and en
 
 **Breaking change:** `POST /pipeline/runs` now needs the supervisor (401 signed out, 403 manager).
 
+### Contacts and alert messages — **live**
+All need sign-in. A manager sees and changes only contacts and messages of their own category.
+| Endpoint | Notes |
+|---|---|
+| `GET /contacts` | `{items: [{contact_id, name, email_masked, phone_masked, category, channels, min_criticality}]}` |
+| `POST /contacts` | `{name, email, phone, category (null = every category, supervisor only), channels: ["email","sms"], min_criticality: Critical\|High}` → 201. Addresses are shown masked from then on. |
+| `DELETE /contacts/{contact_id}` | 204 |
+| `POST /contacts/{contact_id}/test` | sends a test message → 201, same shape as below |
+| `GET /notifications?page=&page_size=` | `{mode: dry_run\|smtp, items: [{id, created_at, channel, to_name, to_masked, category, alert_id, merchant_id, day, subject, body, status: simulated\|sent\|failed}], total, page, page_size}`, newest first |
+
+Messages are written for live alerts at level `confirmed` or `day_result`, at or above the contact's level,
+once per contact, channel, alert and level (a worse level sends again once). `dry_run` (default, in
+`config/notifications.yaml` or `SATIM_NOTIFY_MODE`) lists them without sending; `smtp` sends email through
+`SATIM_SMTP_HOST`, `SATIM_SMTP_PORT`, `SATIM_SMTP_USER`, `SATIM_SMTP_PASSWORD`, `SATIM_SMTP_SENDER`. SMS is
+always simulated. Messages hold only the alert text (no card data, vocabulary checked).
+
 ### Report page — **live**
 | Endpoint | Notes |
 |---|---|
