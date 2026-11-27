@@ -1,28 +1,41 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarClock, RotateCcw } from "lucide-react";
 import {
+  getAlerts,
   getCompliance,
   getFilterOptions,
   getHealth,
+  getLiveStatus,
   getPipelineRuns,
   isAbortError,
   parseTransactionsQuery,
   startPipelineRun,
 } from "./api/client";
+import AlertDetailModal from "./components/AlertDetailModal";
+import AlertToastStack from "./components/AlertToastStack";
 import AskSatimDrawer from "./components/AskSatimDrawer";
 import Header from "./components/Header";
 import SignInModal from "./components/SignInModal";
 import { useAuth } from "./context/useAuth";
+import {
+  addSeenAlertIds,
+  readSeenAlertIds,
+  readStoredLastAlertId,
+  resetAlertStorage,
+  writeStoredLastAlertId,
+} from "./lib/alerts";
 import { isAsOfInRange, isValidIsoDate } from "./lib/format";
 import AnomaliesPage from "./pages/AnomaliesPage";
 import CommandCenter from "./pages/CommandCenter";
 import GovernancePage from "./pages/GovernancePage";
+import LivePage from "./pages/LivePage";
 import MerchantDetail from "./pages/MerchantDetail";
 import NetworkExplorer from "./pages/NetworkExplorer";
 import TransactionsPage from "./pages/TransactionsPage";
 
 const VALID_VIEWS = new Set([
   "command",
+  "live",
   "anomalies",
   "merchant",
   "transactions",
@@ -213,7 +226,16 @@ export default function App() {
   const [metaTick, setMetaTick] = useState(0);
   const [complianceTick, setComplianceTick] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [liveTick, setLiveTick] = useState(0);
+  const [openAlertsCount, setOpenAlertsCount] = useState(0);
+  const [alertToasts, setAlertToasts] = useState([]);
+  const [selectedAlert, setSelectedAlert] = useState(null);
+  const [baselineReady, setBaselineReady] = useState(false);
+  const [tabVisible, setTabVisible] = useState(
+    () => typeof document === "undefined" || document.visibilityState !== "hidden"
+  );
 
+  const lastAlertIdRef = useRef(readStoredLastAlertId());
   const isPopNavRef = useRef(false);
   const replaceUrlRef = useRef(false);
   const lastSearchRef = useRef(window.location.search);
@@ -240,6 +262,116 @@ export default function App() {
 
   const refreshPipeline = useCallback(() => {
     setPipelineState((prev) => ({ ...prev, runsTick: prev.runsTick + 1 }));
+  }, []);
+
+  // Track browser tab visibility for global alert polling
+  useEffect(() => {
+    const onVisibility = () => {
+      setTabVisible(document.visibilityState !== "hidden");
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  // Baseline alert initialization on mount (never shows old alerts as pop-ups on load/reload)
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.allSettled([
+      getAlerts({ since_id: 0, status: "all", page_size: 50 }, controller.signal),
+      getLiveStatus(controller.signal),
+    ]).then(([alertsRes, statusRes]) => {
+      if (controller.signal.aborted) return;
+      if (alertsRes.status === "fulfilled") {
+        const items = alertsRes.value?.items || [];
+        addSeenAlertIds(items.map((item) => item.alert_id));
+        const maxId = items.reduce(
+          (max, item) => Math.max(max, Number(item.alert_id) || 0),
+          Number(alertsRes.value?.last_id) || 0
+        );
+        const baselineLastId = Math.max(lastAlertIdRef.current, maxId);
+        lastAlertIdRef.current = baselineLastId;
+        writeStoredLastAlertId(baselineLastId);
+      }
+      if (statusRes.status === "fulfilled") {
+        setOpenAlertsCount(statusRes.value?.open_alerts ?? 0);
+      }
+      setBaselineReady(true);
+    });
+    return () => controller.abort();
+  }, []);
+
+  // Global 3-second alert poller across every screen (pauses when tab is hidden)
+  useEffect(() => {
+    if (!baselineReady || !tabVisible) return undefined;
+    const controller = new AbortController();
+
+    const pollAlerts = async () => {
+      try {
+        const res = await getAlerts(
+          { since_id: lastAlertIdRef.current, status: "open", page_size: 50 },
+          controller.signal
+        );
+        if (controller.signal.aborted) return;
+        const items = res?.items || [];
+        const seen = readSeenAlertIds();
+        const fresh = items.filter(
+          (item) =>
+            Number(item.alert_id) > lastAlertIdRef.current && !seen.has(String(item.alert_id))
+        );
+
+        const nextLastId = items.reduce(
+          (max, item) => Math.max(max, Number(item.alert_id) || 0),
+          Math.max(lastAlertIdRef.current, Number(res?.last_id) || 0)
+        );
+        if (nextLastId > lastAlertIdRef.current) {
+          lastAlertIdRef.current = nextLastId;
+          writeStoredLastAlertId(nextLastId);
+        }
+
+        if (fresh.length > 0) {
+          addSeenAlertIds(fresh.map((item) => item.alert_id));
+          setAlertToasts((prev) => {
+            const existingIds = new Set(prev.map((a) => String(a.alert_id)));
+            const added = fresh.filter((a) => !existingIds.has(String(a.alert_id)));
+            return [...added, ...prev];
+          });
+          setOpenAlertsCount((c) => c + fresh.length);
+        }
+      } catch (err) {
+        if (!isAbortError(err)) {
+          // keep quiet on transient background alert polls
+        }
+      }
+    };
+
+    const timer = setInterval(pollAlerts, 3000);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+    };
+  }, [baselineReady, tabVisible]);
+
+  const handleStatusSync = useCallback((status) => {
+    if (status && typeof status.open_alerts === "number") {
+      setOpenAlertsCount(status.open_alerts);
+    }
+  }, []);
+
+  const handleAlertAcked = useCallback((alertId) => {
+    setSelectedAlert((prev) =>
+      prev && String(prev.alert_id) === String(alertId) ? { ...prev, acked: true } : prev
+    );
+    setAlertToasts((prev) => prev.filter((a) => String(a.alert_id) !== String(alertId)));
+    setOpenAlertsCount((c) => Math.max(0, c - 1));
+    setLiveTick((t) => t + 1);
+  }, []);
+
+  const handleLiveReset = useCallback(() => {
+    resetAlertStorage();
+    lastAlertIdRef.current = 0;
+    setAlertToasts([]);
+    setSelectedAlert(null);
+    setOpenAlertsCount(0);
   }, []);
 
   // Sanitize malformed ?as_of= (e.g., ?as_of=abc) on initial render without pushing history
@@ -533,9 +665,11 @@ export default function App() {
         complianceState={{ ...complianceState, retry: reloadCompliance }}
         pipelineRunning={pipelineRunning}
         onStartPipeline={handleStartPipeline}
+        openAlertsCount={openAlertsCount}
       />
 
-      <div className="no-print border-b border-line/70 bg-ink-900/70">
+      {view !== "live" && (
+        <div className="no-print border-b border-line/70 bg-ink-900/70">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs">
           <div className="flex flex-wrap items-center gap-2.5">
             <label className="inline-flex items-center gap-2 text-mist">
@@ -574,8 +708,18 @@ export default function App() {
           )}
         </div>
       </div>
+      )}
 
       <main className="mx-auto max-w-7xl px-4 py-5">
+        {view === "live" && (
+          <LivePage
+            liveTick={liveTick}
+            onSelectAlert={setSelectedAlert}
+            onStatusSync={handleStatusSync}
+            onLiveReset={handleLiveReset}
+            onOpenMerchant={openMerchant}
+          />
+        )}
         {view === "command" && (
           <CommandCenter
             filters={filters}
@@ -655,6 +799,24 @@ export default function App() {
         )}
       </main>
       <AskSatimDrawer open={askOpen} onClose={() => setAskOpen(false)} health={healthState.data} />
+      <AlertToastStack
+        toasts={alertToasts.slice(0, 3)}
+        overflowCount={Math.max(0, alertToasts.length - 3)}
+        onSelectAlert={(alert) => {
+          setSelectedAlert(alert);
+          setAlertToasts((prev) => prev.filter((a) => String(a.alert_id) !== String(alert.alert_id)));
+        }}
+        onDismissToast={(alertId) =>
+          setAlertToasts((prev) => prev.filter((a) => String(a.alert_id) !== String(alertId)))
+        }
+        onOpenLive={() => setView("live")}
+      />
+      <AlertDetailModal
+        alert={selectedAlert}
+        onClose={() => setSelectedAlert(null)}
+        onAcked={handleAlertAcked}
+        onOpenMerchant={openMerchant}
+      />
       <SignInModal />
     </div>
   );

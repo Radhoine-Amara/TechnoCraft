@@ -1,4 +1,14 @@
 import axios from "axios";
+import {
+  mockAckAlert,
+  mockCloseLiveDay,
+  mockGetAlerts,
+  mockGetLiveMerchants,
+  mockGetLiveStatus,
+  mockGetLiveTransactions,
+  mockResetLive,
+  mockUploadLiveCsv,
+} from "./liveMock";
 
 const TOKEN_STORAGE_KEY = "satim_auth_token";
 const MOCK_CATEGORIES = new Set([
@@ -401,5 +411,126 @@ export async function authLogout() {
     }
   } finally {
     clearAuthToken();
+  }
+}
+
+// Live Data, Alerts & CSV Upload (calls live endpoints first, falls back cleanly on 404/network error)
+export async function getLiveStatus(signal) {
+  try {
+    const { data } = await http.get("/api/v1/live/status", { signal });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) return mockGetLiveStatus();
+    toApiError(err);
+  }
+}
+
+export async function getLiveMerchants(signal) {
+  try {
+    const { data } = await http.get("/api/v1/live/merchants", { signal });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) return mockGetLiveMerchants();
+    toApiError(err);
+  }
+}
+
+export async function getLiveTransactions(params = {}, signal) {
+  try {
+    const { data } = await http.get("/api/v1/live/transactions", {
+      params: cleanParams(params),
+      signal,
+    });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) return mockGetLiveTransactions(params);
+    toApiError(err);
+  }
+}
+
+export async function getAlerts(params = {}, signal) {
+  try {
+    const { data } = await http.get("/api/v1/alerts", {
+      params: cleanParams(params),
+      signal,
+    });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) return mockGetAlerts(params);
+    toApiError(err);
+  }
+}
+
+export async function ackAlert(alertId, signal) {
+  try {
+    const { data } = await http.post(`/api/v1/alerts/${encodeURIComponent(alertId)}/ack`, {}, { signal });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) return mockAckAlert(alertId);
+    toApiError(err);
+  }
+}
+
+export async function closeLiveDay(signal) {
+  try {
+    const { data } = await http.post("/api/v1/live/days/close", {}, { signal });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) return mockCloseLiveDay(getAuthToken(), ApiError);
+    toApiError(err);
+  }
+}
+
+export async function resetLiveData(signal) {
+  try {
+    const { data } = await http.post("/api/v1/live/reset", {}, { signal });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) return mockResetLive(getAuthToken(), ApiError);
+    toApiError(err);
+  }
+}
+
+export async function uploadLiveCsv(csvText, { onProgress, signal } = {}) {
+  try {
+    const { data } = await http.post("/api/v1/live/upload", csvText, {
+      headers: { "Content-Type": "text/csv" },
+      timeout: 60000,
+      signal,
+      onUploadProgress: (evt) => {
+        if (onProgress && evt.total) {
+          onProgress(Math.min(100, Math.round((evt.loaded * 100) / evt.total)));
+        }
+      },
+    });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) {
+      onProgress?.(100);
+      return mockUploadLiveCsv(csvText, getAuthToken(), ApiError);
+    }
+    if (err?.response?.status === 413 && !err.response.data?.detail) {
+      throw new ApiError("Uploaded file exceeds the 5 MB limit.", {
+        status: 413,
+        title: "Payload Too Large",
+        detail: "Uploaded file exceeds the 5 MB limit.",
+      });
+    }
+    if (err?.response?.status === 422 && !err.response.data?.detail) {
+      throw new ApiError("Invalid CSV columns or row format.", {
+        status: 422,
+        title: "Invalid CSV",
+        detail: "Invalid CSV columns or row format.",
+      });
+    }
+    toApiError(err);
   }
 }

@@ -23,6 +23,7 @@ import { fmtIsoDateTime } from "../lib/format";
 
 const TABS = [
   { id: "command", label: "Command Center" },
+  { id: "live", label: "Live" },
   { id: "anomalies", label: "Anomalies" },
   { id: "merchant", label: "Merchant Detail" },
   { id: "transactions", label: "Payments" },
@@ -179,6 +180,7 @@ export default function Header({
   complianceState,
   pipelineRunning,
   onStartPipeline,
+  openAlertsCount = 0,
 }) {
   const { user, category, isSupervisor, authLoading, openSignIn, logout } = useAuth();
   const [complianceOpen, setComplianceOpen] = useState(false);
@@ -258,11 +260,16 @@ export default function Header({
                 type="button"
                 onClick={() => onNavigate(t.id)}
                 aria-current={view === t.id ? "page" : undefined}
-                className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm transition-colors ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm transition-colors ${
                   view === t.id ? "bg-ink-700 text-slate-50" : "text-mist hover:bg-ink-800 hover:text-slate-100"
                 }`}
               >
-                {t.label}
+                <span>{t.label}</span>
+                {t.id === "live" && openAlertsCount > 0 ? (
+                  <span className="rounded-full bg-rose-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-rose-300 ring-1 ring-inset ring-rose-400/40">
+                    {openAlertsCount}
+                  </span>
+                ) : null}
               </button>
             ))}
           </nav>
