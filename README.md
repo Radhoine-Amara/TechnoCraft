@@ -35,9 +35,22 @@ Output: `outputs/y_pred_anomalies.csv` (711 rows, template order) and `outputs/y
 Requirements: Docker with Compose v2, the four official files in `data/raw/`, and a `.env` file with a
 secret (`make init`, or copy `.env.example` to `.env` and set `SATIM_PAN_SECRET` to a long random value).
 
+Without `make` (for example on Windows), create `.env` in PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+$s = -join ((1..64) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
+(Get-Content .env) -replace '^SATIM_PAN_SECRET=.*', "SATIM_PAN_SECRET=$s" | Set-Content .env
+```
+
+Then start everything:
+
 ```bash
 docker compose up --build -d          # or: make up
 ```
+
+- The first build takes about 1-2 minutes. The pipeline then runs once, and the API and dashboard are
+  ready about 15 seconds later.
 
 - Dashboard: http://localhost:8080 · API docs: http://localhost:8000/api/v1/docs
 - The `pipeline` container runs once, then the API and the dashboard start.
