@@ -51,9 +51,12 @@ GROUP BY 1
 
 
 def resolve_window(con: duckdb.DuckDBPyConnection, f: FilterParams) -> tuple[date, date]:
-    """Missing bounds default to the last ``DEFAULT_WINDOW_DAYS`` days of data."""
+    """Missing bounds default to the last ``DEFAULT_WINDOW_DAYS`` days of data (or up to
+    ``as_of`` when replaying)."""
     _, last = meta.date_range(con)
     end = f.date_to or last
+    if f.as_of is not None:  # replay: the window cannot reach past the replayed day
+        end = min(end, f.as_of)
     start = f.date_from or end - timedelta(days=DEFAULT_WINDOW_DAYS - 1)
     return start, end
 

@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+from datetime import date
 from typing import Literal
 
 import duckdb
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from satim.api.deps import get_db
-from satim.api.filters import FilterParams, filter_params
+from satim.api.filters import FilterParams, as_of_param, filter_params
 from satim.api.repositories import records as repo
 from satim.api.schemas import AnomalyDetail, AnomalySummary, Criticality, Page, Transaction
 
@@ -66,9 +67,10 @@ def list_anomalies(
 )
 def get_anomaly(
     anomaly_id: str = Path(..., max_length=60, pattern=r"^[A-Za-z0-9_-]+$"),
+    as_of: date | None = Depends(as_of_param),
     con: duckdb.DuckDBPyConnection = Depends(get_db),
 ) -> AnomalyDetail:
     row = repo.anomaly(con, anomaly_id)
-    if row is None:
+    if row is None or (as_of is not None and row["day"] > as_of):
         raise HTTPException(404, f"Anomaly {anomaly_id} not found.")
     return AnomalyDetail.model_validate(row)
