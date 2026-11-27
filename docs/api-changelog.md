@@ -33,9 +33,9 @@ Conventions used by every endpoint:
 ### New endpoints
 | Endpoint | Milestone | Response (abridged) |
 |---|---|---|
-| `GET /transactions` | a | page of `{tx_id, ts, merchant_id, card_ref, amount, channel, status, category}` — no card number, ever |
-| `GET /anomalies` | a | page of `{anomaly_id, merchant_id, day, signal_type, signal_label, criticality, anomaly_score, baseline_source, incident_id}` |
-| `GET /anomalies/{anomaly_id}` | a | summary fields + `explanation`, `recommended_action`, `owner_team`, `evidence{}`, `drilldown{transactions_query}` |
+| `GET /transactions` | a, **live** | page of `{tx_id, ts, merchant_id, card_ref, amount, channel, status, category}` — no card number, ever |
+| `GET /anomalies` | a, **live** | page of `{anomaly_id, merchant_id, day, signal_type, signal_label, criticality, anomaly_score, baseline_source, incident_id}` |
+| `GET /anomalies/{anomaly_id}` | a, **live** | summary fields + `explanation`, `recommended_action`, `owner_team`, `evidence{}`, `drilldown{transactions_query}` |
 | `GET /model/report` | a | `{threshold, models:[{name, split, precision, recall, f1, fpr, pr_auc, episode_precision_overlap, episode_precision_strict}], flag_rate_train, flag_rate_test}` |
 | `GET /data-quality` | a | `{rows_in, rows_out, issues:[{issue_type, action, count}]}` |
 | `GET /export/predictions` | a | `text/csv`: exactly the committed `y_pred_anomalies.csv` |
