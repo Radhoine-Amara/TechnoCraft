@@ -111,6 +111,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         assistant.router,
         auth.router,
         live.router,
+        live.alerts_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

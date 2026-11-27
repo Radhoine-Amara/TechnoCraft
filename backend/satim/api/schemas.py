@@ -589,6 +589,7 @@ class LiveStatus(BaseModel):
     payments_today: int
     payments_total: int
     closed_through: date | None = Field(description="Last live day that has ended and is judged.")
+    open_alerts: int = Field(description="Alerts not acknowledged and not cleared.")
 
 
 class LiveTransaction(BaseModel):
@@ -624,3 +625,52 @@ class LiveAnomalies(BaseModel):
 
 class LiveClosed(BaseModel):
     closed_through: date
+
+
+AlertLevel = Literal["early_warning", "confirmed", "day_result", "cleared"]
+
+
+class Alert(BaseModel):
+    alert_id: int = Field(description="Stable for a merchant-day; updated in place.")
+    seq: int = Field(description="Change number: grows each time this alert changes level.")
+    created_at: datetime
+    updated_at: datetime
+    merchant_id: str
+    category: str | None
+    day: date
+    level: AlertLevel = Field(
+        description="`early_warning` may still return to normal; `confirmed` will be flagged; "
+        "`day_result` is the final result of an ended day; `cleared` ended without a flag."
+    )
+    signal_type: str
+    signal_label: str
+    criticality: Criticality
+    message: str
+    explanation: str
+    recommended_action: str
+    owner_team: str
+    acked: bool
+
+
+class Alerts(BaseModel):
+    items: list[Alert] = Field(description="Oldest change first.")
+    last_id: int = Field(description="Pass as `since_id` next time to get only newer changes.")
+
+
+class AlertAck(BaseModel):
+    alert_id: int
+    at: datetime
+
+
+class LiveMerchant(BaseModel):
+    merchant_id: str
+    category: str | None
+    payments_today: int
+    expected_today: Num = Field(description="Expected for the whole day, not for the time so far.")
+    declined_rate: Ratio
+    state: Literal["normal", "warning", "confirmed"]
+
+
+class LiveMerchants(BaseModel):
+    day: date | None
+    items: list[LiveMerchant]
