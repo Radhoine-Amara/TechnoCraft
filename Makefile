@@ -15,7 +15,7 @@ help:
 	@echo "data        check that the 4 official CSVs are in data/raw/ (they are not in git)"
 	@echo "pipeline    run the full anomaly pipeline -> outputs/y_pred_anomalies.csv"
 	@echo "calibrate   recompute the FPR-controlled threshold S* (prints; does not edit config)"
-	@echo "experiments run E1-E7 under the fixed protocol -> outputs/reports/experiments.md"
+	@echo "experiments run E2-E8 + challengers B0/E6/E7/E9 under the fixed protocol -> outputs/reports/experiments.md"
 	@echo "stress      run stress tests -> outputs/reports/stress.md"
 	@echo "notebook    execute the model report notebook -> outputs/reports/ (committed copy stays output-free)"
 	@echo "verify      re-run into a temp dir and compare the CSV SHA-256"
