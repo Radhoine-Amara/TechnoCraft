@@ -235,3 +235,10 @@ requirements:
       - tests/api/test_live_alerts.py::test_a_surge_is_confirmed_while_the_day_is_open
       - tests/api/test_live_alerts.py::test_the_day_result_updates_the_same_alert_once
       - tests/api/test_live_alerts.py::test_a_warning_that_ends_unflagged_is_cleared
+  - id: LIVE-4
+    title: CSV upload by the supervisor into the live data
+    endpoints: [POST /api/v1/live/upload]
+    tests:
+      - tests/api/test_live_upload.py::test_the_supervisor_uploads_days_and_gets_alerts
+      - tests/api/test_live_upload.py::test_only_the_supervisor_can_upload
+      - tests/api/test_live_upload.py::test_a_file_too_large_is_refused

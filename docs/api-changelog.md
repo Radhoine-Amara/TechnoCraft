@@ -42,6 +42,7 @@ Protected calls send `Authorization: Bearer <token>`. Tokens last 8 hours and en
 | `GET /live/anomalies` | `{closed_through, items: [{anomaly_id, merchant_id, day, signal_type, signal_label, criticality, anomaly_score, explanation, recommended_action, owner_team}]}`, newest first. Only days that have ended: a later day's payment arrived, or the supervisor closed it. Same engine as the official run. |
 | `POST /live/days/close` | supervisor: ends the latest day → `{closed_through}`; 409 if none is open |
 | `GET /live/transactions?page=&page_size=` | page of `{ts, merchant_id, card_ref, amount, amount_valid, channel, status, category}`, newest first |
+| `POST /live/upload` | supervisor; body is the CSV file (`Content-Type: text/csv`, official columns, at most 5 MB) → `202 {accepted, rejected: [{row, reason}], current_day, new_alerts}`; `row` counts data lines from 0. 413 too large, 422 not UTF-8, empty or missing columns. |
 | `POST /live/reset` | supervisor; 204 |
 
 Rejected rows give only a position and a reason, never their content. Exact duplicates are stored once.
