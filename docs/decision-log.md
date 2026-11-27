@@ -240,3 +240,9 @@ Fine-tuning was rejected:
 **Evidence:** it keeps the strength of the evidence that B's ranking already uses, and lowers it only where the reference is a fallback. On the official data it changes one flagged day: MER-6928 on 4 Sep (network reference, a training false alarm), so cold-start alarms rank lower.
 **Limits:** the weights are an assumption, not calibrated (only one merchant starts late). The column does not change flags or the submission.
 **What would change our mind:** labelled cold-start incidents to calibrate the weights, or D's impact matrix asking for a different notion of confidence.
+
+## MD-10 — Holiday policy is a config key; network-wide drops stay expected (2026-11-27 16:30)
+**Options:** keep the rule implicit in the network ratio · `systemic.holiday_policy: suppress | flag` in `config/detection.yaml`.
+**Decision:** add the key, default `suppress`. With `suppress`, a day where the median merchant runs below `network.holiday_ratio_threshold` (0.8) of its expected level scales every merchant's drop expectation by that ratio (unchanged behaviour). With `flag`, each merchant is judged against its usual level, so a network-wide drop is flagged.
+**Evidence:** the client answered Question #1 on 2026-11-27: a network-wide holiday drop is normal (`docs/handoffs/request-for-A.md` §4). 1 Nov 2026 is therefore not flagged. With `suppress` the submission is byte-identical (`make verify`: MATCH). A test checks that `flag` flags a synthetic network-wide drop that `suppress` leaves alone.
+**What would change our mind:** the client asking to see holiday drops as alerts, or a holiday that affects only some categories (not modelled, blind spot 5).

@@ -9,7 +9,11 @@ import re
 
 import pandas as pd
 
-PAN_PATTERN = re.compile(r"\b\d{4,6}[ ]?\d{0,2}[*Xx•]{2,}[ *Xx•]*\d{2,4}\b|\b\d{13,19}\b")
+# A masked card number (e.g. "5054 35** **** 1666"), or a bare run of 13-19 digits that is not
+# part of a longer token (a hex hash, a longer number) or the decimals of a float.
+PAN_PATTERN = re.compile(
+    r"\b\d{4,6}[ ]?\d{0,2}[*Xx•]{2,}[ *Xx•]*\d{2,4}\b|(?<![\w.])\d{13,19}(?!\w)"
+)
 
 
 def contains_pan(text: str) -> bool:

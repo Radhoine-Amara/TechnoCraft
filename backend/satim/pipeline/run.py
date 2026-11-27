@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -19,6 +20,7 @@ from satim.config import Settings, load_config
 from satim.pipeline import clean, explain, export, features, forecast, ingest, privacy, store
 from satim.pipeline.detector import run_detector
 from satim.pipeline.evaluate import evaluate
+from satim.pipeline.experiments import run_challengers
 from satim.pipeline.scoring import add_confidence, score_from_config
 
 log = logging.getLogger("satim.pipeline")
@@ -49,6 +51,44 @@ class RunSummary:
     n_anomalies_test: int
     metrics: dict[str, Any]
     stage_seconds: dict[str, float] = field(default_factory=dict)
+    # rejected alternatives, same protocol as B1: {"model_name", "split_name", "metrics"}
+    challengers: list[dict[str, Any]] = field(default_factory=list)
+
+
+# One fixed column set for every model_metrics row (API: repositories/evaluation.py).
+METRIC_COLUMNS: tuple[str, ...] = (
+    "precision",
+    "recall",
+    "f1",
+    "fpr",
+    "pr_auc",
+    "episode_precision_overlap",
+    "episode_precision_strict",
+    "episode_recall",
+    "n_pred_episodes",
+    "n_true_episodes",
+    "tp",
+    "fp",
+    "fn",
+    "tn",
+)
+
+
+def _metric_row(
+    run_id: str, model_name: str, split_name: str, m: dict[str, Any], s: RunSummary
+) -> dict[str, Any]:
+    """A model_metrics row; values that are undefined (missing or NaN) become NULL.
+
+    ``flag_rate_train/test`` always describe the submitted model (B1), on every row: the API
+    reads them from the first row of the run.
+    """
+    row: dict[str, Any] = {"run_id": run_id, "model_name": model_name, "split_name": split_name}
+    for col in METRIC_COLUMNS:
+        v = m.get(col)
+        row[col] = None if v is None or (isinstance(v, float) and math.isnan(v)) else v
+    row["flag_rate_train"] = s.metrics["flag_rate_train"]
+    row["flag_rate_test"] = s.metrics["flag_rate_test"]
+    return row
 
 
 class _Timer:
@@ -140,6 +180,20 @@ def run_pipeline(
         train = scored[scored["label"].notna()]
         metrics["flag_rate_train"] = float(train["is_anomaly"].mean())
         metrics["flag_rate_test"] = float(test["is_anomaly"].mean())
+    with timer("challengers"):
+        ev_kw = {
+            "bootstrap_reps": ev["bootstrap_reps"],
+            "seed": ev["seed"],
+            "strict_share": ev["strict_episode_share"],
+        }
+        challenger_metrics = [
+            {
+                "model_name": ch.model_name,
+                "split_name": ch.split_name,
+                "metrics": evaluate(ch.frame, **ev_kw),
+            }
+            for ch in run_challengers(p.daily, det, det_cfg)
+        ]
     with timer("export"):
         sub = export.build_submission(p.template, scored)
         export.validate_submission(sub, p.raw.template)
@@ -156,6 +210,7 @@ def run_pipeline(
         n_anomalies_test=int(test["is_anomaly"].sum()),
         metrics=metrics,
         stage_seconds=timer.seconds,
+        challengers=challenger_metrics,
     )
     settings.reports_dir.mkdir(parents=True, exist_ok=True)
     (settings.reports_dir / "run_summary.json").write_text(
@@ -203,12 +258,11 @@ def _tables(
     ]
     metrics = pd.DataFrame(
         [
-            {
-                "run_id": s.run_id,
-                "model_name": "B1_statistical",
-                "split_name": "train_labelled",
-                **{k: v for k, v in s.metrics.items() if isinstance(v, int | float)},
-            }
+            _metric_row(s.run_id, "B1_statistical", "train_labelled", s.metrics, s),
+            *(
+                _metric_row(s.run_id, c["model_name"], c["split_name"], c["metrics"], s)
+                for c in s.challengers
+            ),
         ]
     )
     return {

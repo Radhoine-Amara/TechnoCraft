@@ -60,6 +60,11 @@ BASELINE_SOURCES: tuple[str, ...] = (
     "none",
 )
 
+# What to do when the whole network drops together (net_ratio < network.holiday_ratio_threshold):
+# "suppress" scales the drop expectation (client answer: a network-wide holiday drop is normal),
+# "flag" judges each merchant against its usual level, so the drop is flagged.
+HOLIDAY_POLICIES: tuple[str, ...] = ("suppress", "flag")
+
 OUTPUT_COLUMNS: tuple[str, ...] = (
     "age_days",
     "n_ref_days",
@@ -209,6 +214,12 @@ def run_detector(daily: pd.DataFrame, cfg: dict[str, Any], channels: list[str]) 
     """Score every grid row. ``daily`` comes from :func:`features.build_daily` (+ calendar)."""
     ref_cfg, cnt_cfg = cfg["reference"], cfg["count_model"]
     cs_cfg, net_cfg, sig_cfg = cfg["cold_start"], cfg["network"], cfg["signals"]
+    policy = cfg["systemic"]["holiday_policy"]
+    if policy not in HOLIDAY_POLICIES:
+        raise ValueError(
+            f"systemic.holiday_policy must be one of {HOLIDAY_POLICIES}, got {policy!r}"
+        )
+    suppress_network_drops = policy == "suppress"
     enabled = set(sig_cfg["enabled"])
     unknown = enabled - set(SIGNALS)
     if unknown:
@@ -363,7 +374,8 @@ def run_detector(daily: pd.DataFrame, cfg: dict[str, Any], channels: list[str]) 
             ratio = float(np.median(n_a[rows][own_mask] / np.maximum(lam_day[own_mask], 1e-9)))
         for j, i in enumerate(rows):
             out["net_ratio"][i] = ratio
-            adj = lam_day[j] * ratio if ratio < net_cfg["holiday_ratio_threshold"] else lam_day[j]
+            network_drop = ratio < net_cfg["holiday_ratio_threshold"]
+            adj = lam_day[j] * ratio if suppress_network_drops and network_drop else lam_day[j]
             out["lambda_adjusted"][i] = adj
 
         # sustained drop: today plus the previous (window - 1) consecutive scored days

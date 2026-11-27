@@ -1,4 +1,4 @@
-"""Challenger protocol: LOEO folds, no label leakage, determinism, FPR budget (E6/E9)."""
+"""Challenger protocol: LOEO folds, no label leakage, determinism, FPR budget, pipeline stage."""
 
 import numpy as np
 import pandas as pd
@@ -8,6 +8,7 @@ from test_detector_scoring import CHANNELS, make_daily
 from satim.config import load_config
 from satim.pipeline import challengers
 from satim.pipeline.detector import run_detector
+from satim.pipeline.experiments import run_challengers
 
 TARGET_FPR = 0.003
 # Four episode merchants with different signatures, three days each (day indices 40-42).
@@ -21,7 +22,7 @@ def det():
     pos = d.merchant_id.isin([f"M{m:02d}" for m in EPISODES]) & d.day.isin(
         pd.date_range("2026-09-01", periods=60)[40:43]
     )
-    return d.assign(label=pos.astype(int))
+    return d.assign(label=pos.astype(int), anomaly_type=np.where(pos, "INJECTED", "NORMAL"))
 
 
 def test_folds_hold_out_one_episode_merchant_and_cover_every_row_once(det):
@@ -70,3 +71,51 @@ def test_lightgbm_held_out_scores_ignore_own_labels(det):
     sa = a[a.merchant_id == held].anomaly_score.to_numpy()
     sb = b[b.merchant_id == held].anomaly_score.to_numpy()
     np.testing.assert_allclose(sa, sb)
+
+
+# ----------------------------------------------------------------- run_challengers (pipeline stage)
+CFG = load_config("detection")
+EXPECTED = {
+    "B0_naive_rule": "train_labelled",
+    "E6_logistic": "train_loeo",
+    "E7_isolation_forest": "train_labelled",
+    "E9_lightgbm": "train_loeo",
+}
+
+
+def _daily(det):
+    return det.loc[:, [c for c in det.columns if c in make_daily().columns]]
+
+
+def test_run_challengers_names_splits_and_evaluable_frames(det):
+    results = run_challengers(_daily(det), det, CFG)
+    assert {r.model_name: r.split_name for r in results} == EXPECTED
+    for r in results:
+        assert {"merchant_id", "day", "is_anomaly", "anomaly_score", "label"} <= set(r.frame)
+        assert r.frame.label.notna().any() and r.frame.anomaly_score.between(0, 1).all()
+
+
+def test_supervised_challengers_skipped_without_labelled_anomalies(det, caplog):
+    no_pos = det.assign(label=0)
+    names = {r.model_name for r in run_challengers(_daily(no_pos), no_pos, CFG)}
+    assert names == {"B0_naive_rule", "E7_isolation_forest"}
+    assert "no labelled anomaly" in caplog.text
+
+
+def test_missing_lightgbm_skips_only_e9(det, monkeypatch, caplog):
+    def unavailable(*args, **kwargs):
+        raise OSError("libgomp.so.1: cannot open shared object file")
+
+    monkeypatch.setattr(challengers, "lightgbm_loeo", unavailable)
+    names = {r.model_name for r in run_challengers(_daily(det), det, CFG)}
+    assert names == set(EXPECTED) - {"E9_lightgbm"}
+    assert "E9_lightgbm skipped" in caplog.text
+
+
+def test_other_failures_are_not_swallowed(det, monkeypatch):
+    def broken(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(challengers, "logistic_loeo", broken)
+    with pytest.raises(OSError, match="disk full"):
+        run_challengers(_daily(det), det, CFG)

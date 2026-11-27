@@ -67,3 +67,20 @@ def test_export_without_file_is_503(api_settings, tmp_path):
         r = c.get("/api/v1/export/predictions")
     assert r.status_code == 503 and r.headers["content-type"] == "application/problem+json"
     assert str(tmp_path) not in r.text  # no server paths in error bodies
+
+
+def test_model_report_lists_b1_and_the_rejected_alternatives(client, api_settings):
+    body = client.get("/api/v1/model/report").json()
+    served = {m["model_name"]: m["split_name"] for m in body["models"]}
+    assert served == {
+        "B1_statistical": "train_labelled",
+        "B0_naive_rule": "train_labelled",
+        "E6_logistic": "train_loeo",
+        "E7_isolation_forest": "train_labelled",
+        "E9_lightgbm": "train_loeo",
+    }
+    rates = _sql(api_settings, "SELECT DISTINCT flag_rate_train, flag_rate_test FROM model_metrics")
+    assert len(rates) == 1  # every row carries B1's flag rates; the API reads the first row
+    assert body["flag_rate_train"] == pytest.approx(rates[0][0], abs=1e-4)
+    for m in body["models"]:
+        assert 0 <= m["fpr"] <= 1 and m["n_true_episodes"] >= 1

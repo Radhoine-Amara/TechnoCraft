@@ -311,3 +311,38 @@ def test_confidence_rejects_unknown_baseline_source(cfg):
     df = _conf_frame().assign(baseline_source="mystery")
     with pytest.raises(ValueError, match="mystery"):
         add_confidence(df, cfg)
+
+
+# ---------------------------------------------------------------------------------- holiday policy
+def _holiday_daily():
+    df = make_daily(seed=11)
+    hol = df.day == pd.Timestamp("2026-10-15")
+    df.loc[hol, "n_tx"] = (df.loc[hol, "n_tx"] * 0.1).round().astype(int)
+    df.loc[hol, "n_declined"] = 0  # isolate the volume drop from the decline signal
+    return df
+
+
+def _drop_surprise(det):
+    return det[["s_S1_drop", "s_S4_interruption"]].max(axis=1)
+
+
+def test_holiday_policy_flag_judges_network_drops_per_merchant(cfg):
+    day = pd.Timestamp("2026-10-15")
+    suppress = run_detector(_holiday_daily(), cfg, CHANNELS)
+    flag_cfg = {**cfg, "systemic": {"holiday_policy": "flag"}}
+    flagged = run_detector(_holiday_daily(), flag_cfg, CHANNELS)
+    s_star = cfg["scoring"]["threshold_surprise"]
+    on = suppress.day == day
+    assert suppress.loc[on, "net_ratio"].iloc[0] < cfg["network"]["holiday_ratio_threshold"]
+    assert (_drop_surprise(suppress[on]) < s_star).all()  # suppress: an expected network drop
+    assert (_drop_surprise(flagged[on]) >= s_star).mean() > 0.5  # flag: judged per merchant
+    before = suppress.day < day  # days before the drop cannot depend on the policy
+    pd.testing.assert_series_equal(
+        suppress.loc[before, "surprise"], flagged.loc[before, "surprise"], check_names=False
+    )
+
+
+def test_unknown_holiday_policy_rejected(cfg):
+    bad = {**cfg, "systemic": {"holiday_policy": "ignore"}}
+    with pytest.raises(ValueError, match="holiday_policy"):
+        run_detector(make_daily(n_days=10), bad, CHANNELS)
