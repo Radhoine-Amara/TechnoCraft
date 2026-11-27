@@ -181,6 +181,9 @@ GET    /api/v1/notifications?page=
 - Never show a full email address or phone number after saving.
 
 ## 6. Demo and questions
+To feed the Live screen while you build it, run the replay (README, "Live demo"): it sends test days hour by
+hour through the API, so alerts appear as in the demo.
+
 Rehearse: sign in as supervisor → Live → payments arrive → pop-up → open it → add an event → the badge
 appears → create a report. Be ready to explain why live results are separate from the official ones, and
 why a drop is only confirmed at the end of a day.

@@ -119,6 +119,21 @@ it goes through the same checks into the same live file. Live days start after t
 period (25 Oct 2026) and must arrive in order. The key is a
 demo value; set `SATIM_LIVE_API_KEY` in `.env` to replace it. Settings: `config/live.yaml`.
 
+### Live demo
+
+Play official test days through the live API, one simulated hour at a time, as a payment system would:
+
+```bash
+docker compose run --rm --no-deps api python -m satim.live.replay --url http://api:8000   --file /data/raw/X_test_transactions.csv --from 2026-10-25 --to 2026-10-27 --speed 720
+# without Docker: make demo-live FROM=2026-10-25 TO=2026-10-27 SPEED=720
+```
+
+At `--speed 720` one hour lasts 5 seconds, so a day takes about 2 minutes. Each batch is judged on arrival
+(about 0.8 s), which sets the fastest pace. Surges are confirmed and declines or cancellations raise early
+warnings while the day is open; the full result of a day appears when the next day starts (or the
+supervisor closes it). Start again from empty with `POST /api/v1/live/reset` (supervisor). On Git Bash,
+prefix the Docker command with `MSYS_NO_PATHCONV=1`.
+
 ## Run the dashboard without Docker
 
 ```bash
