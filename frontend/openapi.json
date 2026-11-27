@@ -259,6 +259,40 @@
         "title": "BreakdownRow",
         "type": "object"
       },
+      "DataQuality": {
+        "properties": {
+          "issues": {
+            "description": "Largest first.",
+            "items": {
+              "$ref": "#/components/schemas/QualityIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "rows_dropped": {
+            "title": "Rows Dropped",
+            "type": "integer"
+          },
+          "rows_in": {
+            "description": "Rows read from the official files.",
+            "title": "Rows In",
+            "type": "integer"
+          },
+          "rows_out": {
+            "description": "Rows kept after cleaning.",
+            "title": "Rows Out",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rows_in",
+          "rows_out",
+          "rows_dropped",
+          "issues"
+        ],
+        "title": "DataQuality",
+        "type": "object"
+      },
       "Drilldown": {
         "properties": {
           "transactions_query": {
@@ -780,6 +814,265 @@
         "title": "MerchantSummary",
         "type": "object"
       },
+      "ModelMetrics": {
+        "properties": {
+          "episode_precision_overlap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of predicted episodes that touch a true anomaly day.",
+            "title": "Episode Precision Overlap"
+          },
+          "episode_precision_strict": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Same, but at least half of the episode's days must be true anomalies.",
+            "title": "Episode Precision Strict"
+          },
+          "episode_recall": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Episode Recall"
+          },
+          "f1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "F1"
+          },
+          "fn": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fn"
+          },
+          "fp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fp"
+          },
+          "fpr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "False-positive rate on normal merchant-days.",
+            "title": "Fpr"
+          },
+          "model_name": {
+            "description": "e.g. `B1_statistical` (submitted) or a rejected one.",
+            "title": "Model Name",
+            "type": "string"
+          },
+          "n_pred_episodes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Pred Episodes"
+          },
+          "n_true_episodes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N True Episodes"
+          },
+          "pr_auc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr Auc"
+          },
+          "precision": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precision"
+          },
+          "recall": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recall"
+          },
+          "split_name": {
+            "description": "Evaluation set or fold, e.g. `train_labelled`.",
+            "title": "Split Name",
+            "type": "string"
+          },
+          "tn": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tn"
+          },
+          "tp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tp"
+          }
+        },
+        "required": [
+          "model_name",
+          "split_name",
+          "precision",
+          "recall",
+          "f1",
+          "fpr",
+          "pr_auc",
+          "episode_precision_overlap",
+          "episode_precision_strict",
+          "episode_recall",
+          "n_pred_episodes",
+          "n_true_episodes",
+          "tp",
+          "fp",
+          "fn",
+          "tn"
+        ],
+        "title": "ModelMetrics",
+        "type": "object"
+      },
+      "ModelReport": {
+        "properties": {
+          "flag_rate_test": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of test days flagged.",
+            "title": "Flag Rate Test"
+          },
+          "flag_rate_train": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of training days flagged.",
+            "title": "Flag Rate Train"
+          },
+          "models": {
+            "description": "Rejected alternatives appear here once the experiments store them.",
+            "items": {
+              "$ref": "#/components/schemas/ModelMetrics"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Surprise threshold S* chosen by FPR calibration.",
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "run_id",
+          "threshold",
+          "models",
+          "flag_rate_train",
+          "flag_rate_test"
+        ],
+        "title": "ModelReport",
+        "type": "object"
+      },
       "Option": {
         "properties": {
           "label": {
@@ -891,6 +1184,31 @@
           "page_size"
         ],
         "title": "Page[Transaction]",
+        "type": "object"
+      },
+      "QualityIssue": {
+        "properties": {
+          "action": {
+            "description": "`dropped`, `fixed` or `flagged`.",
+            "title": "Action",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "issue_type": {
+            "description": "e.g. `exact_duplicate`, `blank_channel`.",
+            "title": "Issue Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issue_type",
+          "action",
+          "count"
+        ],
+        "title": "QualityIssue",
         "type": "object"
       },
       "TimePoint": {
@@ -1480,6 +1798,44 @@
         "summary": "Full explanation, evidence and drill-down for one flagged merchant-day",
         "tags": [
           "records"
+        ]
+      }
+    },
+    "/api/v1/data-quality": {
+      "get": {
+        "operationId": "data_quality_api_v1_data_quality_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataQuality"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cleaning summary",
+        "tags": [
+          "evaluation"
+        ]
+      }
+    },
+    "/api/v1/export/predictions": {
+      "get": {
+        "operationId": "export_predictions_api_v1_export_predictions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "y_pred_anomalies.csv"
+          }
+        },
+        "summary": "Download the submission file exactly as the pipeline wrote it",
+        "tags": [
+          "evaluation"
         ]
       }
     },
@@ -2188,6 +2544,27 @@
         "summary": "Options for every filter",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/api/v1/model/report": {
+      "get": {
+        "operationId": "model_report_api_v1_model_report_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Validation metrics per model",
+        "tags": [
+          "evaluation"
         ]
       }
     },

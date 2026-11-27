@@ -210,6 +210,52 @@ class Drilldown(BaseModel):
     transactions_query: str = Field(description="GET path listing the underlying transactions.")
 
 
+class ModelMetrics(BaseModel):
+    model_name: str = Field(description="e.g. `B1_statistical` (submitted) or a rejected one.")
+    split_name: str = Field(description="Evaluation set or fold, e.g. `train_labelled`.")
+    precision: Ratio | None
+    recall: Ratio | None
+    f1: Ratio | None
+    fpr: Ratio | None = Field(description="False-positive rate on normal merchant-days.")
+    pr_auc: Ratio | None
+    episode_precision_overlap: Ratio | None = Field(
+        description="Share of predicted episodes that touch a true anomaly day."
+    )
+    episode_precision_strict: Ratio | None = Field(
+        description="Same, but at least half of the episode's days must be true anomalies."
+    )
+    episode_recall: Ratio | None
+    n_pred_episodes: int | None
+    n_true_episodes: int | None
+    tp: int | None
+    fp: int | None
+    fn: int | None
+    tn: int | None
+
+
+class ModelReport(BaseModel):
+    run_id: str | None
+    threshold: Num | None = Field(description="Surprise threshold S* chosen by FPR calibration.")
+    models: list[ModelMetrics] = Field(
+        description="Rejected alternatives appear here once the experiments store them."
+    )
+    flag_rate_train: Ratio | None = Field(description="Share of training days flagged.")
+    flag_rate_test: Ratio | None = Field(description="Share of test days flagged.")
+
+
+class QualityIssue(BaseModel):
+    issue_type: str = Field(description="e.g. `exact_duplicate`, `blank_channel`.")
+    action: str = Field(description="`dropped`, `fixed` or `flagged`.")
+    count: int
+
+
+class DataQuality(BaseModel):
+    rows_in: int = Field(description="Rows read from the official files.")
+    rows_out: int = Field(description="Rows kept after cleaning.")
+    rows_dropped: int
+    issues: list[QualityIssue] = Field(description="Largest first.")
+
+
 class AnomalyDetail(AnomalySummary):
     explanation: str
     recommended_action: str

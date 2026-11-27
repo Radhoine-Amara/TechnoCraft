@@ -29,6 +29,9 @@ API_SNAPSHOT_PATHS = [
     "/api/v1/transactions?page_size=200",
     "/api/v1/transactions?sort=amount&order=asc&page_size=200",
     "/api/v1/anomalies?page_size=200",
+    "/api/v1/model/report",
+    "/api/v1/data-quality",
+    "/api/v1/export/predictions",
 ]
 
 
