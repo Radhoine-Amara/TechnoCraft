@@ -32,6 +32,8 @@ API_SNAPSHOT_PATHS = [
     "/api/v1/model/report",
     "/api/v1/data-quality",
     "/api/v1/export/predictions",
+    "/api/v1/incidents?page_size=200",
+    "/api/v1/pipeline/runs",
 ]
 
 

@@ -39,12 +39,16 @@ Modeling decisions use the `MD-` prefix from the modeling plan.
 ## DL-010 — Incident grouping, lifecycle and multiplicative priority (2026-11-27 03:06)
 **Options:** (1) one incident per flagged merchant-day, ranked by score · (2) weighted sum of normalised impact, severity and confidence (design §6) · (3) the jury spec's product `impact × severity × confidence`, extended with urgency and actionability.
 **Decision:** option 3. Every constant is in `config/triage.yaml` → `incidents`.
-- **Grouping (spec #5).** For each day, flagged merchant-days of the same `merchant_category` form one incident when at least `min_group_merchants` (2) merchants are affected. The rest are grouped by `payment_channel` (the merchant's dominant channel up to that day), with the same minimum. Anything left over is a single-merchant incident. Incidents with the same group on consecutive days are merged.
-- **Lifecycle (spec #11).** Each incident looks at the day after its last flagged day:
-  - `ongoing`: there is no next day yet, or a member is flagged again.
-  - `recovering`: no member is flagged, but a member's count is still outside the normal band λ ± z·√λ.
+- **Grouping (spec #5).** Each merchant's run of consecutive flagged days is one *episode*.
+  - Episodes of the same `merchant_category` that share at least one date are chained into one incident, when at least `min_group_merchants` (2) merchants are involved.
+  - The rest are grouped the same way by `payment_channel` (the merchant's dominant channel up to the episode's first day).
+  - Anything left over is a single-merchant incident.
+  - *Revised 03:40:* a first version grouped day by day and merged consecutive days. It split one merchant's episode across incidents whenever its grouping changed. Merging on shared merchants instead chained unrelated groups into one large incident.
+- **Lifecycle (spec #11).** Each episode looks at the day after it ends:
+  - `ongoing`: there is no next day yet, or no data for that day.
+  - `recovering`: the next day is not flagged, but the count is still outside the normal band λ ± z·√λ.
   - `recovered`: back inside the band.
-  - The status is `Recovered` only for `recovered`; otherwise it is `Active`.
+  - The incident takes its most urgent episode's phase. The status is `Recovered` only for `recovered`; otherwise it is `Active`.
 - **Priority** = `impact_dzd_at_risk × severity × confidence × urgency × actionability`.
   - **`impact_dzd_at_risk`:** the value that departs from normal, summed over member-days and priced at the merchant's reference ticket (`amt_ref_median`). It covers missing transactions `max(λ − n, 0)`, extra declines `max(n_declined − n·r0_decline, 0)`, extra reversals `max(n_reversal − n·r0_reversal, 0)` and unexplained extra activity `max(n − λ, 0)`. It has a floor of `impact_floor_dzd`, so no incident can score 0.
   - **`severity`:** the highest member criticality, mapped Critical 1.0, High 0.75, Medium 0.5, Low 0.25.
@@ -58,10 +62,13 @@ Modeling decisions use the `MD-` prefix from the modeling plan.
 **Evidence:**
 - The jury spec ranks by impact, urgency, confidence and actionability.
 - A weighted sum lets a large impact hide a low confidence. A product needs every factor to be high, and the [0.5, 1] bounds stop the two softer factors from dominating.
-- On the real data, 70 flagged merchant-days collapse into fewer incidents. The largest is Food & Dining on 26–29 Oct, with 2 merchants on 4 consecutive days.
-- 70 rows take well under 50 ms to compute, so recomputing on read costs nothing.
+- On the real data (run `run-20261126T215016Z`), 70 flagged merchant-days form **15 incidents**:
+  - 4 category groups, 2 channel groups and 9 single merchants.
+  - 13 Recovered and 2 Active. One of the Active ones is Retail & Apparel on 11–13 Nov, with 2 merchants.
+  - Every flagged day belongs to exactly one incident (tested).
+- The whole `GET /incidents` request takes about 130 ms, so recomputing on read is affordable at this size.
 
 **What would change our mind:**
 - SATIM's cost ratio for a missed outage against a false alarm (Client Question #6), which would re-weight severity.
 - An engine confidence column, which would replace the stand-in.
-- Data volumes where computing on read costs more than about 100 ms. Incidents would then move into a pipeline stage.
+- Data volumes where the incidents request costs more than about 300 ms. Incidents would then move into a pipeline stage with a stored table.

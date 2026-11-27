@@ -30,12 +30,16 @@ class Settings(BaseSettings):
     outputs_dir: Path = REPO_ROOT / "outputs"
     db_path: Path = REPO_ROOT / "data" / "processed" / "satim.duckdb"
     config_dir: Path = REPO_ROOT / "config"
+    # Operator acknowledgements and notes: SQLite, separate from the read-only DuckDB.
+    actions_db_path: Path = REPO_ROOT / "data" / "processed" / "operator_actions.sqlite"
     pan_secret: str = Field(min_length=1)
     seed: int = 42
     # API (NFR-10): CORS limited to the UI origins (Vite dev server, nginx in Docker).
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:8080"]
 
-    @field_validator("raw_dir", "outputs_dir", "db_path", "config_dir", mode="after")
+    @field_validator(
+        "raw_dir", "outputs_dir", "db_path", "config_dir", "actions_db_path", mode="after"
+    )
     @classmethod
     def _absolute(cls, p: Path) -> Path:
         return p if p.is_absolute() else (REPO_ROOT / p)
