@@ -9,7 +9,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     SATIM_OUTPUTS_DIR=/data/outputs \
     SATIM_DB_PATH=/data/processed/satim.duckdb \
     SATIM_ACTIONS_DB_PATH=/data/actions/operator_actions.sqlite \
-    SATIM_LIVE_DB_PATH=/data/actions/live.sqlite \
     SATIM_CONFIG_DIR=/app/config
 
 # LightGBM (the E9 rejected alternative) needs the OpenMP runtime, absent from the slim image.
