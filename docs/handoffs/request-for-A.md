@@ -40,9 +40,13 @@ confidence column today, so B uses `anomaly_score` as the stand-in. A `confidenc
 - So the behaviour today is "a network-wide drop is expected", which is one possible answer to Client
   Question #1.
 
-Request: add `systemic.holiday_policy: suppress | flag` to `config/detection.yaml`, wired into the detector.
-- Default `suppress` matches today's behaviour.
-- When D gets the client's answer, it then becomes a config change, not a code change.
+**Client answer (2026-11-27): a network-wide holiday drop is normal.** Today's behaviour is therefore
+correct, and `y_pred_anomalies.csv` does not need to change.
+
+Request (lower priority now): add `systemic.holiday_policy: suppress | flag` to `config/detection.yaml`,
+wired into the detector.
+- Default `suppress`, which matches the client's answer.
+- This makes the rule visible in config, and the decision log can cite the client's answer as evidence.
 
 ## 5. Tighten the card-number pattern. Priority: low
 `privacy.PAN_PATTERN` also matches any run of 13–19 digits, which includes the decimals of a float such as
