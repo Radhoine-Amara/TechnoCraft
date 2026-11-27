@@ -4,11 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-The repository root is the project root (git repo `Radhoine-Amara/TechnoCraft`, branch
-`feat/anomaly-engine`). The anomaly engine is implemented in `backend/satim/pipeline` (Python, pandas,
-scipy, DuckDB); API and web UI are not built yet.
+The repository root is the project root (git repo `Radhoine-Amara/TechnoCraft`, default branch
+`main`). Built: the anomaly engine (`backend/satim/pipeline`), incident triage (`pipeline/incidents.py`),
+the 7-day outlook (`pipeline/forecast.py`), the FastAPI API (`backend/satim/api`, under `/api/v1`) and
+the React dashboard (`frontend/`). Still to do: compliance and traceability endpoints, `as_of` replay,
+Docker packaging.
 Commands (run from the repo root): `make venv`, `make pipeline`, `make verify`, `make test`, `make lint`,
-`make experiments`, `make stress`. Engine design, formulas and validation results:
+`make experiments`, `make stress`, `make notebook`, `make api`, `make openapi`. Dashboard:
+`cd frontend && npm ci && npm run dev`. Engine design, formulas and validation results:
 `docs/model-architecture.md`. All detection thresholds live in `config/*.yaml`;
 `docs/design/modeling-plan.pdf` supersedes the LightGBM-led design in `docs/design/02-architecture.md` §6.1.
 
