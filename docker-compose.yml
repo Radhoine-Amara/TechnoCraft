@@ -1,0 +1,62 @@
+# One-command start: `docker compose up --build` (or `make up`), then open http://localhost:8080
+# Needs: the four official files in data/raw/ and a .env with SATIM_PAN_SECRET (`make init`,
+# or copy .env.example and set a long random value).
+# Reproducibility check in Docker: `docker compose run --rm verify` (or `make docker-verify`).
+name: satim
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: satim-backend:local
+  env_file: .env
+  volumes:
+    - ./data/raw:/data/raw:ro          # official inputs, never written
+    - outputs:/data/outputs            # submission CSV written by the container run
+    - processed:/data/processed        # DuckDB analytics store
+    - actions:/data/actions            # operator acknowledgements and notes (SQLite)
+
+services:
+  pipeline:                            # runs once, then exits
+    <<: *backend
+    command: ["python", "-m", "satim.pipeline", "run"]
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  api:
+    <<: *backend
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8000:8000"          # localhost only (API docs: /api/v1/docs)
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    image: satim-web:local
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"            # the dashboard, localhost only
+    restart: unless-stopped
+
+  verify:                              # re-runs the pipeline in a temp dir, compares with git's SHA
+    <<: *backend
+    profiles: ["verify"]
+    command: ["python", "-m", "satim.pipeline", "verify"]
+    environment:
+      SATIM_OUTPUTS_DIR: /data/committed
+    volumes:
+      - ./data/raw:/data/raw:ro
+      - ./outputs:/data/committed:ro   # the committed y_pred_anomalies.sha256, read only
+    restart: "no"
+    healthcheck:
+      disable: true
+
+volumes:
+  outputs:
+  processed:
+  actions:
