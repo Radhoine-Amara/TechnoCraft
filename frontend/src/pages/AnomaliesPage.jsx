@@ -36,30 +36,39 @@ export default function AnomaliesPage({
   onRetryMeta,
   anomalyId = "",
   onSelectAnomaly,
+  anomalyFilters,
+  onAnomalyFiltersChange,
   onOpenMerchant,
   onDrilldownPayments,
   asOf = "",
+  asOfPending = false,
   refreshTick = 0,
 }) {
   const meta = filterState.data;
   const canShowTest = Boolean(meta?.test_start) && (!asOf || asOf >= meta.test_start);
   const defaultPeriod = canShowTest ? "test" : "30";
 
-  const [periodChoice, setPeriodChoice] = useState("");
-  const [customFrom, setCustomFrom] = useState("");
-  const [customTo, setCustomTo] = useState("");
-  const [category, setCategory] = useState("");
-  const [merchantId, setMerchantId] = useState("");
-  const [criticality, setCriticality] = useState("");
-  const [signal, setSignal] = useState("");
-  const [minScore, setMinScore] = useState("");
-  const [sort, setSort] = useState("day");
-  const [order, setOrder] = useState("desc");
-  const [page, setPage] = useState(1);
-  const [reloadTick, setReloadTick] = useState(0);
+  const {
+    period: periodChoice,
+    customFrom,
+    customTo,
+    category,
+    merchantId,
+    criticality,
+    signal,
+    minScore,
+    sort,
+    order,
+    page,
+  } = anomalyFilters;
 
+  const [reloadTick, setReloadTick] = useState(0);
   const [listRes, setListRes] = useState({ key: "", data: null, error: null });
   const [detailRes, setDetailRes] = useState({ key: "", data: null, error: null });
+
+  const updateFilter = (patch, options) => {
+    onAnomalyFiltersChange((prev) => ({ ...prev, ...patch, page: patch.page ?? 1 }), options);
+  };
 
   const activePeriod =
     periodChoice === "test" && !canShowTest ? "30" : periodChoice || defaultPeriod;
@@ -70,8 +79,8 @@ export default function AnomaliesPage({
   );
 
   // Do NOT send channel or status to /anomalies.
-  // Wait for meta when period is "test" so training-period days do not appear before test_start is known.
-  const canFetch = Boolean(meta || activePeriod !== "test");
+  // Wait for meta when period is "test" or asOf is pending validation.
+  const canFetch = !asOfPending && Boolean(meta || activePeriod !== "test");
   const queryParams = useMemo(
     () => ({
       ...windowBounds,
@@ -90,7 +99,7 @@ export default function AnomaliesPage({
   );
 
   const listKey = JSON.stringify({ queryParams, reloadTick, refreshTick, canFetch });
-  const detailKey = anomalyId ? `${anomalyId}|${asOf}|${reloadTick}|${refreshTick}` : "";
+  const detailKey = anomalyId ? `${anomalyId}|${asOf}|${reloadTick}|${refreshTick}|${asOfPending}` : "";
 
   useEffect(() => {
     if (!canFetch) return;
@@ -104,7 +113,7 @@ export default function AnomaliesPage({
   }, [canFetch, queryParams, listKey]);
 
   useEffect(() => {
-    if (!anomalyId) return;
+    if (!anomalyId || asOfPending) return;
     const controller = new AbortController();
     getAnomalyDetail(anomalyId, asOf ? { as_of: asOf } : undefined, controller.signal)
       .then((data) => setDetailRes({ key: detailKey, data, error: null }))
@@ -112,7 +121,7 @@ export default function AnomaliesPage({
         if (!isAbortError(err)) setDetailRes({ key: detailKey, data: null, error: err });
       });
     return () => controller.abort();
-  }, [anomalyId, asOf, detailKey]);
+  }, [anomalyId, asOf, asOfPending, detailKey]);
 
   const retryAll = useCallback(() => {
     onRetryMeta?.();
@@ -123,7 +132,7 @@ export default function AnomaliesPage({
   const pageData = listRes.data;
   const pages = pageData ? Math.max(1, Math.ceil(pageData.total / PAGE_SIZE)) : 1;
 
-  const detailLoading = Boolean(anomalyId) && detailRes.key !== detailKey;
+  const detailLoading = Boolean(anomalyId) && (asOfPending || detailRes.key !== detailKey);
   const detail = detailRes.data;
 
   const maxDate = asOf && (!meta?.date_max || asOf < meta.date_max) ? asOf : meta?.date_max;
@@ -152,10 +161,7 @@ export default function AnomaliesPage({
           <Select
             label="Period"
             value={activePeriod}
-            onChange={(v) => {
-              setPeriodChoice(v);
-              setPage(1);
-            }}
+            onChange={(v) => updateFilter({ period: v })}
             options={periodOptions}
           />
           {activePeriod === "custom" && (
@@ -167,10 +173,7 @@ export default function AnomaliesPage({
                   value={customFrom || meta?.test_start || meta?.date_min || ""}
                   min={meta?.date_min || undefined}
                   max={customTo && maxDate && customTo < maxDate ? customTo : maxDate || undefined}
-                  onChange={(e) => {
-                    setCustomFrom(e.target.value);
-                    setPage(1);
-                  }}
+                  onChange={(e) => updateFilter({ period: "custom", customFrom: e.target.value })}
                   className="rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm text-slate-100"
                 />
               </label>
@@ -181,10 +184,7 @@ export default function AnomaliesPage({
                   value={customTo && maxDate && customTo > maxDate ? maxDate : customTo || maxDate || ""}
                   min={customFrom || meta?.date_min || undefined}
                   max={maxDate || undefined}
-                  onChange={(e) => {
-                    setCustomTo(e.target.value);
-                    setPage(1);
-                  }}
+                  onChange={(e) => updateFilter({ period: "custom", customTo: e.target.value })}
                   className="rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm text-slate-100"
                 />
               </label>
@@ -193,19 +193,13 @@ export default function AnomaliesPage({
           <Select
             label="Category"
             value={category}
-            onChange={(v) => {
-              setCategory(v);
-              setPage(1);
-            }}
+            onChange={(v) => updateFilter({ category: v })}
             options={[{ value: "", label: "All categories" }, ...(meta?.categories ?? [])]}
           />
           <Select
             label="Merchant"
             value={merchantId}
-            onChange={(v) => {
-              setMerchantId(v);
-              setPage(1);
-            }}
+            onChange={(v) => updateFilter({ merchantId: v })}
             options={[
               { value: "", label: "All merchants" },
               ...(meta?.merchants ?? []).map((m) => ({
@@ -217,10 +211,7 @@ export default function AnomaliesPage({
           <Select
             label="Criticality"
             value={criticality}
-            onChange={(v) => {
-              setCriticality(v);
-              setPage(1);
-            }}
+            onChange={(v) => updateFilter({ criticality: v })}
             options={[
               { value: "", label: "All criticalities" },
               ...CRITICALITY_LEVELS.map((c) => ({ value: c, label: c })),
@@ -231,10 +222,7 @@ export default function AnomaliesPage({
             <input
               value={signal}
               maxLength={40}
-              onChange={(e) => {
-                setSignal(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => updateFilter({ signal: e.target.value }, { replace: true })}
               placeholder="e.g. S3_decline"
               className="rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500"
             />
@@ -242,10 +230,7 @@ export default function AnomaliesPage({
           <Select
             label="Min score"
             value={minScore}
-            onChange={(v) => {
-              setMinScore(v);
-              setPage(1);
-            }}
+            onChange={(v) => updateFilter({ minScore: v })}
             options={[
               { value: "", label: "Any score" },
               { value: "0.5", label: "≥ 0.50" },
@@ -272,19 +257,13 @@ export default function AnomaliesPage({
               <Select
                 label="Sort"
                 value={sort}
-                onChange={(v) => {
-                  setSort(v);
-                  setPage(1);
-                }}
+                onChange={(v) => updateFilter({ sort: v })}
                 options={SORT_OPTIONS}
                 className="min-w-36"
               />
               <button
                 type="button"
-                onClick={() => {
-                  setOrder((o) => (o === "asc" ? "desc" : "asc"));
-                  setPage(1);
-                }}
+                onClick={() => updateFilter({ order: order === "asc" ? "desc" : "asc" })}
                 className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-line bg-ink-800 px-3 text-xs font-medium text-slate-100 hover:bg-ink-700"
               >
                 <ArrowDownUp className="h-3.5 w-3.5 text-mist" aria-hidden />
@@ -356,7 +335,7 @@ export default function AnomaliesPage({
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setPage((p) => p - 1)}
+                onClick={() => updateFilter({ page: page - 1 })}
                 disabled={page <= 1}
                 aria-label="Previous page"
                 className="rounded-lg border border-line p-1.5 disabled:opacity-40"
@@ -365,7 +344,7 @@ export default function AnomaliesPage({
               </button>
               <button
                 type="button"
-                onClick={() => setPage((p) => p + 1)}
+                onClick={() => updateFilter({ page: page + 1 })}
                 disabled={page >= pages}
                 aria-label="Next page"
                 className="rounded-lg border border-line p-1.5 disabled:opacity-40"
@@ -479,7 +458,9 @@ export default function AnomaliesPage({
                 {detail.drilldown?.transactions_query && (
                   <button
                     type="button"
-                    onClick={() => onDrilldownPayments(detail.drilldown.transactions_query)}
+                    onClick={() =>
+                      onDrilldownPayments(detail.drilldown.transactions_query, detail.anomaly_id)
+                    }
                     className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brass px-4 py-2 text-sm font-semibold text-ink-950 hover:brightness-110"
                   >
                     <ReceiptText className="h-4 w-4" aria-hidden />

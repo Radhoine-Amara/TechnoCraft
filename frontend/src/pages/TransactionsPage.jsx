@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDownUp, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { getTransactions, isAbortError, parseTransactionsQuery } from "../api/client";
+import { getTransactions, isAbortError } from "../api/client";
 import { Badge, ErrorBanner, Panel, Select, Skeleton } from "../components/ui";
 import { fmtNum, fmtTimestamp, resolvePeriodBounds } from "../lib/format";
 
@@ -23,96 +23,78 @@ const SORT_OPTIONS = [
 export default function TransactionsPage({
   filterState,
   onRetryMeta,
-  drilldownQuery = "",
+  txFilters,
+  onTxFiltersChange,
   onClearDrilldown,
   onOpenMerchant,
   asOf = "",
+  asOfPending = false,
   refreshTick = 0,
 }) {
   const meta = filterState.data;
-  const parsedDrilldown = useMemo(
-    () => (drilldownQuery ? parseTransactionsQuery(drilldownQuery) : null),
-    [drilldownQuery]
-  );
+  const {
+    period,
+    customFrom,
+    customTo,
+    channel,
+    category,
+    status,
+    merchantId,
+    hour,
+    sort,
+    order,
+    page,
+    drilldown,
+    sourceAnomalyId,
+  } = txFilters;
 
-  // When "All dates" is selected, omit `from` and `to` completely so backend returns newest first.
-  const [period, setPeriod] = useState("all_dates");
-  const [customFrom, setCustomFrom] = useState("");
-  const [customTo, setCustomTo] = useState("");
-  const [channel, setChannel] = useState("");
-  const [category, setCategory] = useState("");
-  const [status, setStatus] = useState("");
-  const [merchantId, setMerchantId] = useState("");
-  const [hour, setHour] = useState("");
-  const [sort, setSort] = useState("ts");
-  const [order, setOrder] = useState("desc");
-  const [page, setPage] = useState(1);
   const [reloadTick, setReloadTick] = useState(0);
-
   const [txRes, setTxRes] = useState({ key: "", data: null, error: null });
 
-  const effectivePeriod = parsedDrilldown?.from || parsedDrilldown?.to ? "custom" : period;
-  const effectiveFrom = parsedDrilldown?.from || customFrom;
-  const effectiveTo = parsedDrilldown?.to || customTo;
-  const effectiveMerchant = parsedDrilldown?.merchant_id ?? merchantId;
-  const effectiveChannel = parsedDrilldown?.channel ?? channel;
-  const effectiveCategory = parsedDrilldown?.category ?? category;
-  const effectiveStatus = parsedDrilldown?.status ?? status;
-  const effectiveHour = parsedDrilldown?.hour ?? hour;
+  const updateFilter = (patch) => {
+    onTxFiltersChange((prev) => ({
+      ...prev,
+      ...patch,
+      drilldown: false,
+      sourceAnomalyId: "",
+      page: patch.page ?? 1,
+    }));
+  };
 
-  const clearDrilldownState = () => {
-    onClearDrilldown?.();
-    setPeriod("all_dates");
-    setCustomFrom("");
-    setCustomTo("");
-    setMerchantId("");
-    setChannel("");
-    setCategory("");
-    setStatus("");
-    setHour("");
-    setPage(1);
+  const updateViewOption = (patch) => {
+    onTxFiltersChange((prev) => ({
+      ...prev,
+      ...patch,
+      page: patch.page ?? 1,
+    }));
   };
 
   const windowBounds = useMemo(() => {
-    if (effectivePeriod === "all_dates") return {};
-    return resolvePeriodBounds(
-      { period: effectivePeriod, customFrom: effectiveFrom, customTo: effectiveTo },
-      meta,
-      asOf
-    );
-  }, [effectivePeriod, effectiveFrom, effectiveTo, meta, asOf]);
+    if (period === "all_dates") return {};
+    return resolvePeriodBounds({ period, customFrom, customTo }, meta, asOf);
+  }, [period, customFrom, customTo, meta, asOf]);
 
   const queryParams = useMemo(
     () => ({
       ...windowBounds,
       as_of: asOf || undefined,
-      channel: effectiveChannel || undefined,
-      category: effectiveCategory || undefined,
-      status: effectiveStatus || undefined,
-      merchant_id: effectiveMerchant ? [effectiveMerchant] : undefined,
-      hour: effectiveHour !== "" ? Number(effectiveHour) : undefined,
+      channel: channel || undefined,
+      category: category || undefined,
+      status: status || undefined,
+      merchant_id: merchantId ? [merchantId] : undefined,
+      hour: hour !== "" ? Number(hour) : undefined,
       sort,
       order,
       page,
       page_size: PAGE_SIZE,
     }),
-    [
-      windowBounds,
-      asOf,
-      effectiveChannel,
-      effectiveCategory,
-      effectiveStatus,
-      effectiveMerchant,
-      effectiveHour,
-      sort,
-      order,
-      page,
-    ]
+    [windowBounds, asOf, channel, category, status, merchantId, hour, sort, order, page]
   );
 
-  const txKey = JSON.stringify({ queryParams, reloadTick, refreshTick });
+  const txKey = JSON.stringify({ queryParams, reloadTick, refreshTick, asOfPending });
 
   useEffect(() => {
+    if (asOfPending) return;
     const controller = new AbortController();
     getTransactions(queryParams, controller.signal)
       .then((data) => setTxRes({ key: txKey, data, error: null }))
@@ -120,7 +102,7 @@ export default function TransactionsPage({
         if (!isAbortError(err)) setTxRes({ key: txKey, data: null, error: err });
       });
     return () => controller.abort();
-  }, [queryParams, txKey]);
+  }, [asOfPending, queryParams, txKey]);
 
   const retryAll = useCallback(() => {
     onRetryMeta?.();
@@ -132,7 +114,7 @@ export default function TransactionsPage({
     [meta]
   );
 
-  const loading = txRes.key !== txKey;
+  const loading = asOfPending || txRes.key !== txKey;
   const pageData = txRes.data;
   const pages = pageData ? Math.max(1, Math.ceil(pageData.total / PAGE_SIZE)) : 1;
 
@@ -155,19 +137,20 @@ export default function TransactionsPage({
 
   return (
     <div className="space-y-5">
-      {parsedDrilldown && (
+      {drilldown && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brass/40 bg-brass/10 px-4 py-2.5 text-xs text-amber-100">
           <span>
-            Showing drill-down payments for <strong>{effectiveMerchant || "selected flagged day"}</strong>
-            {!effectiveFrom
+            Showing drill-down payments for{" "}
+            <strong>{merchantId || sourceAnomalyId || "selected flagged day"}</strong>
+            {!customFrom
               ? ""
-              : effectiveTo && effectiveTo !== effectiveFrom
-                ? ` from ${effectiveFrom} to ${effectiveTo}`
-                : ` on ${effectiveFrom}`}
+              : customTo && customTo !== customFrom
+                ? ` from ${customFrom} to ${customTo}`
+                : ` on ${customFrom}`}
           </span>
           <button
             type="button"
-            onClick={clearDrilldownState}
+            onClick={onClearDrilldown}
             className="inline-flex items-center gap-1 rounded-md border border-brass/40 px-2.5 py-1 text-xs font-medium hover:bg-brass/20"
           >
             <X className="h-3.5 w-3.5" aria-hidden />
@@ -179,29 +162,20 @@ export default function TransactionsPage({
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-ink-900 p-3">
         <Select
           label="Dates"
-          value={effectivePeriod}
-          onChange={(v) => {
-            onClearDrilldown?.();
-            setPeriod(v);
-            setPage(1);
-          }}
+          value={period}
+          onChange={(v) => updateFilter({ period: v })}
           options={periodOptions}
         />
-        {effectivePeriod === "custom" && (
+        {period === "custom" && (
           <>
             <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-mist">
               From
               <input
                 type="date"
-                value={effectiveFrom}
+                value={customFrom}
                 min={meta?.date_min || undefined}
-                max={effectiveTo && maxDate && effectiveTo < maxDate ? effectiveTo : maxDate || undefined}
-                onChange={(e) => {
-                  onClearDrilldown?.();
-                  setPeriod("custom");
-                  setCustomFrom(e.target.value);
-                  setPage(1);
-                }}
+                max={customTo && maxDate && customTo < maxDate ? customTo : maxDate || undefined}
+                onChange={(e) => updateFilter({ period: "custom", customFrom: e.target.value })}
                 className="rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm text-slate-100"
               />
             </label>
@@ -209,15 +183,10 @@ export default function TransactionsPage({
               To
               <input
                 type="date"
-                value={effectiveTo && maxDate && effectiveTo > maxDate ? maxDate : effectiveTo}
-                min={effectiveFrom || meta?.date_min || undefined}
+                value={customTo && maxDate && customTo > maxDate ? maxDate : customTo}
+                min={customFrom || meta?.date_min || undefined}
                 max={maxDate || undefined}
-                onChange={(e) => {
-                  onClearDrilldown?.();
-                  setPeriod("custom");
-                  setCustomTo(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => updateFilter({ period: "custom", customTo: e.target.value })}
                 className="rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm text-slate-100"
               />
             </label>
@@ -225,52 +194,32 @@ export default function TransactionsPage({
         )}
         <Select
           label="Channel"
-          value={effectiveChannel}
-          onChange={(v) => {
-            onClearDrilldown?.();
-            setChannel(v);
-            setPage(1);
-          }}
+          value={channel}
+          onChange={(v) => updateFilter({ channel: v })}
           options={[{ value: "", label: "All channels" }, ...(meta?.channels ?? [])]}
         />
         <Select
           label="Category"
-          value={effectiveCategory}
-          onChange={(v) => {
-            onClearDrilldown?.();
-            setCategory(v);
-            setPage(1);
-          }}
+          value={category}
+          onChange={(v) => updateFilter({ category: v })}
           options={[{ value: "", label: "All categories" }, ...(meta?.categories ?? [])]}
         />
         <Select
           label="Status"
-          value={effectiveStatus}
-          onChange={(v) => {
-            onClearDrilldown?.();
-            setStatus(v);
-            setPage(1);
-          }}
+          value={status}
+          onChange={(v) => updateFilter({ status: v })}
           options={[{ value: "", label: "All statuses" }, ...(meta?.statuses ?? [])]}
         />
         <Select
           label="Hour"
-          value={effectiveHour}
-          onChange={(v) => {
-            onClearDrilldown?.();
-            setHour(v);
-            setPage(1);
-          }}
+          value={hour}
+          onChange={(v) => updateFilter({ hour: v })}
           options={hourOptions}
         />
         <Select
           label="Merchant"
-          value={effectiveMerchant}
-          onChange={(v) => {
-            onClearDrilldown?.();
-            setMerchantId(v);
-            setPage(1);
-          }}
+          value={merchantId}
+          onChange={(v) => updateFilter({ merchantId: v })}
           options={[
             { value: "", label: "All merchants" },
             ...(meta?.merchants ?? []).map((m) => ({
@@ -293,19 +242,13 @@ export default function TransactionsPage({
             <Select
               label="Sort"
               value={sort}
-              onChange={(v) => {
-                setSort(v);
-                setPage(1);
-              }}
+              onChange={(v) => updateViewOption({ sort: v })}
               options={SORT_OPTIONS}
               className="min-w-36"
             />
             <button
               type="button"
-              onClick={() => {
-                setOrder((o) => (o === "asc" ? "desc" : "asc"));
-                setPage(1);
-              }}
+              onClick={() => updateViewOption({ order: order === "asc" ? "desc" : "asc" })}
               className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-line bg-ink-800 px-3 text-xs font-medium text-slate-100 hover:bg-ink-700"
             >
               <ArrowDownUp className="h-3.5 w-3.5 text-mist" aria-hidden />
@@ -376,7 +319,7 @@ export default function TransactionsPage({
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => setPage((p) => p - 1)}
+              onClick={() => updateViewOption({ page: page - 1 })}
               disabled={page <= 1}
               aria-label="Previous page"
               className="rounded-lg border border-line p-1.5 disabled:opacity-40"
@@ -385,7 +328,7 @@ export default function TransactionsPage({
             </button>
             <button
               type="button"
-              onClick={() => setPage((p) => p + 1)}
+              onClick={() => updateViewOption({ page: page + 1 })}
               disabled={page >= pages}
               aria-label="Next page"
               className="rounded-lg border border-line p-1.5 disabled:opacity-40"

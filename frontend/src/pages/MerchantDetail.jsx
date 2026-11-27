@@ -12,9 +12,9 @@ import MerchantReportModal from "../components/MerchantReportModal";
 import TimeseriesChart from "../components/TimeseriesChart";
 import { Badge, ErrorBanner, KpiCard, Panel, Select, Skeleton } from "../components/ui";
 import {
+  addDays,
   benchmarkBadge,
   benchmarkNote,
-  addDays,
   daysBetween,
   fmtDay,
   fmtDeltaPp,
@@ -182,14 +182,15 @@ function HourlyHeatmap({ hourlyRes, loading, error, onRetry, clamped }) {
 export default function MerchantDetail({
   merchantId,
   onPick,
+  merchantFilters,
+  onMerchantFiltersChange,
   filterState,
   onRetryMeta,
   asOf = "",
+  asOfPending = false,
   refreshTick = 0,
 }) {
-  const [period, setPeriod] = useState("14");
-  const [channel, setChannel] = useState("");
-  const [status, setStatus] = useState("");
+  const { period, channel, status } = merchantFilters;
   const [metric, setMetric] = useState("tx_count");
   const [granularity, setGranularity] = useState("day");
   const [reportOpen, setReportOpen] = useState(false);
@@ -199,6 +200,9 @@ export default function MerchantDetail({
   const [seriesRes, setSeriesRes] = useState({ key: "", data: null, error: null });
   const [hourlyRes, setHourlyRes] = useState({ key: "", data: null, error: null });
   const [forecastRes, setForecastRes] = useState({ key: "", data: null, error: null });
+
+  const setFilter = (key) => (value) =>
+    onMerchantFiltersChange((prev) => ({ ...prev, [key]: value }));
 
   const retryAll = useCallback(() => {
     onRetryMeta?.();
@@ -242,13 +246,13 @@ export default function MerchantDetail({
     };
   }, [heatmapClamped, scopedParams, windowBounds.to, meta?.date_min]);
 
-  const profileKey = JSON.stringify({ merchantId, scopedParams, reloadTick, refreshTick });
-  const seriesKey = JSON.stringify({ merchantId, scopedParams, metric, effectiveGranularity, reloadTick, refreshTick });
-  const hourlyKey = JSON.stringify({ merchantId, heatmapParams, reloadTick, refreshTick });
+  const profileKey = JSON.stringify({ merchantId, scopedParams, reloadTick, refreshTick, asOfPending });
+  const seriesKey = JSON.stringify({ merchantId, scopedParams, metric, effectiveGranularity, reloadTick, refreshTick, asOfPending });
+  const hourlyKey = JSON.stringify({ merchantId, heatmapParams, reloadTick, refreshTick, asOfPending });
   const forecastKey = JSON.stringify({ merchantId, reloadTick, refreshTick });
 
   useEffect(() => {
-    if (!merchantId) return;
+    if (!merchantId || asOfPending) return;
     const controller = new AbortController();
     getMerchantProfile(merchantId, scopedParams, controller.signal)
       .then((data) => setProfileRes({ key: profileKey, data, error: null }))
@@ -256,10 +260,10 @@ export default function MerchantDetail({
         if (!isAbortError(err)) setProfileRes({ key: profileKey, data: null, error: err });
       });
     return () => controller.abort();
-  }, [merchantId, scopedParams, profileKey]);
+  }, [merchantId, asOfPending, scopedParams, profileKey]);
 
   useEffect(() => {
-    if (!merchantId) return;
+    if (!merchantId || asOfPending) return;
     const controller = new AbortController();
     getMerchantTimeseries(
       merchantId,
@@ -271,10 +275,10 @@ export default function MerchantDetail({
         if (!isAbortError(err)) setSeriesRes({ key: seriesKey, data: null, error: err });
       });
     return () => controller.abort();
-  }, [merchantId, scopedParams, metric, effectiveGranularity, seriesKey]);
+  }, [merchantId, asOfPending, scopedParams, metric, effectiveGranularity, seriesKey]);
 
   useEffect(() => {
-    if (!merchantId) return;
+    if (!merchantId || asOfPending) return;
     const controller = new AbortController();
     getMerchantHourly(merchantId, heatmapParams, controller.signal)
       .then((data) => setHourlyRes({ key: hourlyKey, data, error: null }))
@@ -282,7 +286,7 @@ export default function MerchantDetail({
         if (!isAbortError(err)) setHourlyRes({ key: hourlyKey, data: null, error: err });
       });
     return () => controller.abort();
-  }, [merchantId, heatmapParams, hourlyKey]);
+  }, [merchantId, asOfPending, heatmapParams, hourlyKey]);
 
   useEffect(() => {
     if (!merchantId) return;
@@ -307,9 +311,9 @@ export default function MerchantDetail({
     );
   }
 
-  const profileLoading = profileRes.key !== profileKey;
-  const seriesLoading = seriesRes.key !== seriesKey;
-  const hourlyLoading = hourlyRes.key !== hourlyKey;
+  const profileLoading = asOfPending || profileRes.key !== profileKey;
+  const seriesLoading = asOfPending || seriesRes.key !== seriesKey;
+  const hourlyLoading = asOfPending || hourlyRes.key !== hourlyKey;
   const forecastLoading = forecastRes.key !== forecastKey;
   const profile = profileRes.data;
 
@@ -342,17 +346,17 @@ export default function MerchantDetail({
                 : [{ value: merchantId, label: merchantId }]
             }
           />
-          <Select label="Period" value={period} onChange={setPeriod} options={periodOptions} />
+          <Select label="Period" value={period} onChange={setFilter("period")} options={periodOptions} />
           <Select
             label="Payment channel"
             value={channel}
-            onChange={setChannel}
+            onChange={setFilter("channel")}
             options={[{ value: "", label: "All channels" }, ...(meta?.channels ?? [])]}
           />
           <Select
             label="Status"
             value={status}
-            onChange={setStatus}
+            onChange={setFilter("status")}
             options={[{ value: "", label: "All statuses" }, ...(meta?.statuses ?? [])]}
           />
           <button

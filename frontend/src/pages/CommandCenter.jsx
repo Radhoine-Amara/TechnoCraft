@@ -49,6 +49,7 @@ export default function CommandCenter({
   onOpenExplorer,
   onOpenAnomaly,
   asOf = "",
+  asOfPending = false,
   refreshTick = 0,
 }) {
   const [metric, setMetric] = useState("tx_count");
@@ -120,12 +121,13 @@ export default function CommandCenter({
     [windowBounds, asOf, filters.category, filters.merchant_id, showRecovered, incCriticality, incGroupBy, incPage]
   );
 
-  const overviewKey = JSON.stringify({ baseParams, breakdownBy, reloadTick, refreshTick });
-  const seriesKey = JSON.stringify({ baseParams, metric, effectiveGranularity, reloadTick, refreshTick });
-  const incidentsKey = JSON.stringify({ incidentParams, reloadTick, refreshTick });
+  const overviewKey = JSON.stringify({ baseParams, breakdownBy, reloadTick, refreshTick, asOfPending });
+  const seriesKey = JSON.stringify({ baseParams, metric, effectiveGranularity, reloadTick, refreshTick, asOfPending });
+  const incidentsKey = JSON.stringify({ incidentParams, reloadTick, refreshTick, asOfPending });
   const forecastKey = JSON.stringify({ reloadTick, refreshTick });
 
   useEffect(() => {
+    if (asOfPending) return;
     const controller = new AbortController();
     Promise.all([
       getOverviewKpis(baseParams, controller.signal),
@@ -141,9 +143,10 @@ export default function CommandCenter({
         }
       });
     return () => controller.abort();
-  }, [baseParams, breakdownBy, overviewKey]);
+  }, [asOfPending, baseParams, breakdownBy, overviewKey]);
 
   useEffect(() => {
+    if (asOfPending) return;
     const controller = new AbortController();
     getOverviewTimeseries({ ...baseParams, metric, granularity: effectiveGranularity }, controller.signal)
       .then((data) => {
@@ -155,9 +158,10 @@ export default function CommandCenter({
         }
       });
     return () => controller.abort();
-  }, [baseParams, metric, effectiveGranularity, seriesKey]);
+  }, [asOfPending, baseParams, metric, effectiveGranularity, seriesKey]);
 
   useEffect(() => {
+    if (asOfPending) return;
     const controller = new AbortController();
     getIncidents(incidentParams, controller.signal)
       .then((data) => setIncidentsRes({ key: incidentsKey, data, error: null }))
@@ -165,7 +169,7 @@ export default function CommandCenter({
         if (!isAbortError(err)) setIncidentsRes({ key: incidentsKey, data: null, error: err });
       });
     return () => controller.abort();
-  }, [incidentParams, incidentsKey]);
+  }, [asOfPending, incidentParams, incidentsKey]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -177,9 +181,9 @@ export default function CommandCenter({
     return () => controller.abort();
   }, [forecastKey]);
 
-  const overviewLoading = overviewRes.key !== overviewKey;
-  const seriesLoading = seriesRes.key !== seriesKey;
-  const incidentsLoading = incidentsRes.key !== incidentsKey;
+  const overviewLoading = asOfPending || overviewRes.key !== overviewKey;
+  const seriesLoading = asOfPending || seriesRes.key !== seriesKey;
+  const incidentsLoading = asOfPending || incidentsRes.key !== incidentsKey;
   const forecastLoading = forecastRes.key !== forecastKey;
   const kpis = overviewRes.kpis;
   const breakdown = overviewRes.breakdown;

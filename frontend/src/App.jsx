@@ -6,10 +6,12 @@ import {
   getHealth,
   getPipelineRuns,
   isAbortError,
+  parseTransactionsQuery,
   startPipelineRun,
 } from "./api/client";
 import AskSatimDrawer from "./components/AskSatimDrawer";
 import Header from "./components/Header";
+import { isAsOfInRange, isValidIsoDate } from "./lib/format";
 import AnomaliesPage from "./pages/AnomaliesPage";
 import CommandCenter from "./pages/CommandCenter";
 import GovernancePage from "./pages/GovernancePage";
@@ -36,15 +38,68 @@ const DEFAULT_FILTERS = {
   customTo: "",
 };
 
+const DEFAULT_MERCHANT_FILTERS = {
+  period: "14",
+  channel: "",
+  status: "",
+};
+
+const DEFAULT_ANOMALY_FILTERS = {
+  period: "",
+  customFrom: "",
+  customTo: "",
+  category: "",
+  merchantId: "",
+  criticality: "",
+  signal: "",
+  minScore: "",
+  sort: "day",
+  order: "desc",
+  page: 1,
+};
+
+const DEFAULT_TX_FILTERS = {
+  period: "all_dates",
+  customFrom: "",
+  customTo: "",
+  channel: "",
+  category: "",
+  status: "",
+  merchantId: "",
+  hour: "",
+  sort: "ts",
+  order: "desc",
+  page: 1,
+  drilldown: false,
+  sourceAnomalyId: "",
+};
+
+const ANOMALY_SORTS = new Set(["day", "merchant_id", "anomaly_score"]);
+const TX_SORTS = new Set(["ts", "amount", "merchant_id"]);
+const ORDERS = new Set(["asc", "desc"]);
+
+function safePage(raw) {
+  const n = parseInt(raw || "1", 10);
+  return Number.isFinite(n) && n >= 1 ? n : 1;
+}
+
 function readUrlState() {
   const sp = new URLSearchParams(window.location.search);
   const rawView = sp.get("view") || "command";
   const view = VALID_VIEWS.has(rawView) ? rawView : "command";
+  const rawAsOf = sp.get("as_of") || "";
+  const asOf = isValidIsoDate(rawAsOf) ? rawAsOf : "";
+
+  const aSort = sp.get("a_sort") || DEFAULT_ANOMALY_FILTERS.sort;
+  const aOrder = sp.get("a_order") || DEFAULT_ANOMALY_FILTERS.order;
+  const txSort = sp.get("tx_sort") || DEFAULT_TX_FILTERS.sort;
+  const txOrder = sp.get("tx_order") || DEFAULT_TX_FILTERS.order;
+
   return {
     view,
     merchantId: sp.get("merchant_id") || "",
     anomalyId: sp.get("anomaly_id") || "",
-    asOf: sp.get("as_of") || "",
+    asOf,
     filters: {
       period: sp.get("period") || DEFAULT_FILTERS.period,
       channel: sp.get("channel") || "",
@@ -53,6 +108,39 @@ function readUrlState() {
       merchant_id: sp.get("filter_merchant") || "",
       customFrom: sp.get("from") || "",
       customTo: sp.get("to") || "",
+    },
+    merchantFilters: {
+      period: sp.get("m_period") || DEFAULT_MERCHANT_FILTERS.period,
+      channel: sp.get("m_channel") || "",
+      status: sp.get("m_status") || "",
+    },
+    anomalyFilters: {
+      period: sp.get("a_period") || DEFAULT_ANOMALY_FILTERS.period,
+      customFrom: sp.get("a_from") || "",
+      customTo: sp.get("a_to") || "",
+      category: sp.get("a_category") || "",
+      merchantId: sp.get("a_merchant") || "",
+      criticality: sp.get("a_criticality") || "",
+      signal: sp.get("a_signal") || "",
+      minScore: sp.get("a_min_score") || "",
+      sort: ANOMALY_SORTS.has(aSort) ? aSort : DEFAULT_ANOMALY_FILTERS.sort,
+      order: ORDERS.has(aOrder) ? aOrder : DEFAULT_ANOMALY_FILTERS.order,
+      page: safePage(sp.get("a_page")),
+    },
+    txFilters: {
+      period: sp.get("tx_period") || DEFAULT_TX_FILTERS.period,
+      customFrom: sp.get("tx_from") || "",
+      customTo: sp.get("tx_to") || "",
+      channel: sp.get("tx_channel") || "",
+      category: sp.get("tx_category") || "",
+      status: sp.get("tx_status") || "",
+      merchantId: sp.get("tx_merchant") || "",
+      hour: sp.get("tx_hour") || "",
+      sort: TX_SORTS.has(txSort) ? txSort : DEFAULT_TX_FILTERS.sort,
+      order: ORDERS.has(txOrder) ? txOrder : DEFAULT_TX_FILTERS.order,
+      page: safePage(sp.get("tx_page")),
+      drilldown: sp.get("tx_drilldown") === "1",
+      sourceAnomalyId: sp.get("tx_source_anomaly") || "",
     },
   };
 }
@@ -63,6 +151,7 @@ function buildUrlSearch(state) {
   if (state.merchantId) sp.set("merchant_id", state.merchantId);
   if (state.anomalyId) sp.set("anomaly_id", state.anomalyId);
   if (state.asOf) sp.set("as_of", state.asOf);
+
   const f = state.filters;
   if (f.period && f.period !== DEFAULT_FILTERS.period) sp.set("period", f.period);
   if (f.period === "custom") {
@@ -73,19 +162,57 @@ function buildUrlSearch(state) {
   if (f.category) sp.set("category", f.category);
   if (f.status) sp.set("status", f.status);
   if (f.merchant_id) sp.set("filter_merchant", f.merchant_id);
+
+  const mf = state.merchantFilters;
+  if (mf.period && mf.period !== DEFAULT_MERCHANT_FILTERS.period) sp.set("m_period", mf.period);
+  if (mf.channel) sp.set("m_channel", mf.channel);
+  if (mf.status) sp.set("m_status", mf.status);
+
+  const af = state.anomalyFilters;
+  if (af.period) sp.set("a_period", af.period);
+  if (af.period === "custom") {
+    if (af.customFrom) sp.set("a_from", af.customFrom);
+    if (af.customTo) sp.set("a_to", af.customTo);
+  }
+  if (af.category) sp.set("a_category", af.category);
+  if (af.merchantId) sp.set("a_merchant", af.merchantId);
+  if (af.criticality) sp.set("a_criticality", af.criticality);
+  if (af.signal) sp.set("a_signal", af.signal);
+  if (af.minScore) sp.set("a_min_score", af.minScore);
+  if (af.sort && af.sort !== DEFAULT_ANOMALY_FILTERS.sort) sp.set("a_sort", af.sort);
+  if (af.order && af.order !== DEFAULT_ANOMALY_FILTERS.order) sp.set("a_order", af.order);
+  if (af.page > 1) sp.set("a_page", String(af.page));
+
+  const tf = state.txFilters;
+  if (tf.period && tf.period !== DEFAULT_TX_FILTERS.period) sp.set("tx_period", tf.period);
+  if (tf.period === "custom") {
+    if (tf.customFrom) sp.set("tx_from", tf.customFrom);
+    if (tf.customTo) sp.set("tx_to", tf.customTo);
+  }
+  if (tf.channel) sp.set("tx_channel", tf.channel);
+  if (tf.category) sp.set("tx_category", tf.category);
+  if (tf.status) sp.set("tx_status", tf.status);
+  if (tf.merchantId) sp.set("tx_merchant", tf.merchantId);
+  if (tf.hour !== "") sp.set("tx_hour", tf.hour);
+  if (tf.sort && tf.sort !== DEFAULT_TX_FILTERS.sort) sp.set("tx_sort", tf.sort);
+  if (tf.order && tf.order !== DEFAULT_TX_FILTERS.order) sp.set("tx_order", tf.order);
+  if (tf.page > 1) sp.set("tx_page", String(tf.page));
+  if (tf.drilldown) sp.set("tx_drilldown", "1");
+  if (tf.sourceAnomalyId) sp.set("tx_source_anomaly", tf.sourceAnomalyId);
+
   const qs = sp.toString();
   return qs ? `?${qs}` : window.location.pathname;
 }
 
 export default function App() {
   const [navState, setNavState] = useState(readUrlState);
-  const [drilldownQuery, setDrilldownQuery] = useState("");
   const [askOpen, setAskOpen] = useState(false);
   const [metaTick, setMetaTick] = useState(0);
   const [complianceTick, setComplianceTick] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
 
   const isPopNavRef = useRef(false);
+  const replaceUrlRef = useRef(false);
   const lastSearchRef = useRef(window.location.search);
 
   const [healthState, setHealthState] = useState({ loading: true, data: null, error: null });
@@ -112,12 +239,32 @@ export default function App() {
     setPipelineState((prev) => ({ ...prev, runsTick: prev.runsTick + 1 }));
   }, []);
 
+  // Sanitize malformed ?as_of= (e.g., ?as_of=abc) on initial render without pushing history
+  useEffect(() => {
+    const rawAsOf = new URLSearchParams(window.location.search).get("as_of");
+    if (rawAsOf && !isValidIsoDate(rawAsOf)) {
+      const cleanUrl = buildUrlSearch(navState);
+      const cleanSearch = cleanUrl.startsWith("?") ? cleanUrl : "";
+      lastSearchRef.current = cleanSearch;
+      window.history.replaceState(null, "", cleanUrl);
+    }
+    // Only on initial mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Sync URL query string and support Back/Forward navigation
   useEffect(() => {
     const onPopState = () => {
       isPopNavRef.current = true;
       lastSearchRef.current = window.location.search;
-      setNavState(readUrlState());
+      const next = readUrlState();
+      setNavState(next);
+      const rawAsOf = new URLSearchParams(window.location.search).get("as_of");
+      if (rawAsOf && !isValidIsoDate(rawAsOf)) {
+        const cleanUrl = buildUrlSearch(next);
+        lastSearchRef.current = cleanUrl.startsWith("?") ? cleanUrl : "";
+        window.history.replaceState(null, "", cleanUrl);
+      }
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
@@ -132,7 +279,14 @@ export default function App() {
     const nextSearch = nextUrl.startsWith("?") ? nextUrl : "";
     if (nextSearch !== lastSearchRef.current) {
       lastSearchRef.current = nextSearch;
-      window.history.pushState(null, "", nextUrl);
+      if (replaceUrlRef.current) {
+        replaceUrlRef.current = false;
+        window.history.replaceState(null, "", nextUrl);
+      } else {
+        window.history.pushState(null, "", nextUrl);
+      }
+    } else {
+      replaceUrlRef.current = false;
     }
   }, [navState]);
 
@@ -149,7 +303,14 @@ export default function App() {
         }
 
         if (filtersRes.status === "fulfilled") {
-          setFilterState({ loading: false, data: filtersRes.value, error: null });
+          const meta = filtersRes.value;
+          setFilterState({ loading: false, data: meta, error: null });
+          // F3: strip out-of-range ?as_of= as soon as date_min..date_max is known
+          setNavState((prev) => {
+            if (!prev.asOf || isAsOfInRange(prev.asOf, meta)) return prev;
+            replaceUrlRef.current = true;
+            return { ...prev, asOf: "" };
+          });
         } else if (!isAbortError(filtersRes.reason)) {
           setFilterState({ loading: false, data: null, error: filtersRes.reason });
         }
@@ -270,9 +431,27 @@ export default function App() {
     setNavState((prev) => ({ ...prev, anomalyId: id }));
   }, []);
 
-  const drilldownPayments = useCallback((transactionsQuery) => {
-    setDrilldownQuery(transactionsQuery);
-    setNavState((prev) => ({ ...prev, view: "transactions" }));
+  // F1: persist all drill-down payment filters in the URL query string
+  const drilldownPayments = useCallback((transactionsQuery, sourceAnomalyId = "") => {
+    const parsed = parseTransactionsQuery(transactionsQuery);
+    const hasDates = Boolean(parsed.from || parsed.to);
+    setNavState((prev) => ({
+      ...prev,
+      view: "transactions",
+      txFilters: {
+        ...DEFAULT_TX_FILTERS,
+        period: hasDates ? "custom" : "all_dates",
+        customFrom: parsed.from || "",
+        customTo: parsed.to || "",
+        channel: parsed.channel || "",
+        category: parsed.category || "",
+        status: parsed.status || "",
+        merchantId: parsed.merchant_id || "",
+        hour: parsed.hour || "",
+        drilldown: true,
+        sourceAnomalyId: sourceAnomalyId || "",
+      },
+    }));
     window.scrollTo({ top: 0 });
   }, []);
 
@@ -284,15 +463,57 @@ export default function App() {
     setNavState((prev) => ({ ...prev, filters: DEFAULT_FILTERS }));
   }, []);
 
-  const setAsOf = useCallback((nextAsOf) => {
-    setNavState((prev) => ({ ...prev, asOf: nextAsOf }));
+  const setMerchantFilters = useCallback((updater) => {
+    setNavState((prev) => ({
+      ...prev,
+      merchantFilters: typeof updater === "function" ? updater(prev.merchantFilters) : updater,
+    }));
   }, []);
+
+  const setAnomalyFilters = useCallback((updater, { replace = false } = {}) => {
+    if (replace) replaceUrlRef.current = true;
+    setNavState((prev) => ({
+      ...prev,
+      anomalyFilters: typeof updater === "function" ? updater(prev.anomalyFilters) : updater,
+    }));
+  }, []);
+
+  const setTxFilters = useCallback((updater, { replace = false } = {}) => {
+    if (replace) replaceUrlRef.current = true;
+    setNavState((prev) => ({
+      ...prev,
+      txFilters: typeof updater === "function" ? updater(prev.txFilters) : updater,
+    }));
+  }, []);
+
+  const clearTxDrilldown = useCallback(() => {
+    setNavState((prev) => ({ ...prev, txFilters: DEFAULT_TX_FILTERS }));
+  }, []);
+
+  const meta = filterState.data;
+
+  const setAsOf = useCallback(
+    (nextAsOf) => {
+      if (!nextAsOf) {
+        setNavState((prev) => ({ ...prev, asOf: "" }));
+        return;
+      }
+      if (!isValidIsoDate(nextAsOf) || (meta && !isAsOfInRange(nextAsOf, meta))) {
+        replaceUrlRef.current = true;
+        setNavState((prev) => ({ ...prev, asOf: "" }));
+        return;
+      }
+      setNavState((prev) => ({ ...prev, asOf: nextAsOf }));
+    },
+    [meta]
+  );
 
   const pipelineRunning =
     pipelineState.isRunning || pipelineState.data?.current?.state === "running";
 
-  const { view, merchantId, anomalyId, asOf, filters } = navState;
-  const meta = filterState.data;
+  const { view, merchantId, anomalyId, asOf, filters, merchantFilters, anomalyFilters, txFilters } = navState;
+  const asOfPending = Boolean(asOf) && filterState.loading && !filterState.error;
+  const effectiveAsOf = meta && asOf && isAsOfInRange(asOf, meta) ? asOf : "";
 
   return (
     <div className="min-h-screen">
@@ -315,7 +536,7 @@ export default function App() {
               <span>View as of</span>
               <input
                 type="date"
-                value={asOf}
+                value={effectiveAsOf}
                 min={meta?.date_min || undefined}
                 max={meta?.date_max || undefined}
                 onChange={(e) => setAsOf(e.target.value)}
@@ -323,14 +544,14 @@ export default function App() {
                 className="rounded-md border border-line bg-ink-800 px-2.5 py-1 text-xs text-slate-100"
               />
             </label>
-            {!asOf && meta?.date_max && (
+            {!effectiveAsOf && meta?.date_max && (
               <span className="text-mist">Latest data ({meta.date_max})</span>
             )}
           </div>
 
-          {asOf && (
+          {effectiveAsOf && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300/40 bg-amber-400/10 px-3 py-1 text-amber-100">
-              <span className="font-semibold">Replaying as of {asOf}</span>
+              <span className="font-semibold">Replaying as of {effectiveAsOf}</span>
               <span className="hidden text-amber-200/80 sm:inline">
                 (Forecasts, Merchant Report, and Operator Actions reflect latest run)
               </span>
@@ -358,7 +579,8 @@ export default function App() {
             onOpenMerchant={openMerchant}
             onOpenExplorer={() => setView("explorer")}
             onOpenAnomaly={openAnomaly}
-            asOf={asOf}
+            asOf={effectiveAsOf}
+            asOfPending={asOfPending}
             refreshTick={refreshTick}
           />
         )}
@@ -368,9 +590,12 @@ export default function App() {
             onRetryMeta={reloadMeta}
             anomalyId={anomalyId}
             onSelectAnomaly={selectAnomaly}
+            anomalyFilters={anomalyFilters}
+            onAnomalyFiltersChange={setAnomalyFilters}
             onOpenMerchant={openMerchant}
             onDrilldownPayments={drilldownPayments}
-            asOf={asOf}
+            asOf={effectiveAsOf}
+            asOfPending={asOfPending}
             refreshTick={refreshTick}
           />
         )}
@@ -378,9 +603,12 @@ export default function App() {
           <MerchantDetail
             merchantId={merchantId}
             onPick={openMerchant}
+            merchantFilters={merchantFilters}
+            onMerchantFiltersChange={setMerchantFilters}
             filterState={filterState}
             onRetryMeta={reloadMeta}
-            asOf={asOf}
+            asOf={effectiveAsOf}
+            asOfPending={asOfPending}
             refreshTick={refreshTick}
           />
         )}
@@ -388,10 +616,12 @@ export default function App() {
           <TransactionsPage
             filterState={filterState}
             onRetryMeta={reloadMeta}
-            drilldownQuery={drilldownQuery}
-            onClearDrilldown={() => setDrilldownQuery("")}
+            txFilters={txFilters}
+            onTxFiltersChange={setTxFilters}
+            onClearDrilldown={clearTxDrilldown}
             onOpenMerchant={openMerchant}
-            asOf={asOf}
+            asOf={effectiveAsOf}
+            asOfPending={asOfPending}
             refreshTick={refreshTick}
           />
         )}
@@ -403,7 +633,8 @@ export default function App() {
             filterState={filterState}
             onRetryMeta={reloadMeta}
             onOpenMerchant={openMerchant}
-            asOf={asOf}
+            asOf={effectiveAsOf}
+            asOfPending={asOfPending}
             refreshTick={refreshTick}
           />
         )}
