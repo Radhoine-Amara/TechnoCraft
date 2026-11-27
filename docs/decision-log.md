@@ -78,3 +78,29 @@ Modeling decisions use the `MD-` prefix from the modeling plan.
 **Decision:** LightGBM implemented as challenger E9 under the MD-01 protocol and rejected. B1 stays primary.
 **Evidence:** fixed small, regularised hyper-parameters (no tuning, since 7 episodes would only tune to the folds). E9 finds 3/7 episodes, day recall 0.42, PR-AUC 0.625 at 5 FP days, vs B1 7/7, 0.94, 0.944 at 4 FP days. It does no better than E6 logistic (4/7, 0.621). It flags 0 of 4 SPIKE_AMOUNT and 0 of 4 ATYPICAL_SURGE days: each type is a single episode, so its held-out fold contains no training example of that signature.
 **What would change our mind:** several labelled episodes per anomaly type, and E9 beating B1 on LOEO PR-AUC *and* FPR.
+
+## DL-011 — Seven-day outlook: Holt-Winters with a seasonal-naive fallback (2026-11-27 05:10)
+**Options:** (1) seasonal-naive (repeat last week) · (2) Holt-Winters, additive weekly season, no trend · (3) the same with an additive trend · (4) LightGBM on lag features.
+**Decision:** option 2 (`satim.pipeline.forecast`, constants in `config/forecast.yaml`, `statsmodels==0.15.0`).
+- Series: daily transaction counts per merchant, and the network total.
+- Flagged and holiday days are replaced by the usual value for that weekday before fitting, so an incident does not become the forecast.
+- A future date listed in `config/holidays_dz_2026.csv` is scaled by the network's activity ratio on past holidays (0.62 from 1 Nov). No date is written in code.
+- **90% interval:** seeded bootstrap simulation, widened by a degrees-of-freedom correction `sqrt(n / (n - 9))`, and never narrower than a Poisson interval around the expected count.
+- **Fallback** to seasonal-naive, reported in the `model` field, when a series is shorter than 21 days, constant, or the fit fails.
+- **Backtest:** rolling origin, first at day 35, weekly steps, 7-day horizon, only earlier data. MAPE skips zero-activity days and reports how many; WAPE and the seasonal-naive error are reported beside it.
+
+**Evidence** (backtest on run data 1 Sep to 13 Nov, 35 merchants with enough history, 1,225 forecast merchant-days):
+
+| | Model MAPE | Model WAPE | Naive WAPE | 90% interval coverage |
+|---|---|---|---|---|
+| Merchants, pooled | 38.1% (16 zero days excluded) | 28.5% | 35.2% | 86.1% |
+| Network total | 6.0% | 5.2% | 5.9% | 85.7% (35 days) |
+| Merchants, normal days only | 29.9% | 24.5% | 31.5% | 89.7% |
+
+- The model beats seasonal-naive on WAPE for 34 of 35 merchants. On the network total the gain is small (5.2% against 5.9%).
+- Adding a trend is slightly worse (merchant WAPE 29.3%).
+- Bootstrap simulation alone covered only 77.1%. The two corrections were chosen **after** seeing that figure on this backtest, so the coverage numbers are not an untouched out-of-sample test.
+- Coverage is still below 90% when incident days are included: the model does not forecast incidents.
+- Per-merchant daily counts are small, so a MAPE near 38% is mostly count noise. The outlook is useful for spotting a level that is unusual for the week, not for exact daily volumes.
+
+**What would change our mind:** several months of history (yearly and religious-holiday effects), or a challenger that beats 28.5% merchant WAPE on the same origins.
