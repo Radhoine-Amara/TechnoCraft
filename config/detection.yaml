@@ -22,6 +22,12 @@ network:
   holiday_ratio_threshold: 0.8 # net_ratio < this -> scale expectation for S1/S4 (§P5.5)
   min_merchants: 10
 
+systemic:
+  # A network-wide drop (net_ratio < network.holiday_ratio_threshold), e.g. a public holiday:
+  # suppress = expected, not flagged (client answer to Question #1, 2026-11-27; MD-10)
+  # flag     = judged against each merchant's usual level, so it is flagged
+  holiday_policy: suppress
+
 signals:
   # S5_mix is implemented but disabled: experiment E8 showed it adds false alarms and no recall.
   enabled: [S1_drop, S1_sustained_drop, S2_volume, S2_amount, S3_decline, S4_interruption, S6_reversal]

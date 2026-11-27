@@ -87,6 +87,20 @@ For merchant *m* on day *d*, using **only past days of *m* that are not contamin
 | `S6_reversal` | Binomial on cancelled + refunded | Catches ATYPICAL_SURGE (cancellations 18–33 %). |
 | `S5_mix` | χ² of channel mix vs past mix | **Implemented, disabled** (E8: adds false alarms, no recall). |
 
+### Requirement signals (FR-A2) → engine signals
+
+| Requirement | Engine signal(s) | How it is covered |
+|---|---|---|
+| S1 drop | `S1_drop`, `S1_sustained_drop` | One day, and the sum of 3 days for gradual drops (MD-04). |
+| S2 surge (volume or amounts) | `S2_volume`, `S2_amount` | Count upper tail; median amount with its sampling error (MD-03). |
+| S3 rejection-rate rise | `S3_decline` | Binomial tail against the merchant's own decline rate. |
+| S4 interruption | `S4_interruption` | Zero payments when λ ≥ 5. Zero days are explicit grid rows. |
+| S5 atypical vs own history | every signal above, and `S6_reversal` | Each signal compares today with **this merchant's own clean past** (expected count, decline and reversal rates, amount level), so "atypical against its own history" is the detector's core test, not one extra signal. `S5_mix` (channel mix) is one more reading of it; it is disabled because it added false alarms and found nothing extra (MD-05, E8). |
+| S6 cancellation spike (extension) | `S6_reversal` | Cancelled + refunded share. Catches ATYPICAL_SURGE. |
+| S7 channel-specific outage (extension) | not covered | Seen only if total volume drops (blind spot 4). |
+| S8 multi-merchant incident (extension) | incident layer | Groups flagged episodes across merchants (DL-010; blind spot 2). |
+| S9 new-merchant ramp (extension) | cold start | Peer/network prior for < 7 own days, surprise ×0.8 on days 1–3. |
+
 Optional Negative Binomial (`count_model.family: auto`) exists; EDA showed dispersion var/mean = 1.02
 (max 1.43), so Poisson is adequate and E2 had no effect.
 
@@ -151,13 +165,16 @@ to contain more scenarios than training; we report this rather than raise S* to 
 1. **Single-day moderate drops on low-volume merchants.** At ~12 tx/day, a one-day −60 % drop
    (≈5 vs 12, p ≈ 0.02) is indistinguishable from noise at a 0.3 % FPR. Detected from day 2–3 via
    the sustained window.
-2. **Systemic one-day events** are detected per merchant, so the same limit applies. Cross-merchant
-   grouping belongs to the incident layer (E3, not built yet), where 3 weak same-day drops can add up.
+2. **Systemic one-day events** are detected per merchant, so the same limit applies. The incident
+   layer is built (`pipeline/incidents.py`, DL-010): flagged episodes of merchants that share a
+   category or channel on the same dates become one incident. It groups only days that are already
+   flagged, so 3 weak same-day drops that each stay below S* are still missed (stress test: 0 %).
 3. **Zero days for very small merchants** (λ < 7.5) cannot reach S*.
 4. **Amount drops** and **channel-specific outages** that do not change totals are not tested
    (S5 disabled); a channel outage shows only if total volume drops.
 5. **Holidays** are handled by the network ratio, not the calendar. A holiday affecting only one
-   category is not modelled.
+   category is not modelled. `systemic.holiday_policy` (`suppress`, the default, or `flag`) decides
+   whether a network-wide drop is expected; the client confirmed it is (MD-10).
 6. **New merchants**: network prior for < 7 days; amount signal needs 7 days of own history.
 7. Episode precision definition unconfirmed — both overlap and strict variants reported (equal here).
 
