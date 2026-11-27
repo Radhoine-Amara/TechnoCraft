@@ -31,7 +31,7 @@ Protected calls send `Authorization: Bearer <token>`. Tokens last 8 hours and en
 
 **Breaking change:** `POST /pipeline/runs` now needs the supervisor (401 signed out, 403 manager).
 
-### Calendar — **live** (its effect on results comes next)
+### Calendar — **live**
 | Endpoint | Notes |
 |---|---|
 | `GET /calendar?from=&to=` | `{items: [{event_id, name, kind: fixed_holiday\|holiday\|event, start_day, end_day, scope: network\|category\|merchant, scope_value, expected_effect: higher\|lower\|none, created_by, created_at, editable}]}`. Open to everyone; `editable` reflects the caller's token. Default period: the year of the data; at most 732 days. |
@@ -41,6 +41,15 @@ Protected calls send `Authorization: Bearer <token>`. Tokens last 8 hours and en
 Limits: holidays and network-wide events are for the supervisor; a manager changes only events of their own
 category, or of a merchant in it (403 otherwise). An entry lasts at most 31 days. Fixed holidays (1 Jan,
 12 Jan, 1 May, 5 Jul, 1 Nov) repeat every year; moving holidays are entered by the supervisor.
+
+**Effect on results (additive fields).** Anomalies (list and detail), incidents, live anomalies and alerts
+gain `explained_by: [{event_id, name}]` and `original_criticality` (null when nothing applies). A matching
+entry lowers the criticality one level (Critical → High → Medium → Low). Matching: same day, scope (network,
+category or merchant), and effect: `higher` explains a payment-count surge (`S2_volume`), `lower` explains
+drops (`S1_drop`, `S1_sustained_drop`); fixed holidays count as `lower`. Silence (`S4_interruption`),
+declines, cancellations and amounts are never explained. Scores, flags and the submission never change;
+nothing is hidden. The anomaly `criticality` filter uses the level shown. Incidents are ranked with the
+lowered member levels. With `as_of`, entries are applied as they stand now.
 
 ### Live payments and alerts — **live**
 | Endpoint | Notes |

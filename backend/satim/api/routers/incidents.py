@@ -6,6 +6,7 @@ import duckdb
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 
 from satim.api.actions import ActionStore
+from satim.api.calendar import Explainer
 from satim.api.deps import get_app_settings, get_db
 from satim.api.filters import FilterParams, as_of_param, filter_params
 from satim.api.repositories import incidents as repo
@@ -43,7 +44,8 @@ def ranked_queue(
     triage = load_config("triage", settings)
     acked = store.acked()
     labels = load_config("cleaning", settings).get("channel_labels", {})
-    out = repo.queue(con, triage["incidents"], triage["actions"], as_of, labels)
+    explainer = Explainer.load(settings.actions_db_path, load_config("calendar", settings))
+    out = repo.queue(con, triage["incidents"], triage["actions"], as_of, labels, explainer)
     for inc in out:
         inc["acked"] = inc["incident_id"] in acked
     return out

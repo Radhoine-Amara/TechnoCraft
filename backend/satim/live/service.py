@@ -9,6 +9,7 @@ from datetime import date, timedelta
 import duckdb
 import pandas as pd
 
+from satim.api.calendar import Explainer
 from satim.config import Settings, load_config
 from satim.live import alerts
 from satim.live.detect import TX_COLUMNS, judged, score_live
@@ -122,14 +123,20 @@ class LiveService:
             self.rules,
             self.detection,
             self.actions,
+            self._explainer(),
         )
         self.store.sync_alerts(wanted, r["closed_through"])
+
+    def _explainer(self) -> Explainer:
+        return Explainer.load(self.settings.actions_db_path, load_config("calendar", self.settings))
 
     def results(self) -> dict:
         """Judged live days: ``{closed_through, items}``."""
         with self._lock:
             r = self._compute()
-            return {"closed_through": r["closed_through"], "items": r["items"]}
+            explainer = self._explainer()
+            items = [explainer.apply(a) for a in r["items"]]
+            return {"closed_through": r["closed_through"], "items": items}
 
     def merchants(self) -> dict:
         """Each merchant on the latest live day: observed against expected, and its alert state."""

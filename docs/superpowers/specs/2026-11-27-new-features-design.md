@@ -47,8 +47,8 @@ Settings in `config/*.yaml`, secrets in `.env`. No new dependency unless justifi
 5. **Alerts.** One per merchant-day (changed at build time from one per signal: an anomaly is a merchant-day), updated in place with a change number; read by polling `since_id`. Warnings of an ended day without a flag become `cleared`.
 6. **Calendar.** Fixed holidays as month-day rules in config; other entries in SQLite. Applied when results
    are read: an event with a matching effect lowers criticality one level and adds "Explained by event".
-   `higher` matches surges only, `lower` matches drops only; silence, declines and cancellations are never
-   softened. Scores, flags and ranking inputs in the official database are untouched.
+   `higher` matches payment-count surges only (not amounts, decided at build time), `lower` matches drops
+   only; silence, declines, cancellations and amounts are never softened. Scores, flags and ranking inputs in the official database are untouched.
 7. **Report page.** The merchant report logic generalised to network, category or merchant and any period.
 8. **Messages.** Outbox in SQLite; `dry_run` by default, SMTP optional; SMS always simulated. Critical and
    High only; managers receive their category; aggregates only.

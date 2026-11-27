@@ -6,7 +6,8 @@ import duckdb
 from fastapi import APIRouter, Depends, HTTPException
 
 from satim.api.actions import ActionStore
-from satim.api.deps import get_app_settings, get_db
+from satim.api.calendar import Explainer
+from satim.api.deps import get_app_settings, get_db, get_explainer
 from satim.api.repositories import forecasts, incidents, merchants
 from satim.api.repositories import reports as repo
 from satim.api.routers.incidents import get_actions, ranked_queue
@@ -27,6 +28,7 @@ def merchant_brief(
     con: duckdb.DuckDBPyConnection = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     store: ActionStore = Depends(get_actions),
+    explainer: Explainer = Depends(get_explainer),
 ) -> MerchantBrief:
     forecasts.require_tables(con)
     merchant = merchants.profile_row(con, merchant_id)
@@ -35,4 +37,4 @@ def merchant_brief(
     f = replace(repo.window(con), merchant_id=[merchant_id])
     mine = incidents.select(ranked_queue(con, settings, store), f, None, None, None)
     health_cfg = load_config("triage", settings)["health"]
-    return MerchantBrief.model_validate(repo.build(con, merchant, mine, health_cfg))
+    return MerchantBrief.model_validate(repo.build(con, merchant, mine, health_cfg, explainer))

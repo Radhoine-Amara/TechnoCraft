@@ -12,7 +12,8 @@ from collections.abc import Iterator
 import duckdb
 from fastapi import Depends, Request
 
-from satim.config import Settings
+from satim.api.calendar import Explainer
+from satim.config import Settings, load_config
 
 
 class DbMissing(RuntimeError):
@@ -31,3 +32,8 @@ def get_db(settings: Settings = Depends(get_app_settings)) -> Iterator[duckdb.Du
         yield con
     finally:
         con.close()
+
+
+def get_explainer(settings: Settings = Depends(get_app_settings)) -> Explainer:
+    """Calendar entries as they stand now (read per request, so a new entry applies at once)."""
+    return Explainer.load(settings.actions_db_path, load_config("calendar", settings))

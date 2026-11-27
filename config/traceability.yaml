@@ -249,3 +249,11 @@ requirements:
       - tests/api/test_calendar.py::test_fixed_holidays_repeat_every_year
       - tests/api/test_calendar.py::test_a_manager_adds_an_event_for_their_category
       - tests/api/test_calendar.py::test_edit_and_delete_follow_the_same_limits
+  - id: CAL-2
+    title: Holidays and events explain matching anomalies (one level lower, never hidden)
+    endpoints: [GET /api/v1/anomalies, GET /api/v1/incidents, GET /api/v1/alerts]
+    tests:
+      - tests/api/test_calendar_effect.py::test_a_matching_event_explains_and_softens_the_surge
+      - tests/api/test_calendar_effect.py::test_a_silent_terminal_and_large_amounts_are_never_softened
+      - tests/api/test_calendar_effect.py::test_the_official_results_are_untouched
+      - tests/api/test_calendar_effect.py::test_live_alerts_follow_the_calendar
