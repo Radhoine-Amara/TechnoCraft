@@ -26,7 +26,23 @@ API_SNAPSHOT_PATHS = [
     f"/api/v1/merchants/M001?{TEST}",
     f"/api/v1/merchants/M002/timeseries?{TEST}",
     f"/api/v1/merchants/M001/hourly?{TEST}",
+    "/api/v1/transactions?page_size=200",
+    "/api/v1/transactions?sort=amount&order=asc&page_size=200",
+    "/api/v1/anomalies?page_size=200",
+    "/api/v1/model/report",
+    "/api/v1/data-quality",
+    "/api/v1/export/predictions",
 ]
+
+
+def test_every_anomaly_detail_is_clean(client):
+    items = client.get("/api/v1/anomalies?page_size=200").json()["items"]
+    assert items
+    for item in items:
+        r = client.get(f"/api/v1/anomalies/{item['anomaly_id']}")
+        assert r.status_code == 200, r.text
+        assert "masked_pan" not in r.text and not contains_pan(r.text), item["anomaly_id"]
+        assert find_forbidden(r.text) == [], item["anomaly_id"]
 
 
 @pytest.mark.parametrize("path", API_SNAPSHOT_PATHS)
