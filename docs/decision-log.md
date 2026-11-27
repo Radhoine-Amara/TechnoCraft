@@ -136,3 +136,31 @@ Modeling decisions use the `MD-` prefix from the modeling plan.
 - The first full dashboard run against the API found 4 contract problems, all fixed with regression tests (`tests/api/test_e2e_regressions.py`).
 
 **What would change our mind:** a need for streaming responses or many concurrent writers.
+
+## DL-014 — Docker Compose as the audit path, native make as the dev path (2026-11-27 05:58)
+**Options:** native setup only · one combined container · Docker Compose with separate pipeline, API and web services (ADR-012).
+**Decision:** Compose with four services:
+- `pipeline`: runs once and exits.
+- `api`: starts only after the pipeline succeeded.
+- `web`: nginx serving the built dashboard and forwarding `/api` to the API.
+- `verify`: an on-demand reproducibility check.
+
+Hardening:
+- Base images are pinned by version and digest: Python 3.12.16, Node 20.20.2, nginx 1.27.5.
+- The backend runs as a non-root user.
+- The PAN secret comes from `.env` at run time and is never baked into an image.
+- Official files are mounted read-only.
+- Ports are published on 127.0.0.1 only.
+- nginx sends no-sniff, frame-deny and no-referrer headers.
+
+Container outputs go to Docker volumes, never into the committed `outputs/` folder. `verify` reads the committed SHA-256 read-only.
+
+**Evidence (this machine, Docker 29.9.3, Compose v5.7.1):**
+- `docker compose run --rm verify` printed `MATCH 0f370b3d…`.
+- After `docker compose up`, the CSV served through nginx has the committed SHA-256.
+- The dashboard loads from http://localhost:8080 with no errors.
+- The API runs as uid 10001.
+
+The native path (`make venv && make reproduce`) stays documented and tested, for machines without Docker.
+
+**What would change our mind:** a jury machine that cannot run Docker (use the native path), or a need to serve on a network, which would need TLS and authentication first.
