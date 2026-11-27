@@ -15,11 +15,13 @@ from satim.api import API_PREFIX, API_VERSION
 from satim.api.accounts import Accounts
 from satim.api.actions import ActionStore
 from satim.api.assistant.llm import OllamaClient
+from satim.api.calendar import CalendarStore
 from satim.api.compliance import ComplianceCache
 from satim.api.errors import install_error_handlers
 from satim.api.routers import (
     assistant,
     auth,
+    calendar,
     evaluation,
     forecasts,
     incidents,
@@ -61,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings or get_settings()
     app.state.actions = ActionStore(app.state.settings.actions_db_path)
+    app.state.calendar = CalendarStore(app.state.settings.actions_db_path)
     app.state.accounts = Accounts(
         load_config("users", app.state.settings),
         app.state.settings.passwords,
@@ -110,6 +113,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         reports.router,
         assistant.router,
         auth.router,
+        calendar.router,
         live.router,
         live.alerts_router,
     ):

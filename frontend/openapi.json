@@ -783,6 +783,190 @@
         "title": "BriefSection",
         "type": "object"
       },
+      "CalendarEntry": {
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "editable": {
+            "description": "Whether the caller may change or delete it.",
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "end_day": {
+            "format": "date",
+            "title": "End Day",
+            "type": "string"
+          },
+          "event_id": {
+            "description": "`fx-<day>` for fixed holidays, `ev-<n>` for entries.",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "expected_effect": {
+            "enum": [
+              "higher",
+              "lower",
+              "none"
+            ],
+            "title": "Expected Effect",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "fixed_holiday",
+              "holiday",
+              "event"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "network",
+              "category",
+              "merchant"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "scope_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Value"
+          },
+          "start_day": {
+            "format": "date",
+            "title": "Start Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "name",
+          "kind",
+          "start_day",
+          "end_day",
+          "scope",
+          "scope_value",
+          "expected_effect",
+          "created_by",
+          "created_at",
+          "editable"
+        ],
+        "title": "CalendarEntry",
+        "type": "object"
+      },
+      "CalendarEntryIn": {
+        "properties": {
+          "end_day": {
+            "format": "date",
+            "title": "End Day",
+            "type": "string"
+          },
+          "expected_effect": {
+            "description": "Expected change in payments on these days.",
+            "enum": [
+              "higher",
+              "lower",
+              "none"
+            ],
+            "title": "Expected Effect",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Holidays are network-wide (supervisor).",
+            "enum": [
+              "holiday",
+              "event"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "network",
+              "category",
+              "merchant"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "scope_value": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Category or merchant id.",
+            "title": "Scope Value"
+          },
+          "start_day": {
+            "format": "date",
+            "title": "Start Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "start_day",
+          "end_day",
+          "scope",
+          "expected_effect"
+        ],
+        "title": "CalendarEntryIn",
+        "type": "object"
+      },
+      "CalendarList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarEntry"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CalendarList",
+        "type": "object"
+      },
       "Compliance": {
         "properties": {
           "checks": {
@@ -4325,6 +4509,217 @@
         "summary": "The signed-in user",
         "tags": [
           "accounts"
+        ]
+      }
+    },
+    "/api/v1/calendar": {
+      "get": {
+        "operationId": "list_entries_api_v1_calendar_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Holidays and events in a period",
+        "tags": [
+          "calendar"
+        ]
+      },
+      "post": {
+        "operationId": "add_entry_api_v1_calendar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarEntryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEntry"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add a holiday or event",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/api/v1/calendar/{event_id}": {
+      "delete": {
+        "operationId": "delete_entry_api_v1_calendar__event_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete a holiday or event",
+        "tags": [
+          "calendar"
+        ]
+      },
+      "put": {
+        "operationId": "change_entry_api_v1_calendar__event_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarEntryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEntry"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change a holiday or event",
+        "tags": [
+          "calendar"
         ]
       }
     },

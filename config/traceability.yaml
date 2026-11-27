@@ -242,3 +242,10 @@ requirements:
       - tests/api/test_live_upload.py::test_the_supervisor_uploads_days_and_gets_alerts
       - tests/api/test_live_upload.py::test_only_the_supervisor_can_upload
       - tests/api/test_live_upload.py::test_a_file_too_large_is_refused
+  - id: CAL-1
+    title: Calendar of fixed holidays and of holidays and events added within each role
+    endpoints: [GET /api/v1/calendar, POST /api/v1/calendar, "PUT /api/v1/calendar/{event_id}", "DELETE /api/v1/calendar/{event_id}"]
+    tests:
+      - tests/api/test_calendar.py::test_fixed_holidays_repeat_every_year
+      - tests/api/test_calendar.py::test_a_manager_adds_an_event_for_their_category
+      - tests/api/test_calendar.py::test_edit_and_delete_follow_the_same_limits

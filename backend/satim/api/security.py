@@ -28,3 +28,11 @@ def require_supervisor(user: User = Depends(current_user)) -> User:
     if user.role != "supervisor":
         raise HTTPException(403, "Only the supervisor can do this.")
     return user
+
+
+def optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+    accounts: Accounts = Depends(get_accounts),
+) -> User | None:
+    """The signed-in user, or None for a visitor (reading never requires signing in)."""
+    return accounts.user_for(credentials.credentials) if credentials else None

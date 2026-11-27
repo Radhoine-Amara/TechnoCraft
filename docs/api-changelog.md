@@ -31,6 +31,17 @@ Protected calls send `Authorization: Bearer <token>`. Tokens last 8 hours and en
 
 **Breaking change:** `POST /pipeline/runs` now needs the supervisor (401 signed out, 403 manager).
 
+### Calendar — **live** (its effect on results comes next)
+| Endpoint | Notes |
+|---|---|
+| `GET /calendar?from=&to=` | `{items: [{event_id, name, kind: fixed_holiday\|holiday\|event, start_day, end_day, scope: network\|category\|merchant, scope_value, expected_effect: higher\|lower\|none, created_by, created_at, editable}]}`. Open to everyone; `editable` reflects the caller's token. Default period: the year of the data; at most 732 days. |
+| `POST /calendar` | signed in; body `{name, kind: holiday\|event, start_day, end_day, scope, scope_value, expected_effect}` → 201 entry |
+| `PUT /calendar/{event_id}`, `DELETE /calendar/{event_id}` | same limits; fixed holidays (`fx-…`) cannot be changed (404) |
+
+Limits: holidays and network-wide events are for the supervisor; a manager changes only events of their own
+category, or of a merchant in it (403 otherwise). An entry lasts at most 31 days. Fixed holidays (1 Jan,
+12 Jan, 1 May, 5 Jul, 1 Nov) repeat every year; moving holidays are entered by the supervisor.
+
 ### Live payments and alerts — **live**
 | Endpoint | Notes |
 |---|---|

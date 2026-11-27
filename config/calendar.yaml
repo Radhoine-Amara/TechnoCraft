@@ -1,0 +1,12 @@
+# Calendar (design 2026-11-27). Fixed Algerian public holidays repeat every year (Loi n° 63-278 du
+# 26 juillet 1963, modifiée; Loi 2018 adding Yennayer). Moving holidays (Eid al-Fitr, Eid al-Adha,
+# Awal Muharram, Achoura, Mawlid) depend on the moon sighting, so the supervisor enters them each year.
+# The detector never reads the calendar: it changes labels and criticality only, never flags or scores.
+fixed_holidays:
+  - {month_day: "01-01", name: "New Year's Day"}
+  - {month_day: "01-12", name: "Yennayer (Amazigh New Year)"}
+  - {month_day: "05-01", name: "Labour Day"}
+  - {month_day: "07-05", name: "Independence Day"}
+  - {month_day: "11-01", name: "Revolution Day"}
+max_event_days: 31       # longest holiday or event
+max_range_days: 732      # longest period one GET /calendar may ask for

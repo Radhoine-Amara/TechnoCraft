@@ -678,3 +678,35 @@ class LiveMerchants(BaseModel):
 
 class LiveUploadResult(LiveIngestResult):
     new_alerts: int = Field(description="Alerts created or changed by this upload.")
+
+
+CalendarScope = Literal["network", "category", "merchant"]
+Effect = Literal["higher", "lower", "none"]
+
+
+class CalendarEntryIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    kind: Literal["holiday", "event"] = Field(description="Holidays are network-wide (supervisor).")
+    start_day: date
+    end_day: date
+    scope: CalendarScope
+    scope_value: str | None = Field(None, max_length=100, description="Category or merchant id.")
+    expected_effect: Effect = Field(description="Expected change in payments on these days.")
+
+
+class CalendarEntry(BaseModel):
+    event_id: str = Field(description="`fx-<day>` for fixed holidays, `ev-<n>` for entries.")
+    name: str
+    kind: Literal["fixed_holiday", "holiday", "event"]
+    start_day: date
+    end_day: date
+    scope: CalendarScope
+    scope_value: str | None
+    expected_effect: Effect
+    created_by: str
+    created_at: datetime | None
+    editable: bool = Field(description="Whether the caller may change or delete it.")
+
+
+class CalendarList(BaseModel):
+    items: list[CalendarEntry]
