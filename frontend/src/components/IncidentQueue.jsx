@@ -1,4 +1,5 @@
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, CircleCheck, Info, User, Wrench } from "lucide-react";
+import ExplainedByBadges from "./ExplainedByBadges";
 import { Badge, ErrorBanner, Panel, Select, Skeleton } from "./ui";
 import {
   CRITICALITY_LEVELS,
@@ -135,6 +136,7 @@ export default function IncidentQueue({
                               Acked
                             </Badge>
                           )}
+                          <ExplainedByBadges item={inc} />
                         </div>
                         <p className="mt-1 text-xs text-mist">
                           {GROUP_BY_LABELS[inc.group_by] || inc.group_by}: {inc.group_label} ·{" "}

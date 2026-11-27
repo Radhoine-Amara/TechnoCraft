@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Download, Loader2, Play, RefreshCw, Search, ShieldAlert } from "lucide-react";
+import { CheckCircle2, Download, Loader2, Lock, Play, RefreshCw, Search, ShieldAlert } from "lucide-react";
 import {
   downloadPredictionsCsv,
   getDataQuality,
@@ -8,6 +8,7 @@ import {
   getTraceability,
   isAbortError,
 } from "../api/client";
+import { useAuth } from "../context/useAuth";
 import { Badge, ErrorBanner, KpiCard, Panel, Skeleton } from "../components/ui";
 import { fmtIsoDateTime, fmtMetric, fmtNum, fmtPctValue, fmtRate } from "../lib/format";
 
@@ -30,6 +31,7 @@ export default function GovernancePage({
   onRefreshPipeline,
   refreshTick = 0,
 }) {
+  const { isSupervisor, openSignIn } = useAuth();
   const [reloadTick, setReloadTick] = useState(0);
   const [reqSearch, setReqSearch] = useState("");
   const [modelRes, setModelRes] = useState({ key: "", data: null, error: null });
@@ -143,11 +145,18 @@ export default function GovernancePage({
             <button
               type="button"
               onClick={onStartPipeline}
-              disabled={isRunning}
-              className="inline-flex items-center gap-2 rounded-lg bg-brass px-3 py-2 text-xs font-semibold text-ink-950 hover:brightness-110 disabled:opacity-50"
+              disabled={isRunning || !isSupervisor}
+              title={
+                isSupervisor
+                  ? "Trigger a fresh pipeline run"
+                  : "Supervisor sign-in required to re-run the pipeline"
+              }
+              className="inline-flex items-center gap-2 rounded-lg bg-brass px-3 py-2 text-xs font-semibold text-ink-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isRunning ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              ) : !isSupervisor ? (
+                <Lock className="h-3.5 w-3.5" aria-hidden />
               ) : (
                 <Play className="h-3.5 w-3.5" aria-hidden />
               )}
@@ -156,6 +165,21 @@ export default function GovernancePage({
           </div>
         }
       >
+        {!isSupervisor ? (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/70 bg-ink-950/60 px-3 py-2 text-xs text-slate-300">
+            <span className="inline-flex items-center gap-1.5">
+              <Lock className="h-3.5 w-3.5 text-slate-400" aria-hidden />
+              Supervisor sign-in required to trigger a pipeline re-run.
+            </span>
+            <button
+              type="button"
+              onClick={() => openSignIn()}
+              className="font-medium text-brass hover:underline"
+            >
+              Sign in as supervisor
+            </button>
+          </div>
+        ) : null}
         {exportState.error && <ErrorBanner title="Export failed" error={exportState.error} className="mb-3" />}
         {exportState.info && <p className="mb-3 text-xs text-emerald-300">{exportState.info}</p>}
         {pipelineState.startError && (

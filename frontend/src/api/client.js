@@ -1,9 +1,60 @@
 import axios from "axios";
+import {
+  mockCreateContact,
+  mockDeleteContact,
+  mockGetContacts,
+  mockGetNotifications,
+} from "./notifyMock";
+
+const TOKEN_STORAGE_KEY = "satim_auth_token";
+
+let onUnauthorizedCallback = null;
+
+export function setUnauthorizedHandler(fn) {
+  onUnauthorizedCallback = typeof fn === "function" ? fn : null;
+}
+
+export function getAuthToken() {
+  try {
+    return window.sessionStorage.getItem(TOKEN_STORAGE_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setAuthToken(token) {
+  try {
+    if (token) {
+      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage access errors
+  }
+}
+
+export function clearAuthToken() {
+  try {
+    window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // ignore storage access errors
+  }
+}
 
 const http = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:8000",
   timeout: 10000,
   paramsSerializer: { indexes: null },
+});
+
+http.interceptors.request.use((config) => {
+  const token = getAuthToken();
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
 });
 
 // Defence in depth: drop any card-number fields from responses before UI state sees them.
@@ -60,7 +111,7 @@ export function isAbortError(err) {
   return axios.isCancel(err) || err?.name === "CanceledError" || err?.name === "AbortError";
 }
 
-function toApiError(err) {
+function toApiError(err, { isLogin = false, skipUnauthorizedHandler = false } = {}) {
   if (isAbortError(err)) throw err;
   if (!err?.response) {
     const timedOut = err?.code === "ECONNABORTED";
@@ -82,6 +133,17 @@ function toApiError(err) {
   if (Array.isArray(detail)) {
     detail = detail.map((item) => item?.msg || JSON.stringify(item)).join("; ");
   }
+  if (status === 401 && isLogin && !data?.detail) {
+    detail = "Wrong username or password";
+  } else if (status === 429 && !data?.detail) {
+    detail = "Too many attempts, wait one minute";
+  }
+
+  if (status === 401 && !isLogin && !err.config?._skipUnauthorizedHandler && !skipUnauthorizedHandler) {
+    clearAuthToken();
+    onUnauthorizedCallback?.();
+  }
+
   throw new ApiError(String(detail), {
     status,
     type,
@@ -219,3 +281,184 @@ export async function askSatim(question, signal) {
 // Pipeline Runs
 export const getPipelineRuns = (signal) => getJson("/api/v1/pipeline/runs", undefined, signal);
 export const startPipelineRun = (signal) => postJson("/api/v1/pipeline/runs", {}, signal);
+
+// Authentication & Roles (live /api/v1/auth/*)
+export async function authLogin(username, password, signal) {
+  try {
+    const { data } = await http.post(
+      "/api/v1/auth/login",
+      { username: String(username || "").trim(), password: String(password || "") },
+      { signal, _skipUnauthorizedHandler: true }
+    );
+    if (data?.token) {
+      setAuthToken(data.token);
+    }
+    return data;
+  } catch (err) {
+    toApiError(err, { isLogin: true, skipUnauthorizedHandler: true });
+  }
+}
+
+export async function authMe(signal, { skipUnauthorizedHandler = false } = {}) {
+  const token = getAuthToken();
+  if (!token) return null;
+  if (token.startsWith("mock.")) {
+    clearAuthToken();
+    return null;
+  }
+  try {
+    const { data } = await http.get("/api/v1/auth/me", {
+      signal,
+      _skipUnauthorizedHandler: skipUnauthorizedHandler,
+    });
+    return data?.user || data;
+  } catch (err) {
+    if (!isAbortError(err) && err?.response?.status === 401) {
+      clearAuthToken();
+    }
+    toApiError(err, { skipUnauthorizedHandler });
+  }
+}
+
+export async function authLogout() {
+  const token = getAuthToken();
+  try {
+    if (token && !token.startsWith("mock.")) {
+      await http.post("/api/v1/auth/logout", {}, { _skipUnauthorizedHandler: true });
+    }
+  } catch (err) {
+    clearAuthToken();
+    toApiError(err, { skipUnauthorizedHandler: true });
+  } finally {
+    clearAuthToken();
+  }
+}
+
+// Live Data, Alerts & CSV Upload (live /api/v1/live/* & /api/v1/alerts*)
+export const getLiveStatus = (signal) => getJson("/api/v1/live/status", undefined, signal);
+export const getLiveAnomalies = (signal) => getJson("/api/v1/live/anomalies", undefined, signal);
+export const getLiveMerchants = (signal) => getJson("/api/v1/live/merchants", undefined, signal);
+export const getLiveTransactions = (params = {}, signal) =>
+  getJson("/api/v1/live/transactions", params, signal);
+
+export const getAlerts = (params = {}, signal) => getJson("/api/v1/alerts", params, signal);
+export const ackAlert = (alertId, signal) =>
+  postJson(`/api/v1/alerts/${encodeURIComponent(alertId)}/ack`, {}, signal);
+
+export const closeLiveDay = (signal) => postJson("/api/v1/live/days/close", {}, signal);
+export const resetLiveData = (signal) => postJson("/api/v1/live/reset", {}, signal);
+
+export async function uploadLiveCsv(csvText, { onProgress, signal } = {}) {
+  try {
+    const { data } = await http.post("/api/v1/live/upload", csvText, {
+      headers: { "Content-Type": "text/csv" },
+      timeout: 60000,
+      signal,
+      onUploadProgress: (evt) => {
+        if (onProgress && evt.total) {
+          onProgress(Math.min(100, Math.round((evt.loaded * 100) / evt.total)));
+        }
+      },
+    });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (err?.response?.status === 413 && !err.response.data?.detail) {
+      throw new ApiError("Uploaded file exceeds the 5 MB limit.", {
+        status: 413,
+        title: "Payload Too Large",
+        detail: "Uploaded file exceeds the 5 MB limit.",
+      });
+    }
+    if (err?.response?.status === 422 && !err.response.data?.detail) {
+      throw new ApiError("Invalid CSV: must be UTF-8 with required official columns.", {
+        status: 422,
+        title: "Invalid CSV",
+        detail: "Invalid CSV: must be UTF-8 with required official columns.",
+      });
+    }
+    toApiError(err);
+  }
+}
+
+// Calendar & Events (live /api/v1/calendar*)
+export const getCalendarEvents = (params = {}, signal) => getJson("/api/v1/calendar", params, signal);
+export const createCalendarEvent = (payload, signal) => postJson("/api/v1/calendar", payload, signal);
+
+export async function updateCalendarEvent(eventId, payload, signal) {
+  try {
+    const { data } = await http.put(`/api/v1/calendar/${encodeURIComponent(eventId)}`, payload, {
+      signal,
+    });
+    return data;
+  } catch (err) {
+    toApiError(err);
+  }
+}
+
+export async function deleteCalendarEvent(eventId, signal) {
+  try {
+    await http.delete(`/api/v1/calendar/${encodeURIComponent(eventId)}`, { signal });
+  } catch (err) {
+    toApiError(err);
+  }
+}
+
+// Summary Reports (live /api/v1/reports/summary*)
+export const getReportSummary = (params = {}, signal) =>
+  getJson("/api/v1/reports/summary", params, signal);
+
+export async function downloadReportSummaryCsv(params = {}, signal) {
+  try {
+    const csvParams = {
+      scope: params.scope,
+      value: params.value,
+      from: params.from,
+      to: params.to,
+    };
+    const res = await http.get("/api/v1/reports/summary.csv", {
+      params: cleanParams(csvParams),
+      responseType: "blob",
+      timeout: 20000,
+      signal,
+    });
+    const cd = res.headers?.["content-disposition"] || "";
+    const match = cd.match(/filename="?([^"]+)"?/i);
+    const filename = match?.[1] || `satim-summary-${params.scope || "network"}.csv`;
+    const url = URL.createObjectURL(res.data);
+    const a = Object.assign(document.createElement("a"), { href: url, download: filename });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    return { filename };
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (err?.response?.data instanceof Blob) {
+      try {
+        const text = await err.response.data.text();
+        err.response.data = JSON.parse(text);
+      } catch {
+        // ignore JSON parse failure
+      }
+    }
+    toApiError(err);
+  }
+}
+
+// Email & SMS Contacts + Notification Log (local preview until /contacts & /notifications land in openapi.json)
+export async function getContacts(actor) {
+  return mockGetContacts(actor, getAuthToken(), ApiError);
+}
+
+export async function createContact(payload, actor) {
+  return mockCreateContact(payload, actor, getAuthToken(), ApiError);
+}
+
+export async function deleteContact(contactId, actor) {
+  mockDeleteContact(contactId, actor, getAuthToken(), ApiError);
+}
+
+export async function getNotifications(params = {}, actor) {
+  return mockGetNotifications(params, actor, getAuthToken(), ApiError);
+}

@@ -33,6 +33,7 @@ export default function NetworkExplorer({
   onRetryMeta,
   onOpenMerchant,
   asOf = "",
+  asOfPending = false,
   refreshTick = 0,
 }) {
   const [search, setSearch] = useState("");
@@ -67,10 +68,11 @@ export default function NetworkExplorer({
     [windowBounds, asOf, filters.channel, filters.category, filters.status, filters.merchant_id]
   );
 
-  const merchantsKey = JSON.stringify({ baseParams, search, sort, order, page, reloadTick, refreshTick });
-  const breakdownKey = JSON.stringify({ baseParams, breakdownBy, reloadTick, refreshTick });
+  const merchantsKey = JSON.stringify({ baseParams, search, sort, order, page, reloadTick, refreshTick, asOfPending });
+  const breakdownKey = JSON.stringify({ baseParams, breakdownBy, reloadTick, refreshTick, asOfPending });
 
   useEffect(() => {
+    if (asOfPending) return;
     const controller = new AbortController();
     getMerchants(
       {
@@ -88,9 +90,10 @@ export default function NetworkExplorer({
         if (!isAbortError(err)) setMerchantsRes({ key: merchantsKey, data: null, error: err });
       });
     return () => controller.abort();
-  }, [baseParams, search, sort, order, page, merchantsKey]);
+  }, [asOfPending, baseParams, search, sort, order, page, merchantsKey]);
 
   useEffect(() => {
+    if (asOfPending) return;
     const controller = new AbortController();
     getOverviewBreakdown({ ...baseParams, by: breakdownBy }, controller.signal)
       .then((data) => setBreakdownRes({ key: breakdownKey, data, error: null }))
@@ -98,10 +101,10 @@ export default function NetworkExplorer({
         if (!isAbortError(err)) setBreakdownRes({ key: breakdownKey, data: null, error: err });
       });
     return () => controller.abort();
-  }, [baseParams, breakdownBy, breakdownKey]);
+  }, [asOfPending, baseParams, breakdownBy, breakdownKey]);
 
-  const merchantsLoading = merchantsRes.key !== merchantsKey;
-  const breakdownLoading = breakdownRes.key !== breakdownKey;
+  const merchantsLoading = asOfPending || merchantsRes.key !== merchantsKey;
+  const breakdownLoading = asOfPending || breakdownRes.key !== breakdownKey;
   const pageData = merchantsRes.data;
   const pages = pageData ? Math.max(1, Math.ceil(pageData.total / PAGE_SIZE)) : 1;
 

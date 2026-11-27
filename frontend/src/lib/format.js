@@ -23,6 +23,19 @@ export function healthTone(bandOrScore) {
   return BAND_META.healthy;
 }
 
+export function isValidIsoDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+export function isAsOfInRange(value, meta) {
+  if (!isValidIsoDate(value)) return false;
+  if (!meta?.date_min || !meta?.date_max) return false;
+  return value >= meta.date_min && value <= meta.date_max;
+}
+
 export function addDays(iso, n) {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
