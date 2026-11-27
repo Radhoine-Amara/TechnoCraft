@@ -1,20 +1,91 @@
 @import url("https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
+/* SATIM theme. Components use semantic tokens (bg-surface, text-fg, text-critical-fg, bg-brand...);
+   each token points at a variable whose value depends on <html data-theme="light|dark">.
+   Brand: SATIM red #d54341 (sampled from the logo). `brand` is a slightly deeper red so white text
+   on buttons meets 4.5:1; `brand-logo` is the exact logo red, used where it must match the logo.
+   Alerts use a cooler crimson (`critical`) so a brand element is never read as an alert. */
 @theme {
   --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --color-ink-950: #090e1a;
-  --color-ink-900: #0e1525;
-  --color-ink-800: #151f35;
-  --color-ink-700: #1e2b47;
-  --color-line: #2a3856;
-  --color-mist: #9fb0cf;
-  --color-brass: #e3b45c;
+  --color-canvas: var(--t-canvas);
+  --color-surface: var(--t-surface);
+  --color-surface-2: var(--t-surface-2);
+  --color-surface-3: var(--t-surface-3);
+  --color-line: var(--t-line);
+  --color-fg: var(--t-fg);
+  --color-fg-2: var(--t-fg-2);
+  --color-muted: var(--t-muted);
+  --color-subtle: var(--t-subtle);
+  --color-neutral: var(--t-neutral);
+  --color-brand: var(--t-brand);
+  --color-brand-logo: #d54341;
+  --color-brand-fg: var(--t-brand-fg);
+  --color-on-brand: #ffffff;
+  --color-critical: var(--t-critical);
+  --color-critical-fg: var(--t-critical-fg);
+  --color-warning: var(--t-warning);
+  --color-warning-fg: var(--t-warning-fg);
+  --color-success: var(--t-success);
+  --color-success-fg: var(--t-success-fg);
+  --color-info: var(--t-info);
+  --color-info-fg: var(--t-info-fg);
+  --color-series: var(--t-series);
+}
+
+:root {
+  color-scheme: light;
+  --t-canvas: #f4f5f7;
+  --t-surface: #ffffff;
+  --t-surface-2: #f0f1f4;
+  --t-surface-3: #e4e6eb;
+  --t-line: #dcdfe5;
+  --t-fg: #16181d;
+  --t-fg-2: #3b414b;
+  --t-muted: #515864;
+  --t-subtle: #5d6470;
+  --t-neutral: #64748b;
+  --t-brand: #c23a37;
+  --t-brand-fg: #b8322f;
+  --t-critical: #d92d5c;
+  --t-critical-fg: #a8123e;
+  --t-warning: #d97706;
+  --t-warning-fg: #8f4e08;
+  --t-success: #0f9f6e;
+  --t-success-fg: #046c4e;
+  --t-info: #1f7ccf;
+  --t-info-fg: #0b5394;
+  --t-series: #2f3a4a;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --t-canvas: #111214;
+  --t-surface: #18191c;
+  --t-surface-2: #212327;
+  --t-surface-3: #2b2e33;
+  --t-line: #33373e;
+  --t-fg: #eceef1;
+  --t-fg-2: #c9cdd4;
+  --t-muted: #9aa1ac;
+  --t-subtle: #8f96a2;
+  --t-neutral: #94a3b8;
+  --t-brand: #c23a37;
+  --t-brand-fg: #f08a84;
+  --t-critical: #f43f5e;
+  --t-critical-fg: #fda4af;
+  --t-warning: #f59e0b;
+  --t-warning-fg: #fcd34d;
+  --t-success: #10b981;
+  --t-success-fg: #6ee7b7;
+  --t-info: #38a3e8;
+  --t-info-fg: #93cdf5;
+  --t-series: #c9cdd4;
 }
 
 html, body, #root { min-height: 100%; }
-body { @apply bg-ink-950 text-slate-100 font-sans antialiased; font-variant-numeric: tabular-nums; }
-:focus-visible { outline: 2px solid var(--color-brass); outline-offset: 2px; }
+body { @apply bg-canvas text-fg font-sans antialiased; font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 @media print {

@@ -8,9 +8,9 @@ export const CRITICALITY_TONES = {
 };
 
 export const BAND_META = {
-  critical: { tone: "red", label: "Critical", bar: "bg-rose-500", text: "text-rose-300" },
-  watch: { tone: "amber", label: "Watch", bar: "bg-amber-400", text: "text-amber-200" },
-  healthy: { tone: "green", label: "Healthy", bar: "bg-emerald-500", text: "text-emerald-300" },
+  critical: { tone: "red", label: "Critical", bar: "bg-critical", text: "text-critical-fg" },
+  watch: { tone: "amber", label: "Watch", bar: "bg-warning", text: "text-warning-fg" },
+  healthy: { tone: "green", label: "Healthy", bar: "bg-success", text: "text-success-fg" },
 };
 
 export function healthTone(bandOrScore) {

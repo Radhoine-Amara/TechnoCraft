@@ -50,13 +50,13 @@ function Picker({ merchants, loading, error, onRetry, onPick }) {
   return (
     <Panel title="Choose a merchant" subtitle="Select any merchant from the directory or open one from Command Center.">
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-xs text-mist">
+        <label className="flex flex-col gap-1 text-xs text-muted">
           Filter merchants
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search ID or category…"
-            className="rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500"
+            className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg placeholder:text-subtle"
           />
         </label>
         <Select
@@ -94,18 +94,18 @@ function HourlyHeatmap({ hourlyRes, loading, error, onRetry, clamped }) {
   }, [hourlyRes, mode]);
 
   const cellBg = (val) => {
-    if (!val || maxVal === 0) return "bg-ink-800/70";
+    if (!val || maxVal === 0) return "bg-surface-2/70";
     const ratio = val / maxVal;
     if (mode === "declined") {
-      if (ratio > 0.75) return "bg-rose-500";
-      if (ratio > 0.5) return "bg-rose-500/75";
-      if (ratio > 0.25) return "bg-rose-400/50";
-      return "bg-rose-400/25";
+      if (ratio > 0.75) return "bg-critical";
+      if (ratio > 0.5) return "bg-critical/75";
+      if (ratio > 0.25) return "bg-critical/50";
+      return "bg-critical/25";
     }
-    if (ratio > 0.75) return "bg-sky-400";
-    if (ratio > 0.5) return "bg-sky-500/75";
-    if (ratio > 0.25) return "bg-sky-500/45";
-    return "bg-sky-500/20";
+    if (ratio > 0.75) return "bg-info";
+    if (ratio > 0.5) return "bg-info/75";
+    if (ratio > 0.25) return "bg-info/45";
+    return "bg-info/20";
   };
 
   return (
@@ -117,12 +117,12 @@ function HourlyHeatmap({ hourlyRes, loading, error, onRetry, clamped }) {
           : "Hourly distribution across the selected window."
       }
       action={
-        <div className="flex gap-1 rounded-lg bg-ink-800 p-1" role="group" aria-label="Heatmap metric">
+        <div className="flex gap-1 rounded-lg bg-surface-2 p-1" role="group" aria-label="Heatmap metric">
           <button
             type="button"
             onClick={() => setMode("tx_count")}
             aria-pressed={mode === "tx_count"}
-            className={`rounded-md px-2.5 py-1 text-xs ${mode === "tx_count" ? "bg-ink-700 text-slate-50" : "text-mist"}`}
+            className={`rounded-md px-2.5 py-1 text-xs ${mode === "tx_count" ? "bg-surface-3 text-fg" : "text-muted"}`}
           >
             All transactions
           </button>
@@ -130,7 +130,7 @@ function HourlyHeatmap({ hourlyRes, loading, error, onRetry, clamped }) {
             type="button"
             onClick={() => setMode("declined")}
             aria-pressed={mode === "declined"}
-            className={`rounded-md px-2.5 py-1 text-xs ${mode === "declined" ? "bg-ink-700 text-slate-50" : "text-mist"}`}
+            className={`rounded-md px-2.5 py-1 text-xs ${mode === "declined" ? "bg-surface-3 text-fg" : "text-muted"}`}
           >
             Declined only
           </button>
@@ -142,11 +142,11 @@ function HourlyHeatmap({ hourlyRes, loading, error, onRetry, clamped }) {
       ) : loading || !hourlyRes ? (
         <Skeleton className="h-56" />
       ) : days.length === 0 ? (
-        <p className="text-sm text-mist">No hourly data in this window.</p>
+        <p className="text-sm text-muted">No hourly data in this window.</p>
       ) : (
         <div className="overflow-x-auto">
           <div className="min-w-[640px]">
-            <div className="mb-1 grid grid-cols-[72px_repeat(24,minmax(0,1fr))] gap-1 text-[10px] text-mist">
+            <div className="mb-1 grid grid-cols-[72px_repeat(24,minmax(0,1fr))] gap-1 text-[10px] text-muted">
               <span />
               {Array.from({ length: 24 }, (_, h) => (
                 <span key={h} className="text-center">
@@ -157,7 +157,7 @@ function HourlyHeatmap({ hourlyRes, loading, error, onRetry, clamped }) {
             <div className="space-y-1">
               {days.map((day) => (
                 <div key={day} className="grid grid-cols-[72px_repeat(24,minmax(0,1fr))] items-center gap-1">
-                  <span className="text-[11px] text-mist">{fmtDay(day)}</span>
+                  <span className="text-[11px] text-muted">{fmtDay(day)}</span>
                   {Array.from({ length: 24 }, (_, h) => {
                     const cell = cellMap.get(`${day}|${h}`);
                     const val = cell ? (mode === "declined" ? cell.declined : cell.tx_count) : 0;
@@ -358,7 +358,7 @@ export default function MerchantDetail({
   return (
     <>
       <div className={reportOpen ? "no-print space-y-5" : "space-y-5"}>
-        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-ink-900 p-3">
+        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface p-3">
           <Select
             label="Merchant"
             value={merchantId}
@@ -388,7 +388,7 @@ export default function MerchantDetail({
           <button
             type="button"
             onClick={() => setReportOpen(true)}
-            className="inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-brass px-3.5 text-xs font-semibold text-ink-950 hover:brightness-110"
+            className="inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-brand px-3.5 text-xs font-semibold text-on-brand hover:brightness-110"
           >
             <FileText className="h-4 w-4" aria-hidden />
             {asOf ? "Merchant report (latest run)" : "Merchant report"}
@@ -414,14 +414,14 @@ export default function MerchantDetail({
                   (() => {
                     const h = healthTone(profile.health.health_band);
                     return (
-                      <div className={`flex h-16 w-20 flex-col items-center justify-center rounded-xl bg-ink-800 ${h.text}`}>
+                      <div className={`flex h-16 w-20 flex-col items-center justify-center rounded-xl bg-surface-2 ${h.text}`}>
                         <span className="text-2xl font-bold leading-none">{profile.health.health_score.toFixed(0)}</span>
                         <span className="mt-1 text-[10px] uppercase tracking-wide">{h.label}</span>
                       </div>
                     );
                   })()
                 ) : (
-                  <div className="flex h-16 w-24 flex-col items-center justify-center rounded-xl bg-ink-800 px-2 text-center text-mist">
+                  <div className="flex h-16 w-24 flex-col items-center justify-center rounded-xl bg-surface-2 px-2 text-center text-muted">
                     <span className="text-xs font-semibold">No activity</span>
                     <span className="text-[10px]">in window</span>
                   </div>
@@ -435,7 +435,7 @@ export default function MerchantDetail({
                       <Badge tone="blue">{benchmarkBadge(profile.health)}</Badge>
                     )}
                   </div>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                     <span>{profile.category || "Uncategorized"}</span>
                     <span className="inline-flex items-center gap-1 text-xs">
                       <Calendar className="h-3.5 w-3.5" aria-hidden />
@@ -443,17 +443,17 @@ export default function MerchantDetail({
                     </span>
                   </p>
                   {benchmarkNote(profile.health?.benchmark) && (
-                    <p className="mt-1 text-xs text-mist">{benchmarkNote(profile.health.benchmark)}</p>
+                    <p className="mt-1 text-xs text-muted">{benchmarkNote(profile.health.benchmark)}</p>
                   )}
                 </div>
 
                 <div className="min-w-[220px] flex-1 sm:flex-none">
-                  <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-mist">
+                  <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted">
                     <Layers className="h-3.5 w-3.5" aria-hidden />
                     Channel mix
                   </p>
                   {mixEntries.length === 0 ? (
-                    <p className="text-xs text-mist">No transactions in window</p>
+                    <p className="text-xs text-muted">No transactions in window</p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {mixEntries.map(([code, share]) => (
@@ -540,7 +540,7 @@ export default function MerchantDetail({
           ) : anomaliesLoading && !anomaliesRes.data ? (
             <Skeleton className="h-28" />
           ) : merchantAnomalies.length === 0 ? (
-            <p className="py-2 text-xs text-mist">No flagged days in this window.</p>
+            <p className="py-2 text-xs text-muted">No flagged days in this window.</p>
           ) : (
             <div className="divide-y divide-line/70">
               {merchantAnomalies.map((item) => (
@@ -550,10 +550,10 @@ export default function MerchantDetail({
                       {item.criticality}
                     </Badge>
                     <ExplainedByBadges item={item} />
-                    <span className="font-semibold text-slate-100">{item.signal_label}</span>
-                    <span className="text-mist">· {fmtDay(item.day)}</span>
+                    <span className="font-semibold text-fg">{item.signal_label}</span>
+                    <span className="text-muted">· {fmtDay(item.day)}</span>
                   </div>
-                  {item.explanation && <p className="text-slate-300">{item.explanation}</p>}
+                  {item.explanation && <p className="text-fg-2">{item.explanation}</p>}
                 </div>
               ))}
             </div>

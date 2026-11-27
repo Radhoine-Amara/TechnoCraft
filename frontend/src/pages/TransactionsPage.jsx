@@ -138,7 +138,7 @@ export default function TransactionsPage({
   return (
     <div className="space-y-5">
       {drilldown && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brass/40 bg-brass/10 px-4 py-2.5 text-xs text-amber-100">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-info/40 bg-info/10 px-4 py-2.5 text-xs text-info-fg">
           <span>
             Showing drill-down payments for{" "}
             <strong>{merchantId || sourceAnomalyId || "selected flagged day"}</strong>
@@ -151,7 +151,7 @@ export default function TransactionsPage({
           <button
             type="button"
             onClick={onClearDrilldown}
-            className="inline-flex items-center gap-1 rounded-md border border-brass/40 px-2.5 py-1 text-xs font-medium hover:bg-brass/20"
+            className="inline-flex items-center gap-1 rounded-md border border-info/40 px-2.5 py-1 text-xs font-medium hover:bg-info/15"
           >
             <X className="h-3.5 w-3.5" aria-hidden />
             Clear drill-down
@@ -159,7 +159,7 @@ export default function TransactionsPage({
         </div>
       )}
 
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-ink-900 p-3">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface p-3">
         <Select
           label="Dates"
           value={period}
@@ -168,7 +168,7 @@ export default function TransactionsPage({
         />
         {period === "custom" && (
           <>
-            <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-mist">
+            <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-muted">
               From
               <input
                 type="date"
@@ -176,10 +176,10 @@ export default function TransactionsPage({
                 min={meta?.date_min || undefined}
                 max={customTo && maxDate && customTo < maxDate ? customTo : maxDate || undefined}
                 onChange={(e) => updateFilter({ period: "custom", customFrom: e.target.value })}
-                className="rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm text-slate-100"
+                className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg"
               />
             </label>
-            <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-mist">
+            <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-muted">
               To
               <input
                 type="date"
@@ -187,7 +187,7 @@ export default function TransactionsPage({
                 min={customFrom || meta?.date_min || undefined}
                 max={maxDate || undefined}
                 onChange={(e) => updateFilter({ period: "custom", customTo: e.target.value })}
-                className="rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm text-slate-100"
+                className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg"
               />
             </label>
           </>
@@ -249,9 +249,9 @@ export default function TransactionsPage({
             <button
               type="button"
               onClick={() => updateViewOption({ order: order === "asc" ? "desc" : "asc" })}
-              className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-line bg-ink-800 px-3 text-xs font-medium text-slate-100 hover:bg-ink-700"
+              className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 text-xs font-medium text-fg hover:bg-surface-3"
             >
-              <ArrowDownUp className="h-3.5 w-3.5 text-mist" aria-hidden />
+              <ArrowDownUp className="h-3.5 w-3.5 text-muted" aria-hidden />
               {order === "asc" ? "Asc" : "Desc"}
             </button>
           </div>
@@ -262,11 +262,11 @@ export default function TransactionsPage({
         ) : loading || !pageData ? (
           <Skeleton className="h-96" />
         ) : pageData.items.length === 0 ? (
-          <p className="text-sm text-mist">No transactions match these filters.</p>
+          <p className="text-sm text-muted">No transactions match these filters.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="text-xs text-mist">
+              <thead className="text-xs text-muted">
                 <tr className="border-b border-line">
                   <th className="py-2 pr-3 font-medium">Timestamp</th>
                   <th className="py-2 pr-3 font-medium">Merchant</th>
@@ -279,27 +279,27 @@ export default function TransactionsPage({
               </thead>
               <tbody className="divide-y divide-line">
                 {pageData.items.map((tx) => (
-                  <tr key={tx.tx_id} className="hover:bg-ink-800/50">
-                    <td className="py-2 pr-3 whitespace-nowrap text-xs text-slate-300">
+                  <tr key={tx.tx_id} className="hover:bg-surface-2/50">
+                    <td className="py-2 pr-3 whitespace-nowrap text-xs text-fg-2">
                       {fmtTimestamp(tx.ts)}
                     </td>
                     <td className="py-2 pr-3">
                       <button
                         type="button"
                         onClick={() => onOpenMerchant(tx.merchant_id)}
-                        className="font-medium text-sky-300 hover:underline"
+                        className="font-medium text-info-fg hover:underline"
                       >
                         {tx.merchant_id}
                       </button>
                     </td>
-                    <td className="py-2 pr-3 font-mono text-xs text-mist">{tx.card_ref || "—"}</td>
-                    <td className="py-2 pr-3 text-slate-300">{tx.category || "—"}</td>
-                    <td className="py-2 pr-3 text-slate-300">{channelLabels[tx.channel] || tx.channel}</td>
+                    <td className="py-2 pr-3 font-mono text-xs text-muted">{tx.card_ref || "—"}</td>
+                    <td className="py-2 pr-3 text-fg-2">{tx.category || "—"}</td>
+                    <td className="py-2 pr-3 text-fg-2">{channelLabels[tx.channel] || tx.channel}</td>
                     <td className="py-2 pr-3 text-right">
                       {tx.amount_valid && tx.amount != null ? (
                         fmtNum(tx.amount)
                       ) : (
-                        <span className="text-xs text-amber-300">Invalid</span>
+                        <span className="text-xs text-warning-fg">Invalid</span>
                       )}
                     </td>
                     <td className="py-2">
@@ -312,7 +312,7 @@ export default function TransactionsPage({
           </div>
         )}
 
-        <div className="mt-4 flex items-center justify-between text-sm text-mist">
+        <div className="mt-4 flex items-center justify-between text-sm text-muted">
           <span>
             Page {page} of {pages}
           </span>

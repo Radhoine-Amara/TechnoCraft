@@ -42,7 +42,8 @@ import {
   healthTone,
 } from "../lib/format";
 
-const COMPARE_COLORS = ["#38bdf8", "#e3b45c", "#34d399"];
+// series colours follow the theme (index.css); brand red marks the second series
+const COMPARE_COLORS = ["var(--color-info)", "var(--color-brand)", "var(--color-series)"];
 const SEVERITY_ORDER = { Critical: 4, High: 3, Medium: 2, Low: 1 };
 
 function pickPrimaryChannel(channelMix = {}, channelLabels = {}) {
@@ -242,16 +243,16 @@ function MerchantCompareView({
   return (
     <div className="space-y-4">
       {/* Selection bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-ink-950/60 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-canvas/60 p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-mist">Selected ({selectedIds.length}/3):</span>
+          <span className="text-xs font-medium text-muted">Selected ({selectedIds.length}/3):</span>
           {selectedIds.length === 0 ? (
-            <span className="text-xs text-slate-400">None yet</span>
+            <span className="text-xs text-muted">None yet</span>
           ) : (
             selectedIds.map((id, idx) => (
               <span
                 key={id}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-ink-800 py-1 pl-2.5 pr-1.5 text-xs font-medium text-slate-100"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 py-1 pl-2.5 pr-1.5 text-xs font-medium text-fg"
               >
                 <span
                   aria-hidden
@@ -263,7 +264,7 @@ function MerchantCompareView({
                   type="button"
                   onClick={() => removeMerchant(id)}
                   aria-label={`Remove ${id} from comparison`}
-                  className="rounded-full p-0.5 text-slate-400 hover:bg-ink-700 hover:text-slate-100"
+                  className="rounded-full p-0.5 text-muted hover:bg-surface-3 hover:text-fg"
                 >
                   <X className="h-3 w-3" aria-hidden />
                 </button>
@@ -278,7 +279,7 @@ function MerchantCompareView({
               aria-label="Add merchant to comparison"
               value={swapSlot}
               onChange={(e) => addMerchant(e.target.value)}
-              className="rounded-lg border border-line bg-ink-800 px-2.5 py-1.5 text-xs text-slate-100"
+              className="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-xs text-fg"
             >
               <option value="">+ Add merchant…</option>
               {availableToAdd.map((m) => (
@@ -293,12 +294,12 @@ function MerchantCompareView({
       </div>
 
       {selectedIds.length < 2 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line bg-ink-950/40 px-4 py-8 text-center">
-          <Plus className="h-6 w-6 text-slate-500" aria-hidden />
-          <p className="mt-2 text-sm font-medium text-slate-200">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line bg-canvas/40 px-4 py-8 text-center">
+          <Plus className="h-6 w-6 text-subtle" aria-hidden />
+          <p className="mt-2 text-sm font-medium text-fg">
             Select 2 to 3 merchants to compare side by side
           </p>
-          <p className="mt-1 max-w-md text-xs text-mist">
+          <p className="mt-1 max-w-md text-xs text-muted">
             Tick the Compare checkbox on rows in the Merchant health directory below, or add
             merchants using the selector above.
           </p>
@@ -346,7 +347,7 @@ function MerchantCompareView({
               return (
                 <div
                   key={card.merchant_id}
-                  className="flex flex-col justify-between space-y-3 rounded-xl border border-line bg-ink-950/60 p-4"
+                  className="flex flex-col justify-between space-y-3 rounded-xl border border-line bg-canvas/60 p-4"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
@@ -360,13 +361,13 @@ function MerchantCompareView({
                           <button
                             type="button"
                             onClick={() => onOpenMerchant?.(card.merchant_id)}
-                            className="inline-flex items-center gap-1 truncate font-mono text-sm font-semibold text-sky-300 hover:underline"
+                            className="inline-flex items-center gap-1 truncate font-mono text-sm font-semibold text-info-fg hover:underline"
                           >
                             {card.merchant_id}
                             <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
                           </button>
                         </div>
-                        <p className="mt-0.5 text-xs text-mist">
+                        <p className="mt-0.5 text-xs text-muted">
                           {p?.category || "Uncategorized"} ·{" "}
                           {pickPrimaryChannel(p?.channel_mix, channelLabels)}
                         </p>
@@ -376,7 +377,7 @@ function MerchantCompareView({
                         aria-label={`Swap merchant ${card.merchant_id}`}
                         value={card.merchant_id}
                         onChange={(e) => swapMerchant(idx, e.target.value)}
-                        className="max-w-32 rounded-md border border-line bg-ink-800 px-2 py-1 text-[11px] text-slate-200"
+                        className="max-w-32 rounded-md border border-line bg-surface-2 px-2 py-1 text-[11px] text-fg"
                       >
                         <option value={card.merchant_id}>{card.merchant_id}</option>
                         {availableToAdd.map((m) => (
@@ -388,34 +389,34 @@ function MerchantCompareView({
                     </div>
 
                     {/* Volume & Baseline */}
-                    <dl className="grid grid-cols-2 gap-2 rounded-lg border border-line/70 bg-ink-900/70 p-2.5 text-xs">
+                    <dl className="grid grid-cols-2 gap-2 rounded-lg border border-line/70 bg-surface/70 p-2.5 text-xs">
                       <div>
-                        <dt className="text-mist">Observed txns</dt>
-                        <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-100">
+                        <dt className="text-muted">Observed txns</dt>
+                        <dd className="mt-0.5 font-mono text-sm font-semibold text-fg">
                           {fmtNum(p?.kpis?.tx_count ?? 0)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-mist">Expected baseline</dt>
-                        <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-200">
+                        <dt className="text-muted">Expected baseline</dt>
+                        <dd className="mt-0.5 font-mono text-sm font-semibold text-fg">
                           {expectedBaseline == null ? "—" : fmtNum(expectedBaseline)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-mist">Deviation (%)</dt>
+                        <dt className="text-muted">Deviation (%)</dt>
                         <dd
                           className={`mt-0.5 font-mono font-semibold ${
-                            highDeviation ? "text-amber-300" : "text-slate-100"
+                            highDeviation ? "text-warning-fg" : "text-fg"
                           }`}
                         >
                           {fmtDeltaPct(deltaPct)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-mist">Decline rate</dt>
+                        <dt className="text-muted">Decline rate</dt>
                         <dd
                           className={`mt-0.5 font-mono font-semibold ${
-                            highDecline ? "text-rose-300" : "text-slate-100"
+                            highDecline ? "text-critical-fg" : "text-fg"
                           }`}
                         >
                           {fmtRate(declineRate)}
@@ -455,41 +456,41 @@ function MerchantCompareView({
           </div>
 
           {/* Overlaid daily activity trend */}
-          <div className="rounded-xl border border-line bg-ink-950/60 p-4">
+          <div className="rounded-xl border border-line bg-canvas/60 p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-brass" aria-hidden />
-                <h3 className="text-sm font-semibold text-slate-100">
+                <TrendingUp className="h-4 w-4 text-brand-fg" aria-hidden />
+                <h3 className="text-sm font-semibold text-fg">
                   Daily transaction trend overlay
                 </h3>
               </div>
-              <span className="text-xs text-mist">Observed daily tx_count across selected merchants</span>
+              <span className="text-xs text-muted">Observed daily tx_count across selected merchants</span>
             </div>
             {chartRows.length === 0 ? (
-              <p className="py-6 text-center text-xs text-mist">
+              <p className="py-6 text-center text-xs text-muted">
                 No daily timeseries points in this window.
               </p>
             ) : (
               <div className="h-64 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chartRows} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-                    <CartesianGrid stroke="#1e2b47" strokeDasharray="3 3" />
+                    <CartesianGrid stroke="var(--color-line)" strokeDasharray="3 3" />
                     <XAxis
                       dataKey="day"
                       tickFormatter={(v) => fmtDay(v)}
-                      tick={{ fill: "#9fb0cf", fontSize: 11 }}
-                      stroke="#2a3856"
+                      tick={{ fill: "var(--color-muted)", fontSize: 11 }}
+                      stroke="var(--color-line)"
                     />
                     <YAxis
                       tickFormatter={(v) => fmtNum(v)}
-                      tick={{ fill: "#9fb0cf", fontSize: 11 }}
-                      stroke="#2a3856"
+                      tick={{ fill: "var(--color-muted)", fontSize: 11 }}
+                      stroke="var(--color-line)"
                       width={52}
                     />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: "#090e1a",
-                        borderColor: "#2a3856",
+                        backgroundColor: "var(--color-surface)",
+                        borderColor: "var(--color-line)",
                         borderRadius: "8px",
                         fontSize: "12px",
                       }}
@@ -706,14 +707,14 @@ function PeriodCompareView({ compare, onCompareChange, filterState, asOf }) {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-3 rounded-lg border border-line bg-ink-950/60 p-3">
+      <div className="space-y-3 rounded-lg border border-line bg-canvas/60 p-3">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-medium text-mist">Presets:</span>
+          <span className="font-medium text-muted">Presets:</span>
           <button
             type="button"
             disabled={!maxDate}
             onClick={() => applyTrailingPreset(7)}
-            className="rounded-lg border border-line bg-ink-800 px-2.5 py-1 text-slate-200 hover:bg-ink-700 disabled:opacity-40"
+            className="rounded-lg border border-line bg-surface-2 px-2.5 py-1 text-fg hover:bg-surface-3 disabled:opacity-40"
           >
             Last 7 days vs. Prior 7 days
           </button>
@@ -721,7 +722,7 @@ function PeriodCompareView({ compare, onCompareChange, filterState, asOf }) {
             type="button"
             disabled={!maxDate}
             onClick={() => applyTrailingPreset(14)}
-            className="rounded-lg border border-line bg-ink-800 px-2.5 py-1 text-slate-200 hover:bg-ink-700 disabled:opacity-40"
+            className="rounded-lg border border-line bg-surface-2 px-2.5 py-1 text-fg hover:bg-surface-3 disabled:opacity-40"
           >
             Last 14 days vs. Prior 14 days
           </button>
@@ -730,7 +731,7 @@ function PeriodCompareView({ compare, onCompareChange, filterState, asOf }) {
               type="button"
               disabled={!maxDate}
               onClick={applyTestPreset}
-              className="rounded-lg border border-line bg-ink-800 px-2.5 py-1 text-slate-200 hover:bg-ink-700 disabled:opacity-40"
+              className="rounded-lg border border-line bg-surface-2 px-2.5 py-1 text-fg hover:bg-surface-3 disabled:opacity-40"
             >
               Test period vs. Pre-test window
             </button>
@@ -770,7 +771,7 @@ function PeriodCompareView({ compare, onCompareChange, filterState, asOf }) {
             />
           )}
 
-          <label className="flex flex-col gap-1 text-xs text-mist">
+          <label className="flex flex-col gap-1 text-xs text-muted">
             Period A from
             <input
               type="date"
@@ -778,10 +779,10 @@ function PeriodCompareView({ compare, onCompareChange, filterState, asOf }) {
               min={minDate || undefined}
               max={maxDate || undefined}
               onChange={(e) => updatePeriodField({ fromA: e.target.value })}
-              className="rounded-lg border border-line bg-ink-800 px-2.5 py-2 text-xs text-slate-100"
+              className="rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-xs text-fg"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-mist">
+          <label className="flex flex-col gap-1 text-xs text-muted">
             Period A to
             <input
               type="date"
@@ -789,10 +790,10 @@ function PeriodCompareView({ compare, onCompareChange, filterState, asOf }) {
               min={fromA || minDate || undefined}
               max={maxDate || undefined}
               onChange={(e) => updatePeriodField({ toA: e.target.value })}
-              className="rounded-lg border border-line bg-ink-800 px-2.5 py-2 text-xs text-slate-100"
+              className="rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-xs text-fg"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-mist">
+          <label className="flex flex-col gap-1 text-xs text-muted">
             Period B from
             <input
               type="date"
@@ -800,10 +801,10 @@ function PeriodCompareView({ compare, onCompareChange, filterState, asOf }) {
               min={minDate || undefined}
               max={maxDate || undefined}
               onChange={(e) => updatePeriodField({ fromB: e.target.value })}
-              className="rounded-lg border border-line bg-ink-800 px-2.5 py-2 text-xs text-slate-100"
+              className="rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-xs text-fg"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-mist">
+          <label className="flex flex-col gap-1 text-xs text-muted">
             Period B to
             <input
               type="date"
@@ -811,7 +812,7 @@ function PeriodCompareView({ compare, onCompareChange, filterState, asOf }) {
               min={fromB || minDate || undefined}
               max={maxDate || undefined}
               onChange={(e) => updatePeriodField({ toB: e.target.value })}
-              className="rounded-lg border border-line bg-ink-800 px-2.5 py-2 text-xs text-slate-100"
+              className="rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-xs text-fg"
             />
           </label>
         </div>
@@ -832,9 +833,9 @@ function PeriodCompareView({ compare, onCompareChange, filterState, asOf }) {
       ) : (
         <div className="space-y-4">
           {/* KPI Comparison Grid */}
-          <div className="overflow-x-auto rounded-xl border border-line bg-ink-950/60">
+          <div className="overflow-x-auto rounded-xl border border-line bg-canvas/60">
             <table className="w-full min-w-[540px] text-left text-xs">
-              <thead className="border-b border-line bg-ink-900/70 text-mist">
+              <thead className="border-b border-line bg-surface/70 text-muted">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">Metric</th>
                   <th className="px-4 py-2.5 text-right font-medium">
@@ -848,11 +849,11 @@ function PeriodCompareView({ compare, onCompareChange, filterState, asOf }) {
               </thead>
               <tbody className="divide-y divide-line/60">
                 <tr>
-                  <td className="px-4 py-2.5 font-medium text-slate-200">Observed transactions</td>
-                  <td className="px-4 py-2.5 text-right font-mono text-slate-100">
+                  <td className="px-4 py-2.5 font-medium text-fg">Observed transactions</td>
+                  <td className="px-4 py-2.5 text-right font-mono text-fg">
                     {fmtNum(txA)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-slate-100">
+                  <td className="px-4 py-2.5 text-right font-mono text-fg">
                     {fmtNum(txB)}
                   </td>
                   <td className="px-4 py-2.5 text-right">
@@ -864,35 +865,35 @@ function PeriodCompareView({ compare, onCompareChange, filterState, asOf }) {
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-2.5 font-medium text-slate-200">Expected baseline</td>
-                  <td className="px-4 py-2.5 text-right font-mono text-slate-300">
+                  <td className="px-4 py-2.5 font-medium text-fg">Expected baseline</td>
+                  <td className="px-4 py-2.5 text-right font-mono text-fg-2">
                     {baseA == null ? "—" : fmtNum(baseA)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-slate-300">
+                  <td className="px-4 py-2.5 text-right font-mono text-fg-2">
                     {baseB == null ? "—" : fmtNum(baseB)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-mist">
+                  <td className="px-4 py-2.5 text-right font-mono text-muted">
                     {fmtDeltaPct(baseDeltaPct)}
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-2.5 font-medium text-slate-200">Baseline deviation (%)</td>
-                  <td className="px-4 py-2.5 text-right font-mono text-slate-200">
+                  <td className="px-4 py-2.5 font-medium text-fg">Baseline deviation (%)</td>
+                  <td className="px-4 py-2.5 text-right font-mono text-fg">
                     {fmtDeltaPct(devA)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-slate-200">
+                  <td className="px-4 py-2.5 text-right font-mono text-fg">
                     {fmtDeltaPct(devB)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-mist">
+                  <td className="px-4 py-2.5 text-right font-mono text-muted">
                     {fmtDeltaPp(devDeltaPp)}
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-2.5 font-medium text-slate-200">Decline rate</td>
-                  <td className="px-4 py-2.5 text-right font-mono text-slate-100">
+                  <td className="px-4 py-2.5 font-medium text-fg">Decline rate</td>
+                  <td className="px-4 py-2.5 text-right font-mono text-fg">
                     {fmtRate(declA)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-slate-100">
+                  <td className="px-4 py-2.5 text-right font-mono text-fg">
                     {fmtRate(declB)}
                   </td>
                   <td className="px-4 py-2.5 text-right">
@@ -912,38 +913,38 @@ function PeriodCompareView({ compare, onCompareChange, filterState, asOf }) {
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-2.5 font-medium text-slate-200">Total incidents</td>
-                  <td className="px-4 py-2.5 text-right font-mono text-slate-100">
+                  <td className="px-4 py-2.5 font-medium text-fg">Total incidents</td>
+                  <td className="px-4 py-2.5 text-right font-mono text-fg">
                     {fmtNum(incA.length)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-slate-100">
+                  <td className="px-4 py-2.5 text-right font-mono text-fg">
                     {fmtNum(incB.length)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-mist">
+                  <td className="px-4 py-2.5 text-right font-mono text-muted">
                     {formatSignedCount(incB.length - incA.length)}
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-2.5 font-medium text-slate-200">High / Critical items</td>
-                  <td className="px-4 py-2.5 text-right font-mono text-slate-100">
+                  <td className="px-4 py-2.5 font-medium text-fg">High / Critical items</td>
+                  <td className="px-4 py-2.5 text-right font-mono text-fg">
                     {fmtNum(sevA)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-slate-100">
+                  <td className="px-4 py-2.5 text-right font-mono text-fg">
                     {fmtNum(sevB)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-mist">
+                  <td className="px-4 py-2.5 text-right font-mono text-muted">
                     {formatSignedCount(sevB - sevA)}
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-2.5 font-medium text-slate-200">Flagged merchant-days</td>
-                  <td className="px-4 py-2.5 text-right font-mono text-slate-100">
+                  <td className="px-4 py-2.5 font-medium text-fg">Flagged merchant-days</td>
+                  <td className="px-4 py-2.5 text-right font-mono text-fg">
                     {fmtNum(anomA.length)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-slate-100">
+                  <td className="px-4 py-2.5 text-right font-mono text-fg">
                     {fmtNum(anomB.length)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-mist">
+                  <td className="px-4 py-2.5 text-right font-mono text-muted">
                     {formatSignedCount(anomB.length - anomA.length)}
                   </td>
                 </tr>
@@ -959,19 +960,19 @@ function PeriodCompareView({ compare, onCompareChange, filterState, asOf }) {
             ].map((side) => (
               <div
                 key={side.label}
-                className="space-y-3 rounded-xl border border-line bg-ink-950/60 p-4 text-xs"
+                className="space-y-3 rounded-xl border border-line bg-canvas/60 p-4 text-xs"
               >
                 <div className="flex items-center justify-between gap-2 border-b border-line/70 pb-2">
-                  <span className="font-semibold text-slate-100">{side.label} context</span>
-                  <span className="text-mist">
+                  <span className="font-semibold text-fg">{side.label} context</span>
+                  <span className="text-muted">
                     {fmtDay(side.from)} – {fmtDay(side.to)}
                   </span>
                 </div>
 
                 <div>
-                  <p className="mb-1.5 font-medium text-mist">Event attributions</p>
+                  <p className="mb-1.5 font-medium text-muted">Event attributions</p>
                   {side.attr.length === 0 ? (
-                    <p className="text-slate-400">No event-attributed incidents or anomalies.</p>
+                    <p className="text-muted">No event-attributed incidents or anomalies.</p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {side.attr.map((item, idx) => (
@@ -982,21 +983,21 @@ function PeriodCompareView({ compare, onCompareChange, filterState, asOf }) {
                 </div>
 
                 <div>
-                  <p className="mb-1.5 flex items-center gap-1.5 font-medium text-mist">
-                    <Calendar className="h-3.5 w-3.5 text-brass" aria-hidden />
+                  <p className="mb-1.5 flex items-center gap-1.5 font-medium text-muted">
+                    <Calendar className="h-3.5 w-3.5 text-brand-fg" aria-hidden />
                     Overlapping holidays & calendar events ({side.cal.length})
                   </p>
                   {side.cal.length === 0 ? (
-                    <p className="text-slate-400">No overlapping calendar events.</p>
+                    <p className="text-muted">No overlapping calendar events.</p>
                   ) : (
                     <ul className="space-y-1.5">
                       {side.cal.map((ev) => (
                         <li
                           key={ev.event_id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/60 bg-ink-900/70 px-2.5 py-1.5"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/60 bg-surface/70 px-2.5 py-1.5"
                         >
-                          <span className="font-medium text-slate-100">{ev.name}</span>
-                          <span className="text-[11px] text-mist">
+                          <span className="font-medium text-fg">{ev.name}</span>
+                          <span className="text-[11px] text-muted">
                             {ev.start_day === ev.end_day
                               ? fmtDay(ev.start_day)
                               : `${fmtDay(ev.start_day)} – ${fmtDay(ev.end_day)}`}{" "}
@@ -1052,7 +1053,7 @@ export default function SideBySideComparison({
       action={
         <div className="flex flex-wrap items-center gap-2">
           <div
-            className="inline-flex rounded-lg border border-line bg-ink-950 p-0.5 text-xs"
+            className="inline-flex rounded-lg border border-line bg-canvas p-0.5 text-xs"
             role="group"
             aria-label="Comparison mode"
           >
@@ -1062,8 +1063,8 @@ export default function SideBySideComparison({
               aria-pressed={mode === "merchants"}
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 transition ${
                 mode === "merchants"
-                  ? "bg-ink-700 font-semibold text-slate-50"
-                  : "text-mist hover:text-slate-100"
+                  ? "bg-surface-3 font-semibold text-fg"
+                  : "text-muted hover:text-fg"
               }`}
             >
               <GitCompare className="h-3.5 w-3.5" aria-hidden />
@@ -1075,8 +1076,8 @@ export default function SideBySideComparison({
               aria-pressed={mode === "periods"}
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 transition ${
                 mode === "periods"
-                  ? "bg-ink-700 font-semibold text-slate-50"
-                  : "text-mist hover:text-slate-100"
+                  ? "bg-surface-3 font-semibold text-fg"
+                  : "text-muted hover:text-fg"
               }`}
             >
               <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden />
@@ -1087,7 +1088,7 @@ export default function SideBySideComparison({
             <button
               type="button"
               onClick={onClearCompare}
-              className="inline-flex items-center gap-1 rounded-lg border border-line bg-ink-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-ink-700"
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-fg hover:bg-surface-3"
             >
               <X className="h-3.5 w-3.5" aria-hidden />
               Clear comparison
@@ -1097,10 +1098,10 @@ export default function SideBySideComparison({
       }
     >
       {!mode ? (
-        <p className="py-2 text-xs text-mist">
-          Choose <strong className="text-slate-200">Compare Merchants</strong> (or use the{" "}
-          <strong className="text-slate-200">Compare</strong> column in the directory below) or
-          switch to <strong className="text-slate-200">Compare Date Periods</strong> to inspect two
+        <p className="py-2 text-xs text-muted">
+          Choose <strong className="text-fg">Compare Merchants</strong> (or use the{" "}
+          <strong className="text-fg">Compare</strong> column in the directory below) or
+          switch to <strong className="text-fg">Compare Date Periods</strong> to inspect two
           windows side by side.
         </p>
       ) : mode === "merchants" ? (

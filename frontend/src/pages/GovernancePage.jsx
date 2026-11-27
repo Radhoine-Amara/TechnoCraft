@@ -133,12 +133,12 @@ export default function GovernancePage({
               type="button"
               onClick={handleExport}
               disabled={exportState.busy}
-              className="inline-flex items-center gap-2 rounded-lg border border-line bg-ink-800 px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-ink-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs font-semibold text-fg hover:bg-surface-3 disabled:opacity-50"
             >
               {exportState.busy ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
               ) : (
-                <Download className="h-3.5 w-3.5 text-brass" aria-hidden />
+                <Download className="h-3.5 w-3.5 text-brand-fg" aria-hidden />
               )}
               Download predictions CSV
             </button>
@@ -151,7 +151,7 @@ export default function GovernancePage({
                   ? "Trigger a fresh pipeline run"
                   : "Supervisor sign-in required to re-run the pipeline"
               }
-              className="inline-flex items-center gap-2 rounded-lg bg-brass px-3 py-2 text-xs font-semibold text-ink-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-on-brand hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isRunning ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -166,22 +166,22 @@ export default function GovernancePage({
         }
       >
         {!isSupervisor ? (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/70 bg-ink-950/60 px-3 py-2 text-xs text-slate-300">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/70 bg-canvas/60 px-3 py-2 text-xs text-fg-2">
             <span className="inline-flex items-center gap-1.5">
-              <Lock className="h-3.5 w-3.5 text-slate-400" aria-hidden />
+              <Lock className="h-3.5 w-3.5 text-muted" aria-hidden />
               Supervisor sign-in required to trigger a pipeline re-run.
             </span>
             <button
               type="button"
               onClick={() => openSignIn()}
-              className="font-medium text-brass hover:underline"
+              className="font-medium text-brand-fg hover:underline"
             >
               Sign in as supervisor
             </button>
           </div>
         ) : null}
         {exportState.error && <ErrorBanner title="Export failed" error={exportState.error} className="mb-3" />}
-        {exportState.info && <p className="mb-3 text-xs text-emerald-300">{exportState.info}</p>}
+        {exportState.info && <p className="mb-3 text-xs text-success-fg">{exportState.info}</p>}
         {pipelineState.startError && (
           <ErrorBanner title="Pipeline trigger error" error={pipelineState.startError} className="mb-3" />
         )}
@@ -191,21 +191,21 @@ export default function GovernancePage({
           <Skeleton className="h-28" />
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line/70 bg-ink-950/60 px-4 py-3 text-xs">
-              <span className="text-mist">Current runner state:</span>
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line/70 bg-canvas/60 px-4 py-3 text-xs">
+              <span className="text-muted">Current runner state:</span>
               <Badge tone={RUN_STATE_TONE[currentRun?.state] ?? "slate"}>
                 {currentRun?.state || "idle"}
               </Badge>
               {currentRun?.started_at && (
-                <span className="text-mist">Started: {fmtIsoDateTime(currentRun.started_at)}</span>
+                <span className="text-muted">Started: {fmtIsoDateTime(currentRun.started_at)}</span>
               )}
               {currentRun?.finished_at && (
-                <span className="text-mist">Finished: {fmtIsoDateTime(currentRun.finished_at)}</span>
+                <span className="text-muted">Finished: {fmtIsoDateTime(currentRun.finished_at)}</span>
               )}
               <button
                 type="button"
                 onClick={onRefreshPipeline}
-                className="ml-auto inline-flex items-center gap-1 text-mist hover:text-slate-100"
+                className="ml-auto inline-flex items-center gap-1 text-muted hover:text-fg"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden />
                 Refresh
@@ -215,7 +215,7 @@ export default function GovernancePage({
             {runs.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="text-mist">
+                  <thead className="text-muted">
                     <tr className="border-b border-line">
                       <th className="py-2 pr-3 font-medium">Run ID</th>
                       <th className="py-2 pr-3 font-medium">Status</th>
@@ -227,15 +227,15 @@ export default function GovernancePage({
                   <tbody className="divide-y divide-line">
                     {runs.map((r) => (
                       <tr key={r.run_id}>
-                        <td className="py-2 pr-3 font-mono text-slate-100">{r.run_id}</td>
+                        <td className="py-2 pr-3 font-mono text-fg">{r.run_id}</td>
                         <td className="py-2 pr-3">
                           <Badge tone={RUN_STATE_TONE[r.status] ?? "slate"}>{r.status}</Badge>
                         </td>
-                        <td className="py-2 pr-3 text-mist">{fmtIsoDateTime(r.finished_at)}</td>
+                        <td className="py-2 pr-3 text-muted">{fmtIsoDateTime(r.finished_at)}</td>
                         <td className="py-2 pr-3 text-right font-semibold">
                           {r.threshold == null ? "—" : fmtMetric(r.threshold, 3)}
                         </td>
-                        <td className="py-2 font-mono text-mist">
+                        <td className="py-2 font-mono text-muted">
                           {r.submission_sha256 ? `${r.submission_sha256.slice(0, 16)}…` : "—"}
                         </td>
                       </tr>
@@ -244,7 +244,7 @@ export default function GovernancePage({
                 </table>
               </div>
             ) : (
-              <p className="text-sm text-mist">No pipeline runs stored yet.</p>
+              <p className="text-sm text-muted">No pipeline runs stored yet.</p>
             )}
           </div>
         )}
@@ -265,24 +265,24 @@ export default function GovernancePage({
         ) : (
           <div className="space-y-4">
             <div className="grid gap-3 md:grid-cols-2">
-              <div className="rounded-xl border border-line bg-ink-800/60 p-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-mist">Network total</p>
-                <p className="mt-1 text-base font-semibold text-slate-50">
+              <div className="rounded-xl border border-line bg-surface-2/60 p-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted">Network total</p>
+                <p className="mt-1 text-base font-semibold text-fg">
                   average error {fmtPctValue(backtest.network.wape)}, simple baseline{" "}
                   {fmtPctValue(backtest.network.baseline_wape)}
                 </p>
-                <p className="mt-1 text-xs text-mist">
+                <p className="mt-1 text-xs text-muted">
                   MAPE: {fmtPctValue(backtest.network.mape)} (baseline {fmtPctValue(backtest.network.baseline_mape)}) ·
                   90% coverage: {fmtRate(backtest.network.coverage)} · {fmtNum(backtest.network.n_days)} days
                 </p>
               </div>
-              <div className="rounded-xl border border-line bg-ink-800/60 p-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-mist">All merchants (pooled)</p>
-                <p className="mt-1 text-base font-semibold text-slate-50">
+              <div className="rounded-xl border border-line bg-surface-2/60 p-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted">All merchants (pooled)</p>
+                <p className="mt-1 text-base font-semibold text-fg">
                   average error {fmtPctValue(backtest.all_merchants.wape)}, simple baseline{" "}
                   {fmtPctValue(backtest.all_merchants.baseline_wape)}
                 </p>
-                <p className="mt-1 text-xs text-mist">
+                <p className="mt-1 text-xs text-muted">
                   MAPE: {fmtPctValue(backtest.all_merchants.mape)} (baseline{" "}
                   {fmtPctValue(backtest.all_merchants.baseline_mape)}) · 90% coverage:{" "}
                   {fmtRate(backtest.all_merchants.coverage)} · {fmtNum(backtest.all_merchants.n_days)} days
@@ -291,11 +291,11 @@ export default function GovernancePage({
             </div>
 
             {backtest.rows?.length === 0 ? (
-              <p className="text-sm text-mist">No per-merchant backtest rows available.</p>
+              <p className="text-sm text-muted">No per-merchant backtest rows available.</p>
             ) : (
               <div className="max-h-80 overflow-auto">
                 <table className="w-full min-w-[720px] text-left text-xs">
-                  <thead className="sticky top-0 bg-ink-900 text-mist">
+                  <thead className="sticky top-0 bg-surface text-muted">
                     <tr className="border-b border-line">
                       <th className="py-2 pr-3 font-medium">Merchant</th>
                       <th className="py-2 pr-3 font-medium">Model</th>
@@ -310,16 +310,16 @@ export default function GovernancePage({
                   </thead>
                   <tbody className="divide-y divide-line">
                     {backtest.rows.map((r) => (
-                      <tr key={r.merchant_id || "row"} className="hover:bg-ink-800/40">
-                        <td className="py-2 pr-3 font-medium text-slate-100">{r.merchant_id || "—"}</td>
-                        <td className="py-2 pr-3 text-mist">{r.model || "—"}</td>
+                      <tr key={r.merchant_id || "row"} className="hover:bg-surface-2/40">
+                        <td className="py-2 pr-3 font-medium text-fg">{r.merchant_id || "—"}</td>
+                        <td className="py-2 pr-3 text-muted">{r.model || "—"}</td>
                         <td className="py-2 pr-3 text-right">{fmtNum(r.n_days)}</td>
-                        <td className="py-2 pr-3 text-right font-semibold text-brass">{fmtPctValue(r.wape)}</td>
-                        <td className="py-2 pr-3 text-right text-mist">{fmtPctValue(r.baseline_wape)}</td>
+                        <td className="py-2 pr-3 text-right font-semibold text-fg">{fmtPctValue(r.wape)}</td>
+                        <td className="py-2 pr-3 text-right text-muted">{fmtPctValue(r.baseline_wape)}</td>
                         <td className="py-2 pr-3 text-right">{fmtPctValue(r.mape)}</td>
-                        <td className="py-2 pr-3 text-right text-mist">{fmtPctValue(r.baseline_mape)}</td>
+                        <td className="py-2 pr-3 text-right text-muted">{fmtPctValue(r.baseline_mape)}</td>
                         <td className="py-2 pr-3 text-right">{fmtRate(r.coverage)}</td>
-                        <td className="py-2 text-right text-mist">{fmtNum(r.mape_excluded_days)}</td>
+                        <td className="py-2 text-right text-muted">{fmtNum(r.mape_excluded_days)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -367,11 +367,11 @@ export default function GovernancePage({
             </div>
 
             {model.models?.length === 0 ? (
-              <p className="text-sm text-mist">No model validation rows stored for this run.</p>
+              <p className="text-sm text-muted">No model validation rows stored for this run.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[820px] text-left text-xs">
-                  <thead className="text-mist">
+                  <thead className="text-muted">
                     <tr className="border-b border-line">
                       <th className="py-2 pr-3 font-medium">Model</th>
                       <th className="py-2 pr-3 font-medium">Split</th>
@@ -387,19 +387,19 @@ export default function GovernancePage({
                   </thead>
                   <tbody className="divide-y divide-line">
                     {model.models.map((m) => (
-                      <tr key={`${m.model_name}-${m.split_name}`} className="hover:bg-ink-800/40">
-                        <td className="py-2 pr-3 font-semibold text-slate-100">{m.model_name}</td>
-                        <td className="py-2 pr-3 text-mist">{m.split_name}</td>
+                      <tr key={`${m.model_name}-${m.split_name}`} className="hover:bg-surface-2/40">
+                        <td className="py-2 pr-3 font-semibold text-fg">{m.model_name}</td>
+                        <td className="py-2 pr-3 text-muted">{m.split_name}</td>
                         <td className="py-2 pr-3 text-right">{fmtRate(m.precision)}</td>
                         <td className="py-2 pr-3 text-right">{fmtRate(m.recall)}</td>
-                        <td className="py-2 pr-3 text-right font-semibold text-brass">{fmtMetric(m.f1, 3)}</td>
+                        <td className="py-2 pr-3 text-right font-semibold text-fg">{fmtMetric(m.f1, 3)}</td>
                         <td className="py-2 pr-3 text-right">{fmtRate(m.fpr, 2)}</td>
                         <td className="py-2 pr-3 text-right">{fmtMetric(m.pr_auc, 3)}</td>
                         <td className="py-2 pr-3 text-right">
                           {fmtRate(m.episode_precision_overlap)} / {fmtRate(m.episode_precision_strict)}
                         </td>
                         <td className="py-2 pr-3 text-right">{fmtRate(m.episode_recall)}</td>
-                        <td className="py-2 text-right text-mist">
+                        <td className="py-2 text-right text-muted">
                           {m.tp ?? "—"} / {m.fp ?? "—"} / {m.fn ?? "—"}
                         </td>
                       </tr>
@@ -440,7 +440,7 @@ export default function GovernancePage({
             {quality.issues?.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="text-xs text-mist">
+                  <thead className="text-xs text-muted">
                     <tr className="border-b border-line">
                       <th className="py-2 pr-3 font-medium">Issue type</th>
                       <th className="py-2 pr-3 font-medium">Action taken</th>
@@ -450,7 +450,7 @@ export default function GovernancePage({
                   <tbody className="divide-y divide-line">
                     {quality.issues.map((issue) => (
                       <tr key={`${issue.issue_type}-${issue.action}`}>
-                        <td className="py-2 pr-3 font-medium text-slate-100">
+                        <td className="py-2 pr-3 font-medium text-fg">
                           {issue.issue_type.replaceAll("_", " ")}
                         </td>
                         <td className="py-2 pr-3">
@@ -463,7 +463,7 @@ export default function GovernancePage({
                 </table>
               </div>
             ) : (
-              <p className="text-sm text-mist">No data quality issues recorded.</p>
+              <p className="text-sm text-muted">No data quality issues recorded.</p>
             )}
           </div>
         )}
@@ -473,14 +473,14 @@ export default function GovernancePage({
         title="Requirements traceability & submission verification"
         subtitle="Live mapping between specification requirements, API endpoints, and automated tests."
         action={
-          <label className="relative flex items-center text-xs text-mist">
-            <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-mist" aria-hidden />
+          <label className="relative flex items-center text-xs text-muted">
+            <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted" aria-hidden />
             <input
               value={reqSearch}
               onChange={(e) => setReqSearch(e.target.value)}
               placeholder="Filter requirements…"
               aria-label="Filter traced requirements"
-              className="w-52 rounded-lg border border-line bg-ink-800 py-1.5 pl-8 pr-3 text-sm text-slate-100 placeholder:text-slate-500"
+              className="w-52 rounded-lg border border-line bg-surface-2 py-1.5 pl-8 pr-3 text-sm text-fg placeholder:text-subtle"
             />
           </label>
         }
@@ -495,7 +495,7 @@ export default function GovernancePage({
           <Skeleton className="h-56" />
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-ink-950/60 p-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-canvas/60 p-4 text-xs">
               <div className="flex items-center gap-2">
                 {trace.submission_matches_run ? (
                   <Badge tone="green">
@@ -508,11 +508,11 @@ export default function GovernancePage({
                     Submission does not match run
                   </Badge>
                 )}
-                <span className="text-mist">
-                  Run ID: <strong className="font-mono text-slate-100">{trace.run_id || "—"}</strong>
+                <span className="text-muted">
+                  Run ID: <strong className="font-mono text-fg">{trace.run_id || "—"}</strong>
                 </span>
               </div>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-mist">
+              <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-muted">
                 <span>
                   Run SHA-256: {trace.submission_sha256 ? `${trace.submission_sha256.slice(0, 16)}…` : "—"}
                 </span>
@@ -524,11 +524,11 @@ export default function GovernancePage({
             </div>
 
             {filteredReqs.length === 0 ? (
-              <p className="text-sm text-mist">No traced requirements match your search.</p>
+              <p className="text-sm text-muted">No traced requirements match your search.</p>
             ) : (
               <div className="max-h-96 overflow-auto">
                 <table className="w-full min-w-[740px] text-left text-xs">
-                  <thead className="sticky top-0 bg-ink-900 text-mist">
+                  <thead className="sticky top-0 bg-surface text-muted">
                     <tr className="border-b border-line">
                       <th className="py-2 pr-3 font-medium">ID</th>
                       <th className="py-2 pr-3 font-medium">Requirement</th>
@@ -538,15 +538,15 @@ export default function GovernancePage({
                   </thead>
                   <tbody className="divide-y divide-line">
                     {filteredReqs.map((req) => (
-                      <tr key={req.id} className="align-top hover:bg-ink-800/40">
-                        <td className="py-2 pr-3 font-mono font-semibold text-brass whitespace-nowrap">
+                      <tr key={req.id} className="align-top hover:bg-surface-2/40">
+                        <td className="py-2 pr-3 font-mono font-semibold text-brand-fg whitespace-nowrap">
                           {req.id}
                         </td>
-                        <td className="py-2 pr-3 text-slate-100">{req.title}</td>
-                        <td className="py-2 pr-3 font-mono text-[11px] text-sky-300">
+                        <td className="py-2 pr-3 text-fg">{req.title}</td>
+                        <td className="py-2 pr-3 font-mono text-[11px] text-info-fg">
                           {req.endpoints?.length ? req.endpoints.join("\n") : "—"}
                         </td>
-                        <td className="py-2 font-mono text-[11px] text-mist">
+                        <td className="py-2 font-mono text-[11px] text-muted">
                           {req.tests?.length ? (
                             <ul className="space-y-0.5">
                               {req.tests.map((t) => (

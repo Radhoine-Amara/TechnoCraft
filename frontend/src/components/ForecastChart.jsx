@@ -31,30 +31,30 @@ function ForecastTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
   const row = payload[0].payload;
   return (
-    <div className="rounded-lg border border-line bg-ink-950 px-3 py-2 text-xs shadow-lg">
-      <p className="font-semibold text-slate-100">
+    <div className="rounded-lg border border-line bg-canvas px-3 py-2 text-xs shadow-lg">
+      <p className="font-semibold text-fg">
         {fmtDay(row.day)}
         {row.isForecast ? " · 7-day outlook" : " · Observed"}
       </p>
       {row.observed != null && (
-        <p className="mt-0.5 text-sky-300">
-          Observed: <span className="font-medium text-slate-50">{fmtNum(row.observed)} txns</span>
+        <p className="mt-0.5 text-info-fg">
+          Observed: <span className="font-medium text-fg">{fmtNum(row.observed)} txns</span>
         </p>
       )}
       {row.isForecast && row.yhat != null && (
         <>
-          <p className="mt-0.5 text-amber-200">
-            Forecast: <span className="font-medium text-slate-50">{fmtNum(row.yhat)} txns</span>
+          <p className="mt-0.5 text-warning-fg">
+            Forecast: <span className="font-medium text-fg">{fmtNum(row.yhat)} txns</span>
           </p>
           {row.range && (
-            <p className="text-mist">
+            <p className="text-muted">
               90% range: {fmtNum(row.range[0])} – {fmtNum(row.range[1])} txns
             </p>
           )}
         </>
       )}
-      {row.is_anomaly && <p className="mt-1 font-medium text-rose-300">Flagged day</p>}
-      {row.is_holiday && <p className="mt-0.5 text-brass">{row.holiday_name || "Public holiday"}</p>}
+      {row.is_anomaly && <p className="mt-1 font-medium text-critical-fg">Flagged day</p>}
+      {row.is_holiday && <p className="mt-0.5 text-info-fg">{row.holiday_name || "Public holiday"}</p>}
     </div>
   );
 }
@@ -136,12 +136,12 @@ export default function ForecastChart({
       ) : loading || !data ? (
         <Skeleton className="h-72" />
       ) : rows.length === 0 ? (
-        <p className="py-12 text-center text-sm text-mist">No outlook data available yet.</p>
+        <p className="py-12 text-center text-sm text-muted">No outlook data available yet.</p>
       ) : (
         <div className="space-y-3">
           {data.model === "seasonal_naive" && data.fallback_reason && (
-            <p className="flex items-center gap-1.5 rounded-lg border border-line/70 bg-ink-950/60 px-3 py-2 text-xs text-mist">
-              <Info className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden />
+            <p className="flex items-center gap-1.5 rounded-lg border border-line/70 bg-canvas/60 px-3 py-2 text-xs text-muted">
+              <Info className="h-3.5 w-3.5 shrink-0 text-warning-fg" aria-hidden />
               <span>
                 Fallback reason ({data.fallback_reason}):{" "}
                 {FALLBACK_REASONS[data.fallback_reason] || data.fallback_reason}
@@ -151,15 +151,15 @@ export default function ForecastChart({
           <div className="h-64 sm:h-72">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={rows} margin={{ top: 18, right: 12, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="#2a3856" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="day" tickFormatter={fmtDay} stroke="#9fb0cf" fontSize={11} minTickGap={24} />
-                <YAxis stroke="#9fb0cf" fontSize={11} width={52} tickFormatter={formatTick} />
+                <CartesianGrid stroke="var(--color-line)" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="day" tickFormatter={fmtDay} stroke="var(--color-muted)" fontSize={11} minTickGap={24} />
+                <YAxis stroke="var(--color-muted)" fontSize={11} width={52} tickFormatter={formatTick} />
                 <Tooltip content={<ForecastTooltip />} />
                 <Area
                   name={`${intervalPct}% range`}
                   dataKey="range"
                   stroke="none"
-                  fill="#e3b45c"
+                  fill="var(--color-info)"
                   fillOpacity={0.18}
                   isAnimationActive={false}
                   connectNulls={false}
@@ -167,7 +167,7 @@ export default function ForecastChart({
                 <Line
                   name="Observed"
                   dataKey="observed"
-                  stroke="#7dd3fc"
+                  stroke="var(--color-series)"
                   strokeWidth={2}
                   dot={false}
                   connectNulls={false}
@@ -176,7 +176,7 @@ export default function ForecastChart({
                 <Line
                   name="7-day forecast"
                   dataKey="yhat"
-                  stroke="#e3b45c"
+                  stroke="var(--color-info)"
                   strokeWidth={2}
                   strokeDasharray="4 4"
                   dot={false}
@@ -187,9 +187,9 @@ export default function ForecastChart({
                   <ReferenceLine
                     key={h.day}
                     x={h.day}
-                    stroke="#9fb0cf"
+                    stroke="var(--color-muted)"
                     strokeDasharray="4 4"
-                    label={{ value: h.label, position: "insideTopRight", fill: "#9fb0cf", fontSize: 11 }}
+                    label={{ value: h.label, position: "insideTopRight", fill: "var(--color-muted)", fontSize: 11 }}
                   />
                 ))}
                 {anomalyDots.map((d) => (
@@ -198,8 +198,8 @@ export default function ForecastChart({
                     x={d.day}
                     y={d.value}
                     r={5}
-                    fill="#fb7185"
-                    stroke="#0e1525"
+                    fill="var(--color-critical)"
+                    stroke="var(--color-surface)"
                     strokeWidth={2}
                   />
                 ))}

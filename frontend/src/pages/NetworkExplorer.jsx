@@ -187,8 +187,8 @@ export default function NetworkExplorer({
         }
         action={
           <div className="flex flex-wrap items-end gap-2">
-            <label className="relative flex items-center text-xs text-mist">
-              <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-mist" aria-hidden />
+            <label className="relative flex items-center text-xs text-muted">
+              <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted" aria-hidden />
               <input
                 value={search}
                 maxLength={40}
@@ -198,7 +198,7 @@ export default function NetworkExplorer({
                 }}
                 placeholder="Search ID or category"
                 aria-label="Search merchants"
-                className="w-48 rounded-lg border border-line bg-ink-800 py-1.5 pl-8 pr-3 text-sm text-slate-100 placeholder:text-slate-500"
+                className="w-48 rounded-lg border border-line bg-surface-2 py-1.5 pl-8 pr-3 text-sm text-fg placeholder:text-subtle"
               />
             </label>
             <Select
@@ -217,9 +217,9 @@ export default function NetworkExplorer({
                 setOrder((o) => (o === "asc" ? "desc" : "asc"));
                 setPage(1);
               }}
-              className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-line bg-ink-800 px-3 text-xs font-medium text-slate-100 hover:bg-ink-700"
+              className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 text-xs font-medium text-fg hover:bg-surface-3"
             >
-              <ArrowDownUp className="h-3.5 w-3.5 text-mist" aria-hidden />
+              <ArrowDownUp className="h-3.5 w-3.5 text-muted" aria-hidden />
               {order === "asc" ? "Asc" : "Desc"}
             </button>
           </div>
@@ -230,41 +230,41 @@ export default function NetworkExplorer({
         ) : merchantsLoading || !pageData ? (
           <Skeleton className="h-80" />
         ) : pageData.items.length === 0 ? (
-          <p className="text-sm text-mist">No merchants match these filters.</p>
+          <p className="text-sm text-muted">No merchants match these filters.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="text-xs text-mist">
+              <thead className="text-xs text-muted">
                 <tr className="border-b border-line">
                   <th className="py-2 pr-3 font-medium">Compare</th>
                   <th className="py-2 pr-3 font-medium">
-                    <button type="button" onClick={() => toggleSort("merchant_id")} className="hover:text-slate-100">
+                    <button type="button" onClick={() => toggleSort("merchant_id")} className="hover:text-fg">
                       Merchant
                     </button>
                   </th>
                   <th className="py-2 pr-3 font-medium">Category</th>
                   <th className="py-2 pr-3 font-medium">
-                    <button type="button" onClick={() => toggleSort("health")} className="hover:text-slate-100">
+                    <button type="button" onClick={() => toggleSort("health")} className="hover:text-fg">
                       Health
                     </button>
                   </th>
                   <th className="py-2 pr-3 text-right font-medium">
-                    <button type="button" onClick={() => toggleSort("tx_count")} className="hover:text-slate-100">
+                    <button type="button" onClick={() => toggleSort("tx_count")} className="hover:text-fg">
                       Transactions
                     </button>
                   </th>
                   <th className="py-2 pr-3 text-right font-medium">
-                    <button type="button" onClick={() => toggleSort("delta_tx")} className="hover:text-slate-100">
+                    <button type="button" onClick={() => toggleSort("delta_tx")} className="hover:text-fg">
                       Δ Txns
                     </button>
                   </th>
                   <th className="py-2 pr-3 text-right font-medium">
-                    <button type="button" onClick={() => toggleSort("decline_rate")} className="hover:text-slate-100">
+                    <button type="button" onClick={() => toggleSort("decline_rate")} className="hover:text-fg">
                       Decline rate
                     </button>
                   </th>
                   <th className="py-2 pr-3 text-right font-medium">
-                    <button type="button" onClick={() => toggleSort("anomalies")} className="hover:text-slate-100">
+                    <button type="button" onClick={() => toggleSort("anomalies")} className="hover:text-fg">
                       Flagged days
                     </button>
                   </th>
@@ -280,14 +280,14 @@ export default function NetworkExplorer({
                     <tr
                       key={m.merchant_id}
                       onClick={() => onOpenMerchant(m.merchant_id)}
-                      className="cursor-pointer hover:bg-ink-800/60"
+                      className="cursor-pointer hover:bg-surface-2/60"
                     >
                       <td
                         className="py-2.5 pr-3"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <label
-                          className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-mist"
+                          className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted"
                           title={
                             limitReached
                               ? "Maximum 3 merchants can be compared at once"
@@ -300,17 +300,17 @@ export default function NetworkExplorer({
                             disabled={limitReached}
                             onChange={() => toggleCompareMerchant(m.merchant_id)}
                             aria-label={`Select ${m.merchant_id} for comparison`}
-                            className="h-3.5 w-3.5 accent-amber-400 disabled:opacity-40"
+                            className="h-3.5 w-3.5 accent-warning disabled:opacity-40"
                           />
                         </label>
                       </td>
                       <td className="py-2.5 pr-3">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-medium text-slate-100">{m.merchant_id}</span>
+                          <span className="font-medium text-fg">{m.merchant_id}</span>
                           {benchmarkBadge(m) && <Badge tone="blue">{benchmarkBadge(m)}</Badge>}
                         </div>
                       </td>
-                      <td className="py-2.5 pr-3 text-slate-300">{m.category || "—"}</td>
+                      <td className="py-2.5 pr-3 text-fg-2">{m.category || "—"}</td>
                       <td className="py-2.5 pr-3">
                         <div className="flex items-center gap-2">
                           <span className={`w-8 font-semibold ${h.text}`}>{m.health_score.toFixed(0)}</span>
@@ -318,12 +318,12 @@ export default function NetworkExplorer({
                         </div>
                       </td>
                       <td className="py-2.5 pr-3 text-right">{fmtNum(m.tx_count)}</td>
-                      <td className="py-2.5 pr-3 text-right text-mist">{fmtDeltaPct(m.delta_tx_pct)}</td>
+                      <td className="py-2.5 pr-3 text-right text-muted">{fmtDeltaPct(m.delta_tx_pct)}</td>
                       <td className="py-2.5 pr-3 text-right">{fmtRate(m.decline_rate)}</td>
                       <td className="py-2.5 pr-3 text-right">
-                        {m.anomalies > 0 ? <Badge tone="amber">{m.anomalies}</Badge> : <span className="text-mist">0</span>}
+                        {m.anomalies > 0 ? <Badge tone="amber">{m.anomalies}</Badge> : <span className="text-muted">0</span>}
                       </td>
-                      <td className="py-2.5 text-mist">
+                      <td className="py-2.5 text-muted">
                         {m.last_anomaly_day ? fmtDay(m.last_anomaly_day) : "—"}
                       </td>
                     </tr>
@@ -334,7 +334,7 @@ export default function NetworkExplorer({
           </div>
         )}
 
-        <div className="mt-4 flex items-center justify-between text-sm text-mist">
+        <div className="mt-4 flex items-center justify-between text-sm text-muted">
           <span>
             Page {page} of {pages}
           </span>
@@ -365,7 +365,7 @@ export default function NetworkExplorer({
         title="Full network breakdown"
         subtitle="Totals by channel, category, or merchant across the selected window."
         action={
-          <div className="flex gap-1 rounded-lg bg-ink-800 p-1" role="group" aria-label="Breakdown dimension">
+          <div className="flex gap-1 rounded-lg bg-surface-2 p-1" role="group" aria-label="Breakdown dimension">
             {[
               { key: "channel", label: "Channel" },
               { key: "category", label: "Category" },
@@ -377,7 +377,7 @@ export default function NetworkExplorer({
                 onClick={() => setBreakdownBy(tab.key)}
                 aria-pressed={breakdownBy === tab.key}
                 className={`rounded-md px-2.5 py-1 text-xs ${
-                  breakdownBy === tab.key ? "bg-ink-700 text-slate-50" : "text-mist hover:text-slate-100"
+                  breakdownBy === tab.key ? "bg-surface-3 text-fg" : "text-muted hover:text-fg"
                 }`}
               >
                 {tab.label}
@@ -391,11 +391,11 @@ export default function NetworkExplorer({
         ) : breakdownLoading || !breakdownRes.data ? (
           <Skeleton className="h-48" />
         ) : breakdownRes.data.rows.length === 0 ? (
-          <p className="text-sm text-mist">No breakdown rows match these filters.</p>
+          <p className="text-sm text-muted">No breakdown rows match these filters.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs text-mist">
+              <thead className="text-xs text-muted">
                 <tr className="border-b border-line">
                   <th className="py-2 pr-3 font-medium">Segment</th>
                   <th className="py-2 pr-3 font-medium">Code</th>
@@ -412,10 +412,10 @@ export default function NetworkExplorer({
                     <tr
                       key={row.key}
                       onClick={clickable ? () => onOpenMerchant(row.key) : undefined}
-                      className={clickable ? "cursor-pointer hover:bg-ink-800/60" : "hover:bg-ink-800/40"}
+                      className={clickable ? "cursor-pointer hover:bg-surface-2/60" : "hover:bg-surface-2/40"}
                     >
-                      <td className="py-2 pr-3 font-medium text-slate-100">{row.label}</td>
-                      <td className="py-2 pr-3 text-xs text-mist">{row.key}</td>
+                      <td className="py-2 pr-3 font-medium text-fg">{row.label}</td>
+                      <td className="py-2 pr-3 text-xs text-muted">{row.key}</td>
                       <td className="py-2 pr-3 text-right">{fmtNum(row.tx_count)}</td>
                       <td className="py-2 pr-3 text-right">{fmtDzd(row.amount_sum)}</td>
                       <td className="py-2 pr-3 text-right">{fmtRate(row.reject_rate)}</td>

@@ -791,11 +791,11 @@ export default function App() {
       />
 
       {view !== "live" && view !== "calendar" && view !== "reports" && view !== "notifications" && (
-        <div className="no-print border-b border-line/70 bg-ink-900/70">
+        <div className="no-print border-b border-line/70 bg-surface/70">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs">
           <div className="flex flex-wrap items-center gap-2.5">
-            <label className="inline-flex items-center gap-2 text-mist">
-              <CalendarClock className="h-3.5 w-3.5 text-brass" aria-hidden />
+            <label className="inline-flex items-center gap-2 text-muted">
+              <CalendarClock className="h-3.5 w-3.5 text-brand-fg" aria-hidden />
               <span>View as of</span>
               <input
                 type="date"
@@ -804,24 +804,24 @@ export default function App() {
                 max={meta?.date_max || undefined}
                 onChange={(e) => setAsOf(e.target.value)}
                 aria-label="View as of date"
-                className="rounded-md border border-line bg-ink-800 px-2.5 py-1 text-xs text-slate-100"
+                className="rounded-md border border-line bg-surface-2 px-2.5 py-1 text-xs text-fg"
               />
             </label>
             {!effectiveAsOf && meta?.date_max && (
-              <span className="text-mist">Latest data ({meta.date_max})</span>
+              <span className="text-muted">Latest data ({meta.date_max})</span>
             )}
           </div>
 
           {effectiveAsOf && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300/40 bg-amber-400/10 px-3 py-1 text-amber-100">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-1 text-warning-fg">
               <span className="font-semibold">Replaying as of {effectiveAsOf}</span>
-              <span className="hidden text-amber-200/80 sm:inline">
+              <span className="hidden text-warning-fg/80 sm:inline">
                 (Forecasts, Merchant Report, and Operator Actions reflect latest run)
               </span>
               <button
                 type="button"
                 onClick={() => setAsOf("")}
-                className="inline-flex items-center gap-1 rounded border border-amber-300/40 bg-ink-900/70 px-2 py-0.5 text-[11px] font-medium hover:bg-ink-800"
+                className="inline-flex items-center gap-1 rounded border border-warning/40 bg-surface/70 px-2 py-0.5 text-[11px] font-medium hover:bg-surface-2"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden />
                 Back to latest

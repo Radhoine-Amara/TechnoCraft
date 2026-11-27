@@ -66,23 +66,23 @@ export default function AskSatimDrawer({ open, onClose, health }) {
         aria-label="Ask SATIM"
         aria-hidden={!open}
         inert={!open}
-        className={`no-print fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-line bg-ink-900 shadow-2xl transition-transform duration-200 ${
+        className={`no-print fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-line bg-surface shadow-2xl transition-transform duration-200 ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
       >
         <header className="flex items-center justify-between border-b border-line px-4 py-3">
           <div>
             <h2 className="text-sm font-semibold">Ask SATIM</h2>
-            <p className="text-xs text-mist">Merchant-level operational assistant</p>
+            <p className="text-xs text-muted">Merchant-level operational assistant</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-mist hover:bg-ink-800">
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-muted hover:bg-surface-2">
             <X className="h-5 w-5" />
           </button>
         </header>
 
         {!isAvailable && (
-          <div className="flex items-start gap-2 border-b border-line bg-amber-400/10 px-4 py-2.5 text-xs text-amber-100">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden />
+          <div className="flex items-start gap-2 border-b border-line bg-warning/10 px-4 py-2.5 text-xs text-warning-fg">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-warning-fg" aria-hidden />
             <span>
               Assistant status is <strong>{llmStatus}</strong> (reported by <code>/api/v1/health</code>).
             </span>
@@ -95,19 +95,19 @@ export default function AskSatimDrawer({ open, onClose, health }) {
               <div
                 className={`max-w-[88%] rounded-xl px-3 py-2 text-sm leading-relaxed ${
                   m.role === "user"
-                    ? "bg-brass text-ink-950"
+                    ? "bg-brand text-on-brand"
                     : m.refused
-                      ? "bg-amber-400/10 text-amber-100 ring-1 ring-amber-300/30"
-                      : "bg-ink-800 text-slate-100"
+                      ? "bg-warning/10 text-warning-fg ring-1 ring-warning/30"
+                      : "bg-surface-2 text-fg"
                 }`}
               >
                 {m.refused && <ShieldAlert className="mb-1 h-4 w-4" aria-hidden />}
                 <p className="whitespace-pre-line">{m.text}</p>
                 {m.evidence?.length > 0 && (
-                  <ul className="mt-2 space-y-1 border-t border-line/60 pt-2 text-xs text-mist">
+                  <ul className="mt-2 space-y-1 border-t border-line/60 pt-2 text-xs text-muted">
                     {m.evidence.slice(0, 6).map((e) => (
                       <li key={`${e.label}-${e.value}`}>
-                        <span className="text-slate-300">{e.label}:</span> {e.value}
+                        <span className="text-fg-2">{e.label}:</span> {e.value}
                       </li>
                     ))}
                   </ul>
@@ -116,8 +116,8 @@ export default function AskSatimDrawer({ open, onClose, health }) {
             </div>
           ))}
           {busy && (
-            <div className="flex items-center gap-2 text-xs text-mist">
-              <Loader2 className="h-4 w-4 animate-spin text-brass" aria-hidden /> Looking at the data…
+            <div className="flex items-center gap-2 text-xs text-muted">
+              <Loader2 className="h-4 w-4 animate-spin text-brand-fg" aria-hidden /> Looking at the data…
             </div>
           )}
           <div ref={endRef} />
@@ -131,7 +131,7 @@ export default function AskSatimDrawer({ open, onClose, health }) {
                 type="button"
                 onClick={() => handleSubmit(s)}
                 disabled={busy}
-                className="rounded-full border border-line px-2.5 py-1 text-xs text-mist hover:bg-ink-800"
+                className="rounded-full border border-line px-2.5 py-1 text-xs text-muted hover:bg-surface-2"
               >
                 {s}
               </button>
@@ -149,13 +149,13 @@ export default function AskSatimDrawer({ open, onClose, health }) {
               onChange={(e) => setInput(e.target.value)}
               placeholder={isAvailable ? "Ask in English or French" : "Assistant model is not running"}
               aria-label="Your question"
-              className="flex-1 rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm placeholder:text-slate-500"
+              className="flex-1 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm placeholder:text-subtle"
             />
             <button
               type="submit"
               disabled={!input.trim() || busy}
               aria-label="Send"
-              className="rounded-lg bg-brass px-3 text-ink-950 disabled:opacity-40"
+              className="rounded-lg bg-brand px-3 text-on-brand disabled:opacity-40"
             >
               <Send className="h-4 w-4" />
             </button>

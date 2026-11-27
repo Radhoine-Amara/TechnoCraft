@@ -108,14 +108,14 @@ export default function NotificationsPage({ filterState }) {
     return (
       <Panel title="Notifications & Alert Contacts">
         <div className="flex flex-col items-center justify-center py-10 text-center">
-          <Lock className="h-8 w-8 text-slate-500" aria-hidden />
-          <p className="mt-3 text-sm font-medium text-slate-200">
+          <Lock className="h-8 w-8 text-subtle" aria-hidden />
+          <p className="mt-3 text-sm font-medium text-fg">
             Sign in as a Supervisor or Category Manager to manage alert contacts and delivery logs.
           </p>
           <button
             type="button"
             onClick={() => openSignIn()}
-            className="mt-4 rounded-lg bg-brass px-4 py-2 text-xs font-semibold text-ink-950 hover:brightness-110"
+            className="mt-4 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-on-brand hover:brightness-110"
           >
             Sign in
           </button>
@@ -191,8 +191,8 @@ export default function NotificationsPage({ filterState }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-slate-50">Email & SMS Notifications</h1>
-          <p className="mt-0.5 text-xs text-mist">
+          <h1 className="text-lg font-semibold text-fg">Email & SMS Notifications</h1>
+          <p className="mt-0.5 text-xs text-muted">
             {isManager
               ? `Managing contacts and notification logs scoped to your category (${managerCategory}).`
               : "Managing alert contacts and notification delivery logs across all categories."}
@@ -201,9 +201,9 @@ export default function NotificationsPage({ filterState }) {
         <button
           type="button"
           onClick={() => setReloadTick((t) => t + 1)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-ink-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-ink-700"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-3"
         >
-          <RefreshCw className="h-3.5 w-3.5 text-brass" aria-hidden />
+          <RefreshCw className="h-3.5 w-3.5 text-brand-fg" aria-hidden />
           Refresh
         </button>
       </div>
@@ -211,11 +211,11 @@ export default function NotificationsPage({ filterState }) {
       {notifData?.mode === "dry_run" && (
         <div
           role="status"
-          className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-100"
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-xs text-warning-fg"
         >
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" aria-hidden />
+          <AlertTriangle className="h-4 w-4 shrink-0 text-warning-fg" aria-hidden />
           <span className="font-semibold">Test mode: messages are listed, not sent.</span>
-          <span className="text-amber-200/80">SMS delivery is always simulated in this environment.</span>
+          <span className="text-warning-fg/80">SMS delivery is always simulated in this environment.</span>
         </div>
       )}
 
@@ -226,14 +226,14 @@ export default function NotificationsPage({ filterState }) {
       >
         {formError && <ErrorBanner title="Contact error" error={formError} className="mb-3" />}
         {formInfo && (
-          <p className="mb-3 flex items-center gap-1.5 text-xs text-emerald-300">
+          <p className="mb-3 flex items-center gap-1.5 text-xs text-success-fg">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
             {formInfo}
           </p>
         )}
 
         <form onSubmit={handleAddContact} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <label className="flex flex-col gap-1 text-xs text-mist">
+          <label className="flex flex-col gap-1 text-xs text-muted">
             Contact name
             <input
               type="text"
@@ -242,11 +242,11 @@ export default function NotificationsPage({ filterState }) {
               onChange={(e) => setName(e.target.value)}
               disabled={formBusy}
               placeholder="e.g. Retail Operations Desk"
-              className="rounded-lg border border-line bg-ink-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500"
+              className="rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg placeholder:text-subtle"
             />
           </label>
 
-          <label className="flex flex-col gap-1 text-xs text-mist">
+          <label className="flex flex-col gap-1 text-xs text-muted">
             Email address
             <input
               type="email"
@@ -254,11 +254,11 @@ export default function NotificationsPage({ filterState }) {
               onChange={(e) => setEmail(e.target.value)}
               disabled={formBusy}
               placeholder="name@example.dz"
-              className="rounded-lg border border-line bg-ink-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500"
+              className="rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg placeholder:text-subtle"
             />
           </label>
 
-          <label className="flex flex-col gap-1 text-xs text-mist">
+          <label className="flex flex-col gap-1 text-xs text-muted">
             Phone number (SMS)
             <input
               type="tel"
@@ -266,7 +266,7 @@ export default function NotificationsPage({ filterState }) {
               onChange={(e) => setPhone(e.target.value)}
               disabled={formBusy}
               placeholder="+213 550 00 00 00"
-              className="rounded-lg border border-line bg-ink-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500"
+              className="rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg placeholder:text-subtle"
             />
           </label>
 
@@ -297,16 +297,16 @@ export default function NotificationsPage({ filterState }) {
           />
 
           <div className="flex flex-col justify-between gap-2">
-            <span className="text-xs text-mist">Channels (SMS is always simulated)</span>
+            <span className="text-xs text-muted">Channels (SMS is always simulated)</span>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-4 text-xs text-slate-200">
+              <div className="flex items-center gap-4 text-xs text-fg">
                 <label className="inline-flex cursor-pointer items-center gap-1.5">
                   <input
                     type="checkbox"
                     checked={useEmail}
                     onChange={(e) => setUseEmail(e.target.checked)}
                     disabled={formBusy}
-                    className="accent-amber-400"
+                    className="accent-warning"
                   />
                   Email
                 </label>
@@ -316,7 +316,7 @@ export default function NotificationsPage({ filterState }) {
                     checked={useSms}
                     onChange={(e) => setUseSms(e.target.checked)}
                     disabled={formBusy}
-                    className="accent-amber-400"
+                    className="accent-warning"
                   />
                   SMS
                 </label>
@@ -324,7 +324,7 @@ export default function NotificationsPage({ filterState }) {
               <button
                 type="submit"
                 disabled={formBusy}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-brass px-3.5 py-2 text-xs font-semibold text-ink-950 hover:brightness-110 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-xs font-semibold text-on-brand hover:brightness-110 disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden />
                 {formBusy ? "Saving…" : "Add contact"}
@@ -348,11 +348,11 @@ export default function NotificationsPage({ filterState }) {
         ) : contactsLoading ? (
           <Skeleton className="h-32" />
         ) : contacts.length === 0 ? (
-          <p className="py-4 text-center text-xs text-mist">No contacts configured for your scope.</p>
+          <p className="py-4 text-center text-xs text-muted">No contacts configured for your scope.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-xs">
-              <thead className="border-b border-line text-mist">
+              <thead className="border-b border-line text-muted">
                 <tr>
                   <th className="py-2 pr-3 font-medium">Name</th>
                   <th className="px-3 py-2 font-medium">Masked email</th>
@@ -365,10 +365,10 @@ export default function NotificationsPage({ filterState }) {
               </thead>
               <tbody className="divide-y divide-line/60">
                 {contacts.map((c) => (
-                  <tr key={c.contact_id} className="hover:bg-ink-800/30">
-                    <td className="py-2.5 pr-3 font-medium text-slate-100">{c.name}</td>
-                    <td className="px-3 py-2.5 font-mono text-slate-300">{c.email_masked || "—"}</td>
-                    <td className="px-3 py-2.5 font-mono text-slate-300">{c.phone_masked || "—"}</td>
+                  <tr key={c.contact_id} className="hover:bg-surface-2/30">
+                    <td className="py-2.5 pr-3 font-medium text-fg">{c.name}</td>
+                    <td className="px-3 py-2.5 font-mono text-fg-2">{c.email_masked || "—"}</td>
+                    <td className="px-3 py-2.5 font-mono text-fg-2">{c.phone_masked || "—"}</td>
                     <td className="px-3 py-2.5">
                       <Badge tone={c.category ? "slate" : "blue"}>
                         {c.category || "All categories"}
@@ -399,7 +399,7 @@ export default function NotificationsPage({ filterState }) {
                         onClick={() => handleDelete(c.contact_id)}
                         disabled={deletingId === c.contact_id}
                         aria-label={`Delete contact ${c.name}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-400/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-200 hover:bg-rose-500/20 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-lg border border-critical/30 bg-critical/10 px-2.5 py-1 text-[11px] font-medium text-critical-fg hover:bg-critical/20 disabled:opacity-50"
                       >
                         <Trash2 className="h-3 w-3" aria-hidden />
                         {deletingId === c.contact_id ? "Removing…" : "Delete"}
@@ -428,19 +428,19 @@ export default function NotificationsPage({ filterState }) {
                 type="button"
                 onClick={() => setNotifPage((p) => Math.max(1, p - 1))}
                 disabled={notifPage <= 1}
-                className="rounded-lg border border-line bg-ink-800 p-1 text-slate-200 hover:bg-ink-700 disabled:opacity-40"
+                className="rounded-lg border border-line bg-surface-2 p-1 text-fg hover:bg-surface-3 disabled:opacity-40"
                 aria-label="Previous notifications page"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden />
               </button>
-              <span className="font-mono text-mist">
+              <span className="font-mono text-muted">
                 Page {notifPage} / {totalPages}
               </span>
               <button
                 type="button"
                 onClick={() => setNotifPage((p) => Math.min(totalPages, p + 1))}
                 disabled={notifPage >= totalPages}
-                className="rounded-lg border border-line bg-ink-800 p-1 text-slate-200 hover:bg-ink-700 disabled:opacity-40"
+                className="rounded-lg border border-line bg-surface-2 p-1 text-fg hover:bg-surface-3 disabled:opacity-40"
                 aria-label="Next notifications page"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden />
@@ -458,8 +458,8 @@ export default function NotificationsPage({ filterState }) {
         ) : notifLoading ? (
           <Skeleton className="h-40" />
         ) : notifItems.length === 0 ? (
-          <div className="flex flex-col items-center py-6 text-center text-xs text-mist">
-            <Bell className="h-6 w-6 text-slate-500" aria-hidden />
+          <div className="flex flex-col items-center py-6 text-center text-xs text-muted">
+            <Bell className="h-6 w-6 text-subtle" aria-hidden />
             <p className="mt-2">No notifications recorded yet.</p>
           </div>
         ) : (
@@ -470,12 +470,12 @@ export default function NotificationsPage({ filterState }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={DELIVERY_STATUS_TONE[n.status] || "slate"}>{n.status}</Badge>
                     <Badge tone="slate">{n.channel}</Badge>
-                    <span className="font-mono text-slate-200">{n.to_masked}</span>
+                    <span className="font-mono text-fg">{n.to_masked}</span>
                   </div>
-                  <span className="text-mist">{fmtIsoDateTime(n.created_at)}</span>
+                  <span className="text-muted">{fmtIsoDateTime(n.created_at)}</span>
                 </div>
-                <p className="font-semibold text-slate-100">{n.subject}</p>
-                <p className="text-slate-300">{n.body}</p>
+                <p className="font-semibold text-fg">{n.subject}</p>
+                <p className="text-fg-2">{n.body}</p>
               </div>
             ))}
           </div>

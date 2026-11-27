@@ -36,30 +36,30 @@ function ChartTooltip({ active, payload, metric }) {
   const row = payload[0].payload;
   const fmt = SERIES_METRICS[metric]?.format ?? fmtNum;
   return (
-    <div className="rounded-lg border border-line bg-ink-950 px-3 py-2 text-xs shadow-lg">
-      <p className="font-semibold text-slate-100">{fmtTimestamp(row.t)}</p>
-      <p className="mt-0.5 text-sky-300">
-        Observed: <span className="font-medium text-slate-50">{row.value == null ? "—" : fmt(row.value)}</span>
+    <div className="rounded-lg border border-line bg-canvas px-3 py-2 text-xs shadow-lg">
+      <p className="font-semibold text-fg">{fmtTimestamp(row.t)}</p>
+      <p className="mt-0.5 text-info-fg">
+        Observed: <span className="font-medium text-fg">{row.value == null ? "—" : fmt(row.value)}</span>
       </p>
       {row.baseline != null && (
-        <p className="text-amber-200">
+        <p className="text-warning-fg">
           Expected baseline: <span className="font-medium">{fmt(row.baseline)}</span>
         </p>
       )}
       {row.ci && (
-        <p className="text-mist">
+        <p className="text-muted">
           95% normal band: {fmt(row.ci[0])} – {fmt(row.ci[1])}
         </p>
       )}
       {row.anomaly_count > 0 && (
-        <p className="mt-1 font-medium text-rose-300">
+        <p className="mt-1 font-medium text-critical-fg">
           {row.anomaly_count} flagged {row.anomaly_count === 1 ? "merchant-day" : "merchant-days"}
         </p>
       )}
       {row.is_holiday && (
-        <p className="mt-0.5 text-brass">{row.holiday_name || "Public holiday"}</p>
+        <p className="mt-0.5 text-info-fg">{row.holiday_name || "Public holiday"}</p>
       )}
-      {row.is_weekend && <p className="text-mist">Weekend (Fri/Sat)</p>}
+      {row.is_weekend && <p className="text-muted">Weekend (Fri/Sat)</p>}
     </div>
   );
 }
@@ -104,8 +104,8 @@ export default function TimeseriesChart({
   }, [data]);
 
   const subtitle = hasBand
-    ? "Solid blue: observed. Dotted amber: expected baseline with 95% normal band. Rose dots: flagged days."
-    : "Solid blue: observed activity across the selected window.";
+    ? "Solid line: observed. Dotted line and band: expected baseline with its 95% normal range. Dots: flagged days."
+    : "Solid line: observed activity across the selected window.";
 
   return (
     <Panel
@@ -113,7 +113,7 @@ export default function TimeseriesChart({
       subtitle={subtitle}
       action={
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex gap-1 rounded-lg bg-ink-800 p-1" role="group" aria-label="Metric">
+          <div className="flex gap-1 rounded-lg bg-surface-2 p-1" role="group" aria-label="Metric">
             {Object.entries(SERIES_METRICS).map(([key, meta]) => (
               <button
                 key={key}
@@ -121,20 +121,20 @@ export default function TimeseriesChart({
                 onClick={() => onMetricChange(key)}
                 aria-pressed={metric === key}
                 className={`rounded-md px-2.5 py-1 text-xs transition-colors ${
-                  metric === key ? "bg-ink-700 text-slate-50" : "text-mist hover:text-slate-100"
+                  metric === key ? "bg-surface-3 text-fg" : "text-muted hover:text-fg"
                 }`}
               >
                 {meta.label}
               </button>
             ))}
           </div>
-          <div className="flex gap-1 rounded-lg bg-ink-800 p-1" role="group" aria-label="Granularity">
+          <div className="flex gap-1 rounded-lg bg-surface-2 p-1" role="group" aria-label="Granularity">
             <button
               type="button"
               onClick={() => onGranularityChange("day")}
               aria-pressed={granularity === "day"}
               className={`rounded-md px-2.5 py-1 text-xs transition-colors ${
-                granularity === "day" ? "bg-ink-700 text-slate-50" : "text-mist hover:text-slate-100"
+                granularity === "day" ? "bg-surface-3 text-fg" : "text-muted hover:text-fg"
               }`}
             >
               Daily
@@ -146,7 +146,7 @@ export default function TimeseriesChart({
               onClick={() => onGranularityChange("hour")}
               aria-pressed={granularity === "hour"}
               className={`rounded-md px-2.5 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                granularity === "hour" ? "bg-ink-700 text-slate-50" : "text-mist hover:text-slate-100"
+                granularity === "hour" ? "bg-surface-3 text-fg" : "text-muted hover:text-fg"
               }`}
             >
               Hourly
@@ -160,21 +160,21 @@ export default function TimeseriesChart({
       ) : loading || !data ? (
         <Skeleton className="h-72 sm:h-80" />
       ) : rows.length === 0 ? (
-        <p className="py-12 text-center text-sm text-mist">No data points for this selection.</p>
+        <p className="py-12 text-center text-sm text-muted">No data points for this selection.</p>
       ) : (
         <div className="h-72 sm:h-80">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={rows} margin={{ top: 18, right: 12, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#2a3856" strokeDasharray="3 3" vertical={false} />
+              <CartesianGrid stroke="var(--color-line)" strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="t"
                 tickFormatter={fmtTimestamp}
-                stroke="#9fb0cf"
+                stroke="var(--color-muted)"
                 fontSize={11}
                 minTickGap={28}
               />
               <YAxis
-                stroke="#9fb0cf"
+                stroke="var(--color-muted)"
                 fontSize={11}
                 width={56}
                 tickFormatter={(v) => formatAxisTick(metric, v)}
@@ -184,7 +184,7 @@ export default function TimeseriesChart({
                 <Area
                   dataKey="ci"
                   stroke="none"
-                  fill="#e3b45c"
+                  fill="var(--color-info)"
                   fillOpacity={0.18}
                   isAnimationActive={false}
                   connectNulls={false}
@@ -193,7 +193,7 @@ export default function TimeseriesChart({
               {hasBand && (
                 <Line
                   dataKey="baseline"
-                  stroke="#e3b45c"
+                  stroke="var(--color-info)"
                   strokeWidth={1.75}
                   strokeDasharray="3 4"
                   dot={false}
@@ -203,7 +203,7 @@ export default function TimeseriesChart({
               )}
               <Line
                 dataKey="value"
-                stroke="#7dd3fc"
+                stroke="var(--color-series)"
                 strokeWidth={2}
                 dot={false}
                 connectNulls={false}
@@ -213,9 +213,9 @@ export default function TimeseriesChart({
                 <ReferenceLine
                   key={h.t}
                   x={h.t}
-                  stroke="#9fb0cf"
+                  stroke="var(--color-muted)"
                   strokeDasharray="4 4"
-                  label={{ value: h.name, position: "insideTopRight", fill: "#9fb0cf", fontSize: 11 }}
+                  label={{ value: h.name, position: "insideTopRight", fill: "var(--color-muted)", fontSize: 11 }}
                 />
               ))}
               {anomalyDots.map((d) => (
@@ -224,8 +224,8 @@ export default function TimeseriesChart({
                   x={d.t}
                   y={d.value}
                   r={5}
-                  fill="#fb7185"
-                  stroke="#0e1525"
+                  fill="var(--color-critical)"
+                  stroke="var(--color-surface)"
                   strokeWidth={2}
                 />
               ))}

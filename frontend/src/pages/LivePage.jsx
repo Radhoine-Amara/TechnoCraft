@@ -190,7 +190,7 @@ export default function LivePage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-lg font-semibold text-slate-50">Live Operations Monitor</h1>
+            <h1 className="text-lg font-semibold text-fg">Live Operations Monitor</h1>
             {tabVisible ? (
               <Badge tone="green">
                 <Radio className="h-3 w-3 animate-pulse" aria-hidden />
@@ -203,7 +203,7 @@ export default function LivePage({
               </Badge>
             )}
           </div>
-          <p className="mt-0.5 text-xs text-mist">
+          <p className="mt-0.5 text-xs text-muted">
             Incoming live stream separate from official batch history; day-level signals confirm at
             day close.
           </p>
@@ -212,9 +212,9 @@ export default function LivePage({
         <button
           type="button"
           onClick={() => setReloadTick((t) => t + 1)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-ink-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-ink-700"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-3"
         >
-          <RefreshCw className="h-3.5 w-3.5 text-brass" aria-hidden />
+          <RefreshCw className="h-3.5 w-3.5 text-brand-fg" aria-hidden />
           Refresh now
         </button>
       </div>
@@ -279,7 +279,7 @@ export default function LivePage({
                     setConfirmAction("close");
                   }}
                   disabled={actionBusy || !statusData?.current_day}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-warning/40 bg-warning/15 px-3 py-1.5 text-xs font-semibold text-warning-fg hover:bg-warning/25 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Lock className="h-3.5 w-3.5" aria-hidden />
                   Close day
@@ -292,7 +292,7 @@ export default function LivePage({
                     setConfirmAction("reset");
                   }}
                   disabled={actionBusy}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-critical/40 bg-critical/15 px-3 py-1.5 text-xs font-semibold text-critical-fg hover:bg-critical/25 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden />
                   Reset live data
@@ -304,15 +304,15 @@ export default function LivePage({
               <ErrorBanner title="Live action failed" error={actionError} className="mb-3" />
             )}
             {actionInfo && (
-              <p className="mb-3 flex items-center gap-1.5 text-xs text-emerald-300">
+              <p className="mb-3 flex items-center gap-1.5 text-xs text-success-fg">
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
                 {actionInfo}
               </p>
             )}
             {confirmAction ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/40 bg-amber-500/10 px-4 py-3 text-xs">
-                <div className="flex items-center gap-2 text-amber-100">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" aria-hidden />
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-xs">
+                <div className="flex items-center gap-2 text-warning-fg">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-warning-fg" aria-hidden />
                   <span>
                     {confirmAction === "close"
                       ? `Confirm closing live day ${statusData?.current_day || ""}? This computes final day_result alerts.`
@@ -324,7 +324,7 @@ export default function LivePage({
                     type="button"
                     onClick={() => setConfirmAction(null)}
                     disabled={actionBusy}
-                    className="rounded-lg border border-line bg-ink-800 px-3 py-1.5 font-medium text-slate-200 hover:bg-ink-700"
+                    className="rounded-lg border border-line bg-surface-2 px-3 py-1.5 font-medium text-fg hover:bg-surface-3"
                   >
                     Cancel
                   </button>
@@ -332,7 +332,7 @@ export default function LivePage({
                     type="button"
                     onClick={handleConfirmAction}
                     disabled={actionBusy}
-                    className="rounded-lg bg-brass px-3 py-1.5 font-semibold text-ink-950 hover:brightness-110 disabled:opacity-60"
+                    className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-on-brand hover:brightness-110 disabled:opacity-60"
                   >
                     {actionBusy
                       ? "Working…"
@@ -343,7 +343,7 @@ export default function LivePage({
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-mist">
+              <p className="text-xs text-muted">
                 Actions require confirmation before modifying live state.
               </p>
             )}
@@ -361,9 +361,9 @@ export default function LivePage({
       {isEmptyLive ? (
         <Panel title="Live feed">
           <div className="flex flex-col items-center justify-center py-10 text-center">
-            <Radio className="h-8 w-8 text-slate-500" aria-hidden />
-            <p className="mt-3 text-sm font-medium text-slate-200">No live data received yet.</p>
-            <p className="mt-1 max-w-md text-xs text-mist">
+            <Radio className="h-8 w-8 text-subtle" aria-hidden />
+            <p className="mt-3 text-sm font-medium text-fg">No live data received yet.</p>
+            <p className="mt-1 max-w-md text-xs text-muted">
               {isSupervisor
                 ? "Upload a payment CSV above or wait for incoming events to begin live monitoring."
                 : "Waiting for incoming payments or supervisor CSV ingestion."}
@@ -377,7 +377,7 @@ export default function LivePage({
         title="Current alerts"
         subtitle="Click any alert to inspect explanation, recommended action, and acknowledge."
         action={
-          <div className="inline-flex rounded-lg border border-line bg-ink-950 p-0.5 text-xs">
+          <div className="inline-flex rounded-lg border border-line bg-canvas p-0.5 text-xs">
             {["open", "all"].map((opt) => (
               <button
                 key={opt}
@@ -385,8 +385,8 @@ export default function LivePage({
                 onClick={() => setAlertStatusFilter(opt)}
                 className={`rounded-md px-2.5 py-1 capitalize transition ${
                   alertStatusFilter === opt
-                    ? "bg-ink-700 font-medium text-slate-100"
-                    : "text-mist hover:text-slate-100"
+                    ? "bg-surface-3 font-medium text-fg"
+                    : "text-muted hover:text-fg"
                 }`}
               >
                 {opt}
@@ -398,7 +398,7 @@ export default function LivePage({
         {loading && !alertsData ? (
           <Skeleton className="h-32" />
         ) : alerts.length === 0 ? (
-          <p className="py-4 text-center text-xs text-mist">
+          <p className="py-4 text-center text-xs text-muted">
             {alertStatusFilter === "open"
               ? "No unacknowledged alerts right now."
               : "No alerts recorded yet."}
@@ -413,7 +413,7 @@ export default function LivePage({
                   key={alert.alert_id}
                   type="button"
                   onClick={() => onSelectAlert?.(alert)}
-                  className="flex w-full flex-wrap items-center justify-between gap-3 py-3 text-left transition hover:bg-ink-800/40"
+                  className="flex w-full flex-wrap items-center justify-between gap-3 py-3 text-left transition hover:bg-surface-2/40"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -422,21 +422,21 @@ export default function LivePage({
                       {alert.acked && <Badge tone="green">Acknowledged</Badge>}
                       <ExplainedByBadges item={alert} />
                       {alert.merchant_id && (
-                        <span className="font-mono text-xs text-slate-200">{alert.merchant_id}</span>
+                        <span className="font-mono text-xs text-fg">{alert.merchant_id}</span>
                       )}
                       {alert.category && (
-                        <span className="text-xs text-mist">{alert.category}</span>
+                        <span className="text-xs text-muted">{alert.category}</span>
                       )}
                     </div>
-                    <p className="text-sm font-medium text-slate-100">
+                    <p className="text-sm font-medium text-fg">
                       {alert.message || alert.signal_label}
                     </p>
-                    <p className="text-xs text-mist">
-                      Owner: <span className="text-slate-300">{alert.owner_team || "Operations"}</span>
+                    <p className="text-xs text-muted">
+                      Owner: <span className="text-fg-2">{alert.owner_team || "Operations"}</span>
                       {alert.created_at ? ` · ${fmtIsoDateTime(alert.created_at)}` : ""}
                     </p>
                   </div>
-                  <span className="text-xs font-medium text-brass">Inspect →</span>
+                  <span className="text-xs font-medium text-brand-fg">Inspect →</span>
                 </button>
               );
             })}
@@ -457,13 +457,13 @@ export default function LivePage({
           {loading && !merchantsData ? (
             <Skeleton className="h-36" />
           ) : merchants.length === 0 ? (
-            <p className="py-4 text-center text-xs text-mist">
+            <p className="py-4 text-center text-xs text-muted">
               No active merchant totals for the current day.
             </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[540px] text-left text-xs">
-                <thead className="border-b border-line text-mist">
+                <thead className="border-b border-line text-muted">
                   <tr>
                     <th className="py-2 pr-3 font-medium">Merchant</th>
                     <th className="px-3 py-2 font-medium">Category</th>
@@ -477,28 +477,28 @@ export default function LivePage({
                   {merchants.map((m) => {
                     const st = merchantLiveStateMeta(m.state);
                     return (
-                      <tr key={m.merchant_id} className="hover:bg-ink-800/30">
+                      <tr key={m.merchant_id} className="hover:bg-surface-2/30">
                         <td className="py-2.5 pr-3 font-mono">
                           {onOpenMerchant ? (
                             <button
                               type="button"
                               onClick={() => onOpenMerchant(m.merchant_id)}
-                              className="text-brass hover:underline"
+                              className="text-brand-fg hover:underline"
                             >
                               {m.merchant_id}
                             </button>
                           ) : (
-                            <span className="text-slate-100">{m.merchant_id}</span>
+                            <span className="text-fg">{m.merchant_id}</span>
                           )}
                         </td>
-                        <td className="px-3 py-2.5 text-slate-300">{m.category || "—"}</td>
-                        <td className="px-3 py-2.5 text-right font-mono text-slate-100">
+                        <td className="px-3 py-2.5 text-fg-2">{m.category || "—"}</td>
+                        <td className="px-3 py-2.5 text-right font-mono text-fg">
                           {fmtNum(m.payments_today)}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono text-mist">
+                        <td className="px-3 py-2.5 text-right font-mono text-muted">
                           {fmtNum(m.expected_today)}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono text-slate-200">
+                        <td className="px-3 py-2.5 text-right font-mono text-fg">
                           {fmtRate(m.declined_rate)}
                         </td>
                         <td className="py-2.5 pl-3">
@@ -526,19 +526,19 @@ export default function LivePage({
                   type="button"
                   onClick={() => setTxPage((p) => Math.max(1, p - 1))}
                   disabled={txPage <= 1}
-                  className="rounded-lg border border-line bg-ink-800 p-1 text-slate-200 hover:bg-ink-700 disabled:opacity-40"
+                  className="rounded-lg border border-line bg-surface-2 p-1 text-fg hover:bg-surface-3 disabled:opacity-40"
                   aria-label="Previous page"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden />
                 </button>
-                <span className="font-mono text-mist">
+                <span className="font-mono text-muted">
                   Page {txPage} / {totalPages}
                 </span>
                 <button
                   type="button"
                   onClick={() => setTxPage((p) => Math.min(totalPages, p + 1))}
                   disabled={txPage >= totalPages}
-                  className="rounded-lg border border-line bg-ink-800 p-1 text-slate-200 hover:bg-ink-700 disabled:opacity-40"
+                  className="rounded-lg border border-line bg-surface-2 p-1 text-fg hover:bg-surface-3 disabled:opacity-40"
                   aria-label="Next page"
                 >
                   <ChevronRight className="h-4 w-4" aria-hidden />
@@ -550,11 +550,11 @@ export default function LivePage({
           {loading && !txData ? (
             <Skeleton className="h-40" />
           ) : transactions.length === 0 ? (
-            <p className="py-4 text-center text-xs text-mist">No live payments received yet.</p>
+            <p className="py-4 text-center text-xs text-muted">No live payments received yet.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[540px] text-left text-xs">
-                <thead className="border-b border-line text-mist">
+                <thead className="border-b border-line text-muted">
                   <tr>
                     <th className="py-2 pr-3 font-medium">Timestamp</th>
                     <th className="px-3 py-2 font-medium">Merchant</th>
@@ -575,23 +575,23 @@ export default function LivePage({
                           ? "red"
                           : "amber";
                     return (
-                      <tr key={`${tx.ts}-${tx.card_ref}-${idx}`} className="hover:bg-ink-800/30">
-                        <td className="py-2 pr-3 font-mono text-slate-300">
+                      <tr key={`${tx.ts}-${tx.card_ref}-${idx}`} className="hover:bg-surface-2/30">
+                        <td className="py-2 pr-3 font-mono text-fg-2">
                           {fmtTimestamp(tx.ts)}
                         </td>
-                        <td className="px-3 py-2 font-mono text-slate-100">{tx.merchant_id}</td>
-                        <td className="px-3 py-2 font-mono text-mist">{tx.card_ref || "—"}</td>
-                        <td className="px-3 py-2 text-right font-mono text-slate-100">
+                        <td className="px-3 py-2 font-mono text-fg">{tx.merchant_id}</td>
+                        <td className="px-3 py-2 font-mono text-muted">{tx.card_ref || "—"}</td>
+                        <td className="px-3 py-2 text-right font-mono text-fg">
                           <span>{fmtDzd(tx.amount)}</span>
                           {tx.amount_valid === false && (
-                            <span className="ml-1.5 text-[10px] text-amber-300">(invalid)</span>
+                            <span className="ml-1.5 text-[10px] text-warning-fg">(invalid)</span>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-slate-300">{tx.channel || "—"}</td>
+                        <td className="px-3 py-2 text-fg-2">{tx.channel || "—"}</td>
                         <td className="px-3 py-2">
                           <Badge tone={statusTone}>{tx.status || "—"}</Badge>
                         </td>
-                        <td className="py-2 pl-3 text-slate-300">{tx.category || "—"}</td>
+                        <td className="py-2 pl-3 text-fg-2">{tx.category || "—"}</td>
                       </tr>
                     );
                   })}
@@ -615,7 +615,7 @@ export default function LivePage({
           {loading && !anomaliesData ? (
             <Skeleton className="h-28" />
           ) : liveAnomalies.length === 0 ? (
-            <p className="py-4 text-center text-xs text-mist">
+            <p className="py-4 text-center text-xs text-muted">
               No closed-day live anomalies recorded yet.
             </p>
           ) : (
@@ -627,25 +627,25 @@ export default function LivePage({
                       {anom.criticality}
                     </Badge>
                     <ExplainedByBadges item={anom} />
-                    <span className="font-semibold text-slate-100">{anom.signal_label}</span>
+                    <span className="font-semibold text-fg">{anom.signal_label}</span>
                     {anom.merchant_id &&
                       (onOpenMerchant ? (
                         <button
                           type="button"
                           onClick={() => onOpenMerchant(anom.merchant_id)}
-                          className="font-mono text-brass hover:underline"
+                          className="font-mono text-brand-fg hover:underline"
                         >
                           {anom.merchant_id}
                         </button>
                       ) : (
-                        <span className="font-mono text-slate-200">{anom.merchant_id}</span>
+                        <span className="font-mono text-fg">{anom.merchant_id}</span>
                       ))}
-                    {anom.day && <span className="text-mist">· {fmtDay(anom.day)}</span>}
+                    {anom.day && <span className="text-muted">· {fmtDay(anom.day)}</span>}
                   </div>
-                  {anom.explanation && <p className="text-slate-300">{anom.explanation}</p>}
-                  <p className="text-mist">
-                    Action: <span className="text-slate-200">{anom.recommended_action}</span> · Team:{" "}
-                    <span className="text-slate-200">{anom.owner_team}</span>
+                  {anom.explanation && <p className="text-fg-2">{anom.explanation}</p>}
+                  <p className="text-muted">
+                    Action: <span className="text-fg">{anom.recommended_action}</span> · Team:{" "}
+                    <span className="text-fg">{anom.owner_team}</span>
                   </p>
                 </div>
               ))}

@@ -44,19 +44,19 @@ function SignInDialog({ expiredNotice, closeSignIn, login }) {
       }}
     >
       <div
-        className="w-full max-w-md rounded-xl border border-line bg-ink-900 p-5 shadow-2xl"
+        className="w-full max-w-md rounded-xl border border-line bg-surface p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-ink-800 text-brass">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface-2 text-brand-fg">
               <Lock className="h-4 w-4" aria-hidden />
             </div>
             <div>
-              <h2 id="signin-modal-title" className="text-base font-semibold text-slate-100">
+              <h2 id="signin-modal-title" className="text-base font-semibold text-fg">
                 Sign in to SATIM Ops
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted">
                 Sign in as a Supervisor or Category Manager.
               </p>
             </div>
@@ -65,7 +65,7 @@ function SignInDialog({ expiredNotice, closeSignIn, login }) {
             type="button"
             onClick={closeSignIn}
             disabled={submitting}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-ink-800 hover:text-slate-100 disabled:opacity-50"
+            className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-50"
             aria-label="Close sign-in modal"
           >
             <X className="h-4 w-4" aria-hidden />
@@ -73,7 +73,7 @@ function SignInDialog({ expiredNotice, closeSignIn, login }) {
         </div>
 
         {expiredNotice ? (
-          <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+          <div className="mt-4 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning-fg">
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
             <span>{expiredNotice}</span>
           </div>
@@ -82,7 +82,7 @@ function SignInDialog({ expiredNotice, closeSignIn, login }) {
         {error ? (
           <div
             role="alert"
-            className="mt-4 flex items-start gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+            className="mt-4 flex items-start gap-2 rounded-lg border border-critical/40 bg-critical/10 px-3 py-2 text-xs text-critical-fg"
           >
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
             <span>{error}</span>
@@ -91,7 +91,7 @@ function SignInDialog({ expiredNotice, closeSignIn, login }) {
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           <div>
-            <label htmlFor="signin-username" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="signin-username" className="block text-xs font-medium text-fg-2">
               Username
             </label>
             <input
@@ -103,12 +103,12 @@ function SignInDialog({ expiredNotice, closeSignIn, login }) {
               onChange={(e) => setUsername(e.target.value)}
               disabled={submitting}
               placeholder="supervisor or manager.retail"
-              className="mt-1 w-full rounded-lg border border-line bg-ink-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brass focus:outline-none disabled:opacity-60"
+              className="mt-1 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg placeholder:text-subtle focus:border-brand focus:outline-none disabled:opacity-60"
             />
           </div>
 
           <div>
-            <label htmlFor="signin-password" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="signin-password" className="block text-xs font-medium text-fg-2">
               Password
             </label>
             <input
@@ -119,14 +119,14 @@ function SignInDialog({ expiredNotice, closeSignIn, login }) {
               onChange={(e) => setPassword(e.target.value)}
               disabled={submitting}
               placeholder="Enter password"
-              className="mt-1 w-full rounded-lg border border-line bg-ink-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brass focus:outline-none disabled:opacity-60"
+              className="mt-1 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg placeholder:text-subtle focus:border-brand focus:outline-none disabled:opacity-60"
             />
           </div>
 
-          <div className="rounded-lg border border-line/70 bg-ink-850/60 px-3 py-2 text-[11px] text-slate-400">
-            <span className="font-medium text-slate-300">Available roles:</span>{" "}
-            <span className="font-mono text-slate-200">supervisor</span> (full pipeline control) or{" "}
-            <span className="font-mono text-slate-200">manager.&lt;category&gt;</span> (telecom,
+          <div className="rounded-lg border border-line/70 bg-surface-2/60 px-3 py-2 text-[11px] text-muted">
+            <span className="font-medium text-fg-2">Available roles:</span>{" "}
+            <span className="font-mono text-fg">supervisor</span> (full pipeline control) or{" "}
+            <span className="font-mono text-fg">manager.&lt;category&gt;</span> (telecom,
             electronics, food, groceries, health, retail, travel).
           </div>
 
@@ -135,14 +135,14 @@ function SignInDialog({ expiredNotice, closeSignIn, login }) {
               type="button"
               onClick={closeSignIn}
               disabled={submitting}
-              className="rounded-lg border border-line bg-ink-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-ink-700 disabled:opacity-50"
+              className="rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-3 disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brass px-3.5 py-1.5 text-xs font-semibold text-ink-950 hover:brightness-110 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-xs font-semibold text-on-brand hover:brightness-110 disabled:opacity-60"
             >
               {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
               {submitting ? "Signing in…" : "Sign in"}
