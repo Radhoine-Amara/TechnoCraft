@@ -66,10 +66,22 @@ confidence:
   early_days_weight: 0.8       # also applied during the first cold_start.early_days days
 
 criticality:
-  # Placeholder until the B1 impact matrix is approved: interruptions are always Critical.
-  critical_signals: [S4_interruption]
-  critical_surprise: 8.0
-  high_surprise: 6.0
+  # Business rule B1 (money at risk; DL-021, satim/pipeline/impact.py). Never changes flags or scores.
+  # Proposed by the business pack, not official SATIM thresholds.
+  reference_weekdays: 4        # usual value = median of the previous 4 usual same weekdays
+  exposure_weight: 0.10        # upward anomalies: share of the extra value counted as impact
+  da_thresholds: {critical: 200000, high: 50000, medium: 15000}   # impact in DZD per day
+  type_floor:                  # minimum level per signal
+    S4_interruption: High
+    S1_drop: Medium
+    S1_sustained_drop: Medium
+    S3_decline: Medium
+    S2_amount: Low
+    S2_volume: Low
+    S6_reversal: Low
+    S5_mix: Low
+  duration_days: 3             # a loss lasting this many consecutive days: one level higher
+  recurrence_days: 14          # a second episode of the same type within this: one level higher
 
 calibration:
   target_fpr: 0.003

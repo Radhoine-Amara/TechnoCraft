@@ -17,6 +17,7 @@ import pandas as pd
 
 from satim.live.detect import channels
 from satim.pipeline import explain
+from satim.pipeline.impact import level_without_value
 
 CONFIRMING = "S2_volume"
 WARNING_SIGNALS = ("S3_decline", "S6_reversal", "S2_amount")
@@ -51,7 +52,17 @@ def _open_day_rows(scored: pd.DataFrame, day: date, detection: Mapping[str, Any]
             continue
         signal = CONFIRMING if CONFIRMING in found else max(found, key=found.get)
         level = "confirmed" if signal == CONFIRMING else "early_warning"
-        picked.append(row.copy().to_dict() | {"signal_type": signal, "level": level})
+        picked.append(
+            row.copy().to_dict()
+            | {
+                "signal_type": signal,
+                "level": level,
+                # a half-finished day has no meaningful value yet: the type's minimum level
+                "criticality": level_without_value(signal, detection),
+                "value_reference_dzd": None,
+                "impact_dzd": None,
+            }
+        )
     return pd.DataFrame(picked)
 
 

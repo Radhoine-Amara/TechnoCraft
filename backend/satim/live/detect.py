@@ -14,6 +14,7 @@ import pandas as pd
 
 from satim.pipeline import explain, features
 from satim.pipeline.detector import run_detector
+from satim.pipeline.impact import add_criticality
 from satim.pipeline.scoring import add_confidence, score_from_config
 
 TX_COLUMNS = (
@@ -62,6 +63,7 @@ def score_live(
     daily = features.add_calendar(daily, holidays)
     det = run_detector(daily, dict(detection), chans)
     scored = add_confidence(score_from_config(det, dict(detection)), dict(detection))
+    scored = add_criticality(scored, detection)  # before filtering: it needs the history
     return scored[scored["day"] >= start].reset_index(drop=True)
 
 
