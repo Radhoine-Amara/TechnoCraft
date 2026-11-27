@@ -377,6 +377,35 @@ class Backtest(BaseModel):
     rows: list[BacktestRow] = Field(description="One per merchant.")
 
 
+class BriefSection(BaseModel):
+    id: Literal["overview", "anomalies", "incidents", "outlook", "notes"]
+    title: str
+    items: list[str] = Field(description="Ready-to-print sentences.")
+
+
+class BriefEvidence(BaseModel):
+    anomaly_id: str
+    day: date
+    signal_label: str
+    criticality: Criticality
+    explanation: str
+    recommended_action: str
+    owner_team: str
+    transactions_query: str
+
+
+class MerchantBrief(BaseModel):
+    merchant_id: str
+    category: str | None
+    generated_at: str = Field(description="UTC timestamp, ISO 8601.")
+    window: Window = Field(description="The last 30 data days.")
+    sections: list[BriefSection]
+    kpis: Kpis
+    incidents: list[Incident]
+    evidence: list[BriefEvidence] = Field(description="Flagged days, newest first.")
+    outlook: Forecast
+
+
 class ModelMetrics(BaseModel):
     model_name: str = Field(description="e.g. `B1_statistical` (submitted) or a rejected one.")
     split_name: str = Field(description="Evaluation set or fold, e.g. `train_labelled`.")
