@@ -70,7 +70,8 @@ Rules:
 3. Use neutral words: "unusual activity", "incident", "declined payments". Do not speculate about
    anyone's intent.
 4. Reply in {language_name}.
-5. Be short: at most 5 sentences, or a short list. Mention the period the figures cover.
+5. Be brief: at most 3 short sentences, or a list of at most 5 short items. Mention the
+   period the figures cover. Do not repeat the question or add a closing remark.
 6. If the tools cannot answer, say so plainly.
 7. Do not add conclusions the tool results do not state. For example, never say everything is
    normal unless a tool result says so.
