@@ -36,6 +36,13 @@ class Settings(BaseSettings):
     live_db_path: Path = REPO_ROOT / "data" / "processed" / "live.sqlite"
     # Key of the system that sends live payments (X-API-Key). Demo default; replace in .env.
     live_api_key: str = Field(default="live-demo-key", min_length=1)
+    # Alert email (config/notifications.yaml): mode and server can be set here instead.
+    notify_mode: str | None = None  # dry_run | smtp
+    smtp_host: str | None = None
+    smtp_port: int | None = None
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_sender: str | None = None
     # Local model server for Ask SATIM; None = the url in config/assistant.yaml.
     llm_url: str | None = None
     pan_secret: str = Field(min_length=1)

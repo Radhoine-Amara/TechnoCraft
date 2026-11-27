@@ -97,3 +97,25 @@ def test_available_needs_the_model_and_is_cached(server):
     stub.tags = ["m:1"]
     assert client.available() is False  # cached for health_cache_seconds
     assert _client(url).available() is True
+
+
+def test_warm_up_loads_the_model_and_keeps_it(server):
+    url, stub = server
+    stub.reply = (200, {"done": True})
+    assert _client(url, keep_alive="24h").warm_up() is True
+    assert stub.seen[-1] == {"model": "m:1", "keep_alive": "24h"}
+
+
+def test_warm_up_never_fails_the_app():
+    assert _client("http://127.0.0.1:9").warm_up() is False
+
+
+def test_an_answer_cut_by_the_length_limit_ends_at_a_full_sentence(server):
+    url, stub = server
+    stub.reply = (
+        200,
+        {"message": {"content": "First point. Second point. Thir"}, "done_reason": "length"},
+    )
+    assert _client(url).chat([], [])["content"] == "First point. Second point."
+    stub.reply = (200, {"message": {"content": "Complete answer. Done."}, "done_reason": "stop"})
+    assert _client(url).chat([], [])["content"] == "Complete answer. Done."

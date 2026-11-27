@@ -1,10 +1,4 @@
 import axios from "axios";
-import {
-  mockCreateContact,
-  mockDeleteContact,
-  mockGetContacts,
-  mockGetNotifications,
-} from "./notifyMock";
 
 const TOKEN_STORAGE_KEY = "satim_auth_token";
 
@@ -446,19 +440,30 @@ export async function downloadReportSummaryCsv(params = {}, signal) {
   }
 }
 
-// Email & SMS Contacts + Notification Log (local preview until /contacts & /notifications land in openapi.json)
-export async function getContacts(actor) {
-  return mockGetContacts(actor, getAuthToken(), ApiError);
+// Email & SMS Contacts + Notification Log. The server checks the role and the category;
+// `actor` is kept in the signatures for the page but not needed here.
+export const getContacts = (_actor, signal) => getJson("/api/v1/contacts", undefined, signal);
+
+export function createContact(payload) {
+  // empty fields are "not given", never an empty address
+  const blankToNull = (v) => (typeof v === "string" && v.trim() === "" ? null : v);
+  return postJson("/api/v1/contacts", {
+    ...payload,
+    email: blankToNull(payload.email),
+    phone: blankToNull(payload.phone),
+  });
 }
 
-export async function createContact(payload, actor) {
-  return mockCreateContact(payload, actor, getAuthToken(), ApiError);
+export async function deleteContact(contactId) {
+  try {
+    await http.delete(`/api/v1/contacts/${encodeURIComponent(contactId)}`);
+  } catch (err) {
+    toApiError(err);
+  }
 }
 
-export async function deleteContact(contactId, actor) {
-  mockDeleteContact(contactId, actor, getAuthToken(), ApiError);
-}
+export const sendTestMessage = (contactId) =>
+  postJson(`/api/v1/contacts/${encodeURIComponent(contactId)}/test`, {});
 
-export async function getNotifications(params = {}, actor) {
-  return mockGetNotifications(params, actor, getAuthToken(), ApiError);
-}
+export const getNotifications = (params = {}, _actor, signal) =>
+  getJson("/api/v1/notifications", params, signal);

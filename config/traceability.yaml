@@ -271,3 +271,10 @@ requirements:
       - tests/pipeline/test_impact.py::test_a_loss_is_ranked_by_the_money_missing
       - tests/pipeline/test_impact.py::test_each_type_has_a_minimum_level
       - tests/pipeline/test_impact.py::test_later_days_never_change_an_earlier_level
+  - id: NOT-1
+    title: Alert contacts per category and messages for final live alerts (email, simulated SMS)
+    endpoints: [GET /api/v1/contacts, POST /api/v1/contacts, GET /api/v1/notifications]
+    tests:
+      - tests/api/test_notifications.py::test_contact_details_are_never_shown_in_full
+      - tests/api/test_notifications.py::test_a_manager_manages_only_their_category
+      - tests/api/test_notifications.py::test_final_live_alerts_send_one_message_per_contact_and_channel

@@ -4,24 +4,21 @@ import { downloadReportSummaryCsv, getReportSummary, isAbortError } from "../api
 import ExplainedByBadges from "../components/ExplainedByBadges";
 import { ErrorBanner, Panel, Select, Skeleton } from "../components/ui";
 import { useAuth } from "../context/useAuth";
-import { addDays, daysBetween, fmtDay, fmtDzd, fmtIsoDateTime, fmtNum, fmtRate } from "../lib/format";
+import {
+  addDays,
+  categoryNames,
+  daysBetween,
+  fmtDay,
+  fmtDzd,
+  fmtIsoDateTime,
+  fmtNum,
+  fmtRate,
+} from "../lib/format";
 
 export default function ReportsPage({ filterState, onRetryMeta }) {
   const { isManager, category: managerCategory } = useAuth();
   const meta = filterState?.data;
-  const categories = useMemo(
-    () =>
-      meta?.categories || [
-        "telecom",
-        "electronics",
-        "food",
-        "groceries",
-        "health",
-        "retail",
-        "travel",
-      ],
-    [meta]
-  );
+  const categories = useMemo(() => categoryNames(meta?.categories), [meta]);
   const merchants = useMemo(() => meta?.merchants || [], [meta]);
 
   const [scope, setScope] = useState(() =>

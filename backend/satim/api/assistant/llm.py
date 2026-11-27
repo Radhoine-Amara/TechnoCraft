@@ -9,6 +9,15 @@ import urllib.request
 from typing import Any
 
 
+def complete_sentences(text: str) -> str:
+    """``text`` cut after its last complete sentence (an answer stopped by the length limit)."""
+    ends = [text.rfind(mark) for mark in (". ", ".\n", "! ", "? ", "\n")]
+    end = max(ends)
+    if text.rstrip().endswith((".", "!", "?")):
+        return text.rstrip()
+    return text[: end + 1].rstrip() if end > 0 else text.rstrip()
+
+
 class LlmUnavailable(RuntimeError):
     """The local model server is down, too slow, or does not have the model (API: 503)."""
 
@@ -70,7 +79,21 @@ class OllamaClient:
         )
         if "message" not in body:
             raise LlmUnavailable(str(body.get("error", "no message in reply")))
-        return body["message"]
+        message = body["message"]
+        if body.get("done_reason") == "length" and message.get("content"):
+            message = {**message, "content": complete_sentences(message["content"])}
+        return message
+
+    def warm_up(self) -> bool:
+        """Load the model now (and keep it loaded), so the first question does not wait for it.
+        Never raises: the assistant simply stays slower on its first answer."""
+        try:
+            self._post(
+                "/api/generate", {"model": self.model, "keep_alive": self.keep_alive}, self.timeout
+            )
+        except (LlmUnavailable, LlmFailed):
+            return False
+        return True
 
     def available(self) -> bool:
         """The server answers and has the model (cached briefly)."""
