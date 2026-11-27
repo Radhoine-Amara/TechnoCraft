@@ -307,9 +307,7 @@
             "enum": [
               "auto",
               "en",
-              "fr",
-              "ar",
-              "dz"
+              "fr"
             ],
             "title": "Lang",
             "type": "string"

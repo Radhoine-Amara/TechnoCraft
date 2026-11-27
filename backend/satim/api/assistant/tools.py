@@ -93,12 +93,52 @@ def _link(path: str, **query: Any) -> str:
 # --- tools --------------------------------------------------------------------------------------
 
 
+def _channel(ctx: Context, value: Any) -> tuple[str, str] | None:
+    """A channel given as code ("pos") or label ("POS terminal"), as (code, label)."""
+    if value in (None, ""):
+        return None
+    labels = load_config("cleaning", ctx.settings).get("channel_labels", {})
+    wanted = str(value).strip().casefold()
+    for code, label in labels.items():
+        if wanted in (code.casefold(), label.casefold()):
+            return code, label
+    raise ToolError(f"unknown channel {value!r}; use one of {sorted(labels.values())}")
+
+
+def _category(ctx: Context, value: Any) -> str | None:
+    """A merchant category by exact or partial name. Unknown names are an error, never a silent
+    zero (the model once asked for "grocery" and reported 0 payments)."""
+    if value in (None, ""):
+        return None
+    names = [
+        r[0]
+        for r in ctx.con.execute(
+            "SELECT DISTINCT category FROM merchants WHERE category IS NOT NULL ORDER BY 1"
+        ).fetchall()
+    ]
+    wanted = str(value).strip().casefold()
+    exact = [n for n in names if n.casefold() == wanted]
+    partial = [n for n in names if wanted in n.casefold()]
+    if exact or len(partial) == 1:
+        return (exact or partial)[0]
+    raise ToolError(f"unknown category {value!r}; use one of {names}")
+
+
 def network_kpis(ctx: Context, args: dict) -> dict:
     f = _window(args)
+    scope = []
+    if channel := _channel(ctx, args.get("channel")):
+        f = replace(f, channel=channel[0])
+        scope.append(f"channel: {channel[1]}")
+    if category := _category(ctx, args.get("category")):
+        f = replace(f, category=category)
+        scope.append(f"category: {category}")
     k = overview.kpis(ctx.con, f)
     w = k["window"]
     link = _link("/overview/kpis", **{"from": w["start"], "to": w["end"]})
     return {
+        # always stated, so figures are never attributed to the wrong channel or category
+        "scope": ", ".join(scope) or "all channels and categories",
         "period": f"{w['start']} to {w['end']}",
         "compared_with": k["reference_label"],
         "payments": _n(k["tx_count"]),
@@ -126,10 +166,17 @@ def breakdown(ctx: Context, args: dict) -> dict:
         raise ToolError("by must be channel or category")
     labels = load_config("cleaning", ctx.settings).get("channel_labels", {})
     b = overview.breakdown(ctx.con, _window(args), by, labels if by == "channel" else {})
-    rows = sorted(b["rows"], key=lambda r: -r["tx_count"])[: ctx.max_rows]
+    rows = sorted(b["rows"], key=lambda r: (-r["tx_count"], r["label"]))[: ctx.max_rows]
+    with_tx = [r for r in rows if r["tx_count"]]
     return {
         "period": f"{b['window']['start']} to {b['window']['end']}",
         "by": by,
+        # stated outright: the model misread "largest" from the list (named the 2nd row)
+        "largest_by_payments": rows[0]["label"] if rows else None,
+        "highest_decline_rate": (
+            max(with_tx, key=lambda r: r["reject_rate"])["label"] if with_tx else None
+        ),
+        "rows_sorted_by": "payments, largest first",
         "rows": [
             {
                 "name": r["label"],
@@ -325,24 +372,38 @@ def merchant_forecast(ctx: Context, args: dict) -> dict:
     out = forecasts.outlook(ctx.con, mid, 7)
     if out is None:
         raise ToolError(f"no outlook for {mid}")
+    days = [
+        {
+            "day": str(r["day"]),
+            "expected_payments": _n(r["yhat"]),
+            "low": _n(r["lo"]),
+            "high": _n(r["hi"]),
+            "holiday": r["holiday_name"] if r["is_holiday"] else None,
+        }
+        for r in out["forecast"]
+    ]
+    rounded = [round(r["yhat"]) for r in out["forecast"]]
+    busiest, quietest = rounded.index(max(rounded)), rounded.index(min(rounded))
+    total = _n(sum(rounded))  # the sum of the daily figures as shown
     return {
         "series": mid or "whole network",
         "method": out["model"],
         "range_level_pct": round(100 * out["interval_level"]),
-        "next_7_days": [
-            {
-                "day": str(r["day"]),
-                "expected_payments": round(r["yhat"]),
-                "low": round(r["lo"]),
-                "high": round(r["hi"]),
-                "holiday": r["holiday_name"] if r["is_holiday"] else None,
-            }
-            for r in out["forecast"]
-        ],
+        # summaries stated outright: the model garbled ranges when reading the daily rows
+        "expected_total_payments": total,
+        "busiest_day": {
+            "day": days[busiest]["day"],
+            "expected": days[busiest]["expected_payments"],
+        },
+        "quietest_day": {
+            "day": days[quietest]["day"],
+            "expected": days[quietest]["expected_payments"],
+        },
+        "next_7_days": days,
         "_evidence": [
             {
                 "label": f"Outlook {mid or 'network'}",
-                "value": f"{round(sum(r['yhat'] for r in out['forecast'])):,} payments in 7 days",
+                "value": f"{total} payments in 7 days",
                 "link": _link("/forecasts", merchant_id=mid),
             }
         ],
@@ -370,10 +431,15 @@ TOOLS: dict[str, tuple[dict, Callable[[Context, dict], dict]]] = {
     "network_kpis": (
         _spec(
             "network_kpis",
-            "Network totals for a period (default: last 7 days of data): payments, "
-            "accepted value, approved/declined/cancelled shares, active merchants, change vs the "
-            "previous period, flagged merchant-days.",
-            _DATES,
+            "Totals for the whole network, or for one channel or category (default period: "
+            "last 7 days of data): payments, declined payments, accepted value, approved/"
+            "declined/cancelled shares, active merchants, change vs the previous period, flagged "
+            "merchant-days. The result's `scope` says what the figures cover.",
+            {
+                **_DATES,
+                "channel": {"type": "string", "description": "Optional, e.g. pos or POS terminal."},
+                "category": {"type": "string", "description": "Optional merchant category."},
+            },
         ),
         network_kpis,
     ),

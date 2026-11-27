@@ -50,7 +50,7 @@ Conventions used by every endpoint:
 | `GET /meta/traceability` | d, **live** | `{run_id, submission_sha256, submission_file_sha256, submission_matches_run, requirements:[{id, title, endpoints[], tests[]}]}` (32 requirements; map in `config/traceability.yaml`) |
 
 ### Ask SATIM — **live**
-`POST /api/v1/assistant/ask` with body `{question (1-500 chars), lang: auto|en|fr|ar|dz}` returns
+`POST /api/v1/assistant/ask` with body `{question (1-500 chars), lang: auto|en|fr}` returns
 `{answer, refused, reason, evidence:[{label, value, link}], tools_used[], engine: "llm", model}`.
 - `reason` is one of `cardholder`, `off_topic`, `vocabulary`, `ungrounded`, `too_many_steps` or
   `model_error`. When `refused` is true, `answer` is a fixed, safe message in the question's
@@ -59,7 +59,10 @@ Conventions used by every endpoint:
   loads. Use a 2-minute client timeout.
 - `503`: the local model is not running. `GET /health` reports `llm: up|down` (it was always
   `disabled` before).
-- Darija questions are answered in French.
+- English and French only. `lang` no longer accepts `ar` or `dz` (422). Answers in any other script
+  are refused (`model_error`).
+- Period words ("yesterday", "cette semaine", "since 1 November", "en octobre") are turned into dates
+  in code before the model runs.
 
 ### Incident (milestone b)
 ```text

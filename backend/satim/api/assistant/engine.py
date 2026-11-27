@@ -10,7 +10,7 @@ from typing import Any, Protocol
 
 import duckdb
 
-from satim.api.assistant import guard
+from satim.api.assistant import guard, periods
 from satim.api.assistant.llm import LlmFailed
 from satim.api.assistant.tools import TOOLS, Context, run_tool
 from satim.api.repositories import meta
@@ -25,9 +25,6 @@ REFUSALS = {
         "en": "The assistant could not finish this answer. Please rephrase the question or try "
         "again.",
         "fr": "L'assistant n'a pas pu terminer cette réponse. Reformulez la question ou réessayez.",
-        "ar": "لم يتمكن المساعد من إكمال الإجابة. أعد صياغة السؤال أو حاول مرة أخرى.",
-        "dz": "L'assistant ma kmelch had la réponse. 3awed sa9si b tariqa okhra wla jarreb "
-        "marra okhra.",
     },
     "cardholder": {
         "en": "I can't help with individual cards or cardholders. I only analyse merchant-level "
@@ -35,19 +32,12 @@ REFUSALS = {
         "fr": "Je ne peux pas répondre sur une carte ou un porteur en particulier. J'analyse "
         "uniquement l'activité des commerçants. Posez une question sur un commerçant, un canal "
         "ou un incident.",
-        "ar": "لا يمكنني الإجابة عن بطاقة أو حاملها. أحلّل فقط نشاط التجار. اسأل عن تاجر أو قناة "
-        "دفع أو حادثة.",
-        "dz": "Ma n9derch nhder 3la carte wla 3la mol carte. Nchouf ghir l'activité ta3 les "
-        "commerçants. Sa9sini 3la commerçant, canal wla incident.",
     },
     "off_topic": {
         "en": "That is outside what I can help with. I answer questions about payment volumes, "
         "decline rates, incidents and merchant health.",
         "fr": "Cette question sort de mon domaine. Je réponds sur les volumes de paiement, les "
         "refus, les incidents et la santé des commerçants.",
-        "ar": "هذا السؤال خارج مجالي. أجيب عن حجم المدفوعات ونسب الرفض والحوادث وصحة التجار.",
-        "dz": "Had sou2al machi f domaine ta3i. Nejaweb 3la les paiements, les refus, les "
-        "incidents w la santé ta3 les commerçants.",
     },
     "vocabulary": {
         "en": "I describe unusual activity and incidents, not intent. Please rephrase, for "
@@ -55,25 +45,16 @@ REFUSALS = {
         "fr": "Je décris des activités inhabituelles et des incidents, pas des intentions. "
         "Reformulez, par exemple : « Quels commerçants ont une activité inhabituelle cette "
         "semaine ? »",
-        "ar": "أصف النشاط غير المعتاد والحوادث فقط. أعد صياغة السؤال، مثلاً: أي التجار لديهم نشاط "
-        "غير معتاد هذا الأسبوع؟",
-        "dz": "Nwasef ghir l'activité li machi normale w les incidents. 3awed sa9si, par "
-        "exemple: chkoun les commerçants li 3andhom activité machi normale had la semaine?",
     },
     "ungrounded": {
         "en": "I could not produce an answer backed by the data. Please try a more specific "
         "question, or check the dashboard pages linked below.",
         "fr": "Je n'ai pas pu produire une réponse fondée sur les données. Essayez une question "
         "plus précise, ou consultez les pages liées ci-dessous.",
-        "ar": "لم أتمكن من إعطاء إجابة مدعومة بالبيانات. جرّب سؤالاً أدق أو راجع الصفحات أدناه.",
-        "dz": "Ma qdertch n3tik jaweb mbni 3la les données. Jarreb sou2al plus précis, wla "
-        "chouf les pages li lteht.",
     },
     "too_many_steps": {
         "en": "That question needs too many steps. Please split it into smaller questions.",
         "fr": "Cette question demande trop d'étapes. Découpez-la en questions plus simples.",
-        "ar": "هذا السؤال يحتاج خطوات كثيرة. قسّمه إلى أسئلة أبسط.",
-        "dz": "Had sou2al yesta7a9 bezzaf les étapes. 9essmo l des questions sghar.",
     },
 }
 
@@ -95,8 +76,33 @@ Rules:
    normal unless a tool result says so.
 8. You can only read data. You cannot change, delete or export anything.
 
-The data ends on {last_day}. "Last week" or "recently" means the 7 days ending {last_day},
-which is what the tools return when no dates are given. Merchant ids look like MER-1000."""
+Which tool to use (examples):
+- "How many payments yesterday?" / "Combien de paiements hier ?" -> network_kpis with the dates
+- "What is the network decline rate?" / "Quel est le taux de refus du réseau ?" -> network_kpis
+- "How many payments through POS terminals?" -> network_kpis with channel "pos" (check `scope`)
+- "Which category / channel had the most payments?" -> breakdown, then `largest_by_payments`
+  (never answer "most" or "highest" from network_kpis: it covers one scope only)
+- "Decline rate for each channel?" / "Taux de refus par catégorie ?" -> breakdown (by channel or
+  category). Use `largest_by_payments` and `highest_decline_rate` as given.
+- "What should I handle first?" / "Quels incidents sont ouverts ?" -> top_incidents; name the
+  incident, its merchants, the owner team and the first action
+- "Which merchants are in bad shape?" / "Quels commerçants vont mal ?" -> lowest_health_merchants
+- "How is MER-1000 doing?" / "Comment va MER-1000 ?" -> merchant_summary; give its payments,
+  declined share and health score
+- "Unusual activity this week?" / "Activité inhabituelle ?" -> list_anomalies
+- "How many critical days?" / "Combien de jours critiques ?" -> list_anomalies; use
+  `all_levels_in_period`
+- "Why was MER-1000 flagged on 2026-11-02?" -> explain_anomaly with anomaly_id "MER-1000-2026-11-02"
+- "What do you expect next week?" / "Prévisions pour MER-1000 ?" -> merchant_forecast; give
+  `expected_total_payments` and the busiest day
+
+The data ends on {last_day}. Without dates the tools cover the 7 days ending {last_day}.
+Merchant ids look like MER-1000.{period_hint}"""
+
+PERIOD_HINT = (
+    "\n\nThe question refers to {label}: from {start} to {end}. Pass date_from={start} and "
+    "date_to={end} to every tool that accepts dates."
+)
 
 
 class Llm(Protocol):
@@ -109,58 +115,31 @@ def load_settings(settings: Settings) -> dict:
     return load_config("assistant", settings)
 
 
-LANGUAGE_NAMES = {
-    "en": "English",
-    "fr": "French",
-    "ar": "Arabic",
-    # The 7B model understands Darija but loops or switches to Chinese when asked to write it
-    # (seen in testing), so Darija questions are answered in simple French.
-    "dz": "simple French (the user writes Algerian Darija, which you understand)",
-}
-# Scripts that never belong in an answer (the model's fallback languages).
+LANGUAGE_NAMES = {"en": "English", "fr": "French"}
+# Answers must be in Latin script: other scripts are the model's fallback languages.
 _FOREIGN_SCRIPT = re.compile(
     "["
-    + chr(0x3040)
-    + "-"
-    + chr(0x30FF)  # Japanese
-    + chr(0x3400)
-    + "-"
-    + chr(0x9FFF)  # Chinese
-    + chr(0xAC00)
-    + "-"
-    + chr(0xD7AF)  # Korean
-    + chr(0x0400)
-    + "-"
-    + chr(0x04FF)  # Cyrillic
+    + chr(0x0400) + "-" + chr(0x04FF)  # Cyrillic
+    + chr(0x0600) + "-" + chr(0x06FF)  # Arabic
+    + chr(0x3040) + "-" + chr(0x30FF)  # Japanese
+    + chr(0x3400) + "-" + chr(0x9FFF)  # Chinese
+    + chr(0xAC00) + "-" + chr(0xD7AF)  # Korean
     + "]"
+)  # fmt: skip
+_FRENCH = re.compile(
+    r"\b(quels?|quelles?|combien|commer[cç]ants?|semaine|est-ce|pourquoi|comment|le|la|les|des|"
+    r"du|hier|depuis|refus|il|est|sont|ont|paiements?|taux|avec|pour|dans|une|aux|selon)\b"
 )
 
 
 def script_ok(answer: str, lang: str) -> bool:
-    """The answer is written in the expected script for the question's language."""
-    if _FOREIGN_SCRIPT.search(answer):
-        return False
-    return bool(_ARABIC.search(answer)) if lang == "ar" else True
-
-
-_ARABIC = re.compile("[" + chr(0x0600) + "-" + chr(0x06FF) + "]")
-_DARIJA = re.compile(
-    r"\b(chhal|ch7al|kifach|kifah|wach|wech|wesh|kayen|kayn|kanet|kanou|bezzaf|3lach|"
-    r"lyoum|ghodwa|fatet|rahom|rahi|dyal|ta3|nta3|hadi|hadou|chkoun|win|wa9tach|kima)\b"
-)
-_FRENCH = re.compile(
-    r"\b(quels?|quelles?|combien|commer[cç]ants?|semaine|est-ce|pourquoi|le|la|les|des|du)\b"
-)
+    """The answer is written in Latin script (English or French)."""
+    return not _FOREIGN_SCRIPT.search(answer)
 
 
 def language(text: str) -> str:
-    """Language of the question: ``ar`` (Arabic script), ``dz`` (Darija in Latin letters),
-    ``fr`` or ``en``. Darija is checked before French because it borrows French words."""
-    if _ARABIC.search(text):
-        return "ar"
+    """``fr`` or ``en`` (the default). Answers are given in English or French only."""
     folded = guard.fold(text)
-    if _DARIJA.search(folded):
-        return "dz"
     if _FRENCH.search(folded) or re.search(r"[éèêàçù]", text.lower()):
         return "fr"
     return "en"
@@ -216,14 +195,19 @@ def ask(
     if reason:
         return _refused(reason, lang, model)
 
-    _, last_day = meta.date_range(con)
+    first_day, last_day = meta.date_range(con)
+    last_day = last_day or date.today()
+    period = periods.resolve(question, last_day, first_day or last_day, meta.test_start(con))
+    hint = (
+        PERIOD_HINT.format(label=period.label, start=period.start, end=period.end) if period else ""
+    )
     ctx = Context(con, settings, int(cfg["max_rows_per_tool"]))
     specs = [spec for spec, _ in TOOLS.values()]
     messages: list[dict] = [
         {
             "role": "system",
             "content": SYSTEM_PROMPT.format(
-                last_day=last_day or date.today(), language_name=LANGUAGE_NAMES[lang]
+                last_day=last_day, language_name=LANGUAGE_NAMES[lang], period_hint=hint
             ),
         },
         {"role": "user", "content": question},

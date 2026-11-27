@@ -60,6 +60,8 @@ ollama pull qwen2.5:7b-instruct
 - Override the address with `SATIM_LLM_URL`.
 - Without the model, the rest of the dashboard works, and the assistant shows "not running".
 - A GPU with 6 GB or more keeps answers at a few seconds.
+- Score a model on the 51 benchmark questions (English, French, safety) with the stack running:
+  `docker compose exec api python -m satim.api.assistant.benchmark --model qwen2.5:7b-instruct`.
 
 ## Run the dashboard without Docker
 

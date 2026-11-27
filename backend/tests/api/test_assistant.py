@@ -6,6 +6,7 @@ A scripted fake replaces the model, so these tests are deterministic and need no
 from __future__ import annotations
 
 import hashlib
+from datetime import date, timedelta
 
 import pytest
 
@@ -194,16 +195,38 @@ def test_every_tool_returns_clean_json_on_real_data(client, name):
     [
         ("How many payments last week?", "en"),
         ("Quels commerçants ont une activité inhabituelle cette semaine ?", "fr"),
-        ("chhal men transaction kanet f la semaine li fatet?", "dz"),
-        ("كم عدد المعاملات الأسبوع الماضي؟", "ar"),
+        ("Comment va MER-1000 depuis hier ?", "fr"),
+        ("Why was MER-1000 flagged?", "en"),
     ],
 )
 def test_the_model_is_told_which_language_to_answer_in(client, use_llm, question, lang):
-    fake = use_llm(say("Done."), say("Done."))  # an Arabic question retries an English reply
+    fake = use_llm(say("Done."))
     _ask(client, question)
     system = fake.calls[0]["messages"][0]["content"]
     assert engine.language(question) == lang
-    assert engine.LANGUAGE_NAMES[lang] in system
+    assert f"Reply in {engine.LANGUAGE_NAMES[lang]}." in system
+
+
+def test_period_words_reach_the_model_as_dates(client, use_llm):
+    last = client.get("/api/v1/meta/filters").json()["date_max"]
+    fake = use_llm(say("Done."))
+    _ask(client, "How many payments yesterday?")
+    system = fake.calls[0]["messages"][0]["content"]
+    yesterday = str(date.fromisoformat(last) - timedelta(days=1))
+    assert f"date_from={yesterday} and date_to={yesterday}" in system
+
+
+def test_no_period_word_means_no_date_hint(client, use_llm):
+    fake = use_llm(say("Done."))
+    _ask(client, "Which merchants have the lowest health score?")
+    assert "date_from=" not in fake.calls[0]["messages"][0]["content"]
+
+
+def test_prompt_shows_an_example_for_every_tool(client, use_llm):
+    fake = use_llm(say("Done."))
+    _ask(client, "Hi")
+    system = fake.calls[0]["messages"][0]["content"]
+    assert all(f"-> {name}" in system for name in engine.TOOLS)
 
 
 def test_correction_names_the_wrong_numbers(client, use_llm):
@@ -227,11 +250,6 @@ def test_filtered_anomaly_list_still_reports_every_level(client):
     assert out["period"] and out["total_matching"] == out["all_levels_in_period"]["Low"]
 
 
-def test_darija_is_answered_in_french(client):
-    # the 7B model loops or switches to Chinese when asked to write Darija (seen in testing)
-    assert "French" in engine.LANGUAGE_NAMES["dz"]
-
-
 def test_a_model_error_mid_answer_is_a_polite_refusal_not_503(client, use_llm):
     use_llm(
         tool_call("network_kpis"),
@@ -252,10 +270,60 @@ def test_answer_in_the_wrong_script_is_retried_then_refused(client, use_llm):
     assert "上" not in body["answer"]
 
 
-def test_arabic_question_needs_an_arabic_answer(client, use_llm):
-    use_llm(say("There were incidents."), say("There were incidents."))
-    body = _ask(client, "ما هي الحوادث المفتوحة الآن؟").json()
+def test_arabic_script_answer_is_never_served(client, use_llm):
+    use_llm(say("هناك حوادث."), say("هناك حوادث."))
+    body = _ask(client, "What incidents are open?").json()
     assert body["refused"] is True and body["reason"] == "model_error"
+
+
+def test_only_english_and_french_are_accepted_as_lang(client):
+    assert client.post(URL, json={"question": "Hi", "lang": "ar"}).status_code == 422
+
+
+def test_breakdown_names_the_largest_and_highest_rows(client):
+    out = engine.run_tool_for_test(client.app.state.settings, "breakdown", {"by": "channel"})
+    rows = out["rows"]
+    assert out["largest_by_payments"] == rows[0]["name"]
+    assert out["highest_decline_rate"] == max(rows, key=lambda r: r["declined_pct"])["name"]
+
+
+def test_network_kpis_can_be_scoped_to_a_channel_and_says_so(client):
+    settings = client.app.state.settings
+    everything = engine.run_tool_for_test(settings, "network_kpis", {})
+    assert everything["scope"] == "all channels and categories"
+    for value in ("pos", "POS terminal", "pos terminal"):
+        pos = engine.run_tool_for_test(settings, "network_kpis", {"channel": value})
+        assert pos["scope"] == "channel: POS terminal", value
+        assert pos["payments"] != everything["payments"]
+    bad = engine.run_tool_for_test(settings, "network_kpis", {"channel": "teleport"})
+    assert "error" in bad
+
+
+def test_unknown_category_is_an_error_not_zero(client):
+    settings = client.app.state.settings
+    bad = engine.run_tool_for_test(settings, "network_kpis", {"category": "grocery"})
+    assert "error" in bad and "Food" in bad["error"]  # lists the valid names
+    good = engine.run_tool_for_test(settings, "network_kpis", {"category": "food"})
+    assert good["scope"] == "category: Food & Dining"  # a partial name is enough
+
+
+def test_forecast_states_total_and_extreme_days(client):
+    out = engine.run_tool_for_test(client.app.state.settings, "merchant_forecast", {})
+    days = out["next_7_days"]
+    total = sum(int(d["expected_payments"].replace(",", "")) for d in days)
+    assert out["expected_total_payments"] == f"{total:,}"
+    busiest = max(days, key=lambda d: int(d["expected_payments"].replace(",", "")))
+    assert out["busiest_day"] == {"day": busiest["day"], "expected": busiest["expected_payments"]}
+    assert set(out["quietest_day"]) == {"day", "expected"}
+
+
+def test_prompt_separates_network_and_breakdown_questions(client, use_llm):
+    fake = use_llm(say("Done."))
+    _ask(client, "Hi")
+    system = fake.calls[0]["messages"][0]["content"]
+    assert "Quel est le taux de refus du réseau ?" in system
+    assert "payments through POS" in system
+    assert "Combien de jours critiques ?" in system
 
 
 # --- the grounding check itself -----------------------------------------------------------------

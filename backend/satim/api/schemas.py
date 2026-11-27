@@ -49,7 +49,7 @@ class FilterOptions(BaseModel):
 
 class AssistantQuestion(BaseModel):
     question: str = Field(min_length=1, max_length=500)
-    lang: Literal["auto", "en", "fr", "ar", "dz"] = Field(
+    lang: Literal["auto", "en", "fr"] = Field(
         "auto", description="Language of refusal messages; the model replies in the question's."
     )
 
