@@ -265,3 +265,10 @@ Fine-tuning was rejected:
 **Evidence:** tests cover the lockout, expiry, restart, role checks on `POST /pipeline/runs` and that no password or token reaches disk.
 **Limits:** the demo passwords are public and follow from the username, so anyone who can reach the app can sign in as any account; acceptable only while the ports are bound to 127.0.0.1. No HTTPS, password change screen or single sign-on.
 **What would change our mind:** any deployment reachable from a network (then strong passwords or SATIM sign-in, over HTTPS).
+
+## DL-020 — Calendar entries lower criticality one level; they never hide or rescore (2026-11-27 19:33)
+**Options:** suppress explained anomalies · lower criticality and label them · label only.
+**Decision:** lower one level and show "Explained by event", applied when results are read. `higher` explains a payment-count surge only; `lower` explains drops only; fixed holidays count as `lower`. Silence, declines, cancellations and unusual amounts are never explained, because they point at a problem rather than a busy or quiet day. Moving holidays with approximate dates left the pipeline holiday file; the supervisor enters them (project owner's decision).
+**Evidence:** tests cover each matching rule, the never-softened signals, incidents, live alerts, and that the database and the submission are unchanged (`make verify`: MATCH). On the real data, an event on MER-7916's surge day (29 Oct) shows Critical → High with the score unchanged.
+**Limits:** an entry is trusted as entered (who and when are recorded). With `as_of`, entries are applied as they stand now. An event cannot teach the detector anything: it only changes how a flag is presented.
+**What would change our mind:** labelled event days showing that events should also change the expected level (then a forecast input, not a label).
