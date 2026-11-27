@@ -32,6 +32,7 @@ class MemberDay:
     signal_label: str
     criticality: str
     anomaly_score: float
+    confidence: float  # the engine's anomaly_scores.confidence (MD-09)
     n_tx: int
     lambda_adjusted: float | None
     n_declined: int
@@ -212,8 +213,8 @@ def _incident(
     top_action = actions.get(top.signal_type, {})
     impact = max(sum(member_impact(m) for m in members), float(cfg["impact_floor_dzd"]))
     severity = severity_of.get(top.criticality, lowest)
-    mean_score = sum(m.anomaly_score for m in members) / len(members)
-    confidence = min(1.0, max(float(cfg["confidence_floor"]), mean_score))
+    mean_confidence = sum(m.confidence for m in members) / len(members)
+    confidence = min(1.0, max(float(cfg["confidence_floor"]), mean_confidence))
     urgency = cfg["urgency"][phase]
     merchants = sorted({m.merchant_id for m in members})
     start = members[0].day

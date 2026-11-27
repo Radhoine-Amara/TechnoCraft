@@ -27,7 +27,7 @@ WITH cum AS (
 )
 SELECT e.merchant_id, CAST(e.day AS DATE) AS day, d.category,
        c.pos, c.ecommerce, c.mobile, c.contactless, c.transfer,
-       e.signal_type, e.signal_label, e.criticality, e.anomaly_score,
+       e.signal_type, e.signal_label, e.criticality, e.anomaly_score, s.confidence,
        d.n_tx, d.lambda_adjusted, d.n_declined, d.r0_decline, d.n_reversal, d.r0_reversal,
        coalesce(
            d.amt_ref_median, d.amt_median,
@@ -37,6 +37,7 @@ SELECT e.merchant_id, CAST(e.day AS DATE) AS day, d.category,
 FROM anomaly_explanations e
 JOIN merchant_daily d ON d.merchant_id = e.merchant_id AND d.day = e.day
 JOIN cum c ON c.merchant_id = e.merchant_id AND c.day = e.day
+JOIN anomaly_scores s ON s.merchant_id = e.merchant_id AND s.day = e.day
 WHERE CAST(e.day AS DATE) <= ?
 """
 _CHANNELS = ("pos", "ecommerce", "mobile", "contactless", "transfer")
@@ -73,6 +74,7 @@ def _inputs(con: duckdb.DuckDBPyConnection, as_of: date | None):
                 signal_label=r["signal_label"],
                 criticality=r["criticality"],
                 anomaly_score=float(r["anomaly_score"]),
+                confidence=float(r["confidence"]),
                 n_tx=int(r["n_tx"]),
                 lambda_adjusted=_num(r["lambda_adjusted"]),
                 n_declined=int(r["n_declined"]),

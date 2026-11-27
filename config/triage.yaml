@@ -55,7 +55,7 @@ incidents:
   min_group_merchants: 2   # merchants needed on the same day to form a category/channel incident
   channels: [pos, ecommerce, mobile, contactless, transfer]   # eligible for channel grouping
   severity: {Critical: 1.0, High: 0.75, Medium: 0.5, Low: 0.25}
-  confidence_floor: 0.1    # mean member anomaly_score is floored here
+  confidence_floor: 0.1    # mean member confidence (anomaly_scores.confidence) is floored here
   impact_floor_dzd: 1000   # no incident has zero impact
   recovery_band_z: 1.96    # next-day count within lambda +/- z*sqrt(lambda) counts as normal
   urgency:                 # each in [0.5, 1.0]

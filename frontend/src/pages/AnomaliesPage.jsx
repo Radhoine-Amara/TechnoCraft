@@ -13,6 +13,7 @@ import {
 import { getAnomalies, getAnomalyDetail, isAbortError } from "../api/client";
 import { Badge, ErrorBanner, Panel, Select, Skeleton } from "../components/ui";
 import {
+  BASELINE_LABELS,
   CRITICALITY_LEVELS,
   CRITICALITY_TONES,
   EVIDENCE_LABELS,
@@ -23,7 +24,6 @@ import {
 } from "../lib/format";
 
 const PAGE_SIZE = 20;
-const BASELINE_LABELS = { own: "Own history", network: "Network benchmark" };
 
 const SORT_OPTIONS = [
   { value: "day", label: "Day" },
@@ -335,10 +335,10 @@ export default function AnomaliesPage({
                         </td>
                         <td className="py-2.5 pr-3 whitespace-nowrap">{fmtDay(a.day)}</td>
                         <td className="py-2.5">
-                          {a.baseline_source === "network" ? (
-                            <Badge tone="blue">Network</Badge>
+                          {a.baseline_source && a.baseline_source !== "own" ? (
+                            <Badge tone="blue">{BASELINE_LABELS[a.baseline_source] ?? "Benchmark"}</Badge>
                           ) : (
-                            <span className="text-xs text-mist">{a.baseline_source || "own"}</span>
+                            <span className="text-xs text-mist">{BASELINE_LABELS.own}</span>
                           )}
                         </td>
                       </tr>
@@ -401,7 +401,9 @@ export default function AnomaliesPage({
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={CRITICALITY_TONES[detail.criticality] ?? "slate"}>{detail.criticality}</Badge>
                   <Badge tone="slate">{detail.signal_label}</Badge>
-                  {detail.baseline_source === "network" && <Badge tone="blue">Network Benchmark</Badge>}
+                  {detail.baseline_source && detail.baseline_source !== "own" && (
+                    <Badge tone="blue">{BASELINE_LABELS[detail.baseline_source] ?? "Benchmark"}</Badge>
+                  )}
                 </div>
 
                 <div>

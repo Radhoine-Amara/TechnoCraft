@@ -12,6 +12,8 @@ import MerchantReportModal from "../components/MerchantReportModal";
 import TimeseriesChart from "../components/TimeseriesChart";
 import { Badge, ErrorBanner, KpiCard, Panel, Select, Skeleton } from "../components/ui";
 import {
+  benchmarkBadge,
+  benchmarkNote,
   addDays,
   daysBetween,
   fmtDay,
@@ -399,8 +401,8 @@ export default function MerchantDetail({
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-xl font-semibold">{profile.merchant_id}</h1>
                     {profile.is_new_in_test && <Badge tone="blue">New in test</Badge>}
-                    {profile.health && (profile.health.is_new || profile.health.benchmark === "network") && (
-                      <Badge tone="blue">Network Benchmark</Badge>
+                    {benchmarkBadge(profile.health) && (
+                      <Badge tone="blue">{benchmarkBadge(profile.health)}</Badge>
                     )}
                   </div>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
@@ -410,10 +412,8 @@ export default function MerchantDetail({
                       Active {fmtDay(profile.first_seen)} – {fmtDay(profile.last_seen)}
                     </span>
                   </p>
-                  {profile.health?.benchmark === "network" && (
-                    <p className="mt-1 text-xs text-mist">
-                      Limited merchant history: expected baseline is anchored to the network benchmark.
-                    </p>
+                  {benchmarkNote(profile.health?.benchmark) && (
+                    <p className="mt-1 text-xs text-mist">{benchmarkNote(profile.health.benchmark)}</p>
                   )}
                 </div>
 

@@ -16,6 +16,7 @@ import IncidentQueue from "../components/IncidentQueue";
 import TimeseriesChart from "../components/TimeseriesChart";
 import { Badge, ErrorBanner, KpiCard, Panel, Skeleton } from "../components/ui";
 import {
+  benchmarkBadge,
   CRITICALITY_LEVELS,
   CRITICALITY_TONES,
   daysBetween,
@@ -454,9 +455,7 @@ export default function CommandCenter({
                         <span className="flex flex-wrap items-center gap-1.5">
                           <span className="font-medium text-slate-100">{m.merchant_id}</span>
                           <Badge tone={h.tone}>{h.label}</Badge>
-                          {(m.is_new || m.benchmark === "network") && (
-                            <Badge tone="blue">New · Network Benchmark</Badge>
-                          )}
+                          {benchmarkBadge(m) && <Badge tone="blue">{benchmarkBadge(m)}</Badge>}
                         </span>
                         <span className="mt-0.5 block truncate text-xs text-mist">
                           {m.category || "Uncategorized"} · {fmtNum(m.tx_count)} txns · {fmtRate(m.decline_rate)} declined

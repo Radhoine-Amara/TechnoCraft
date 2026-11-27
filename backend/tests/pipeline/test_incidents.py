@@ -39,6 +39,7 @@ def _member(mid="M1", day=D, **kw) -> MemberDay:
         ticket=1000.0,
     )
     base.update(kw)
+    base.setdefault("confidence", base["anomaly_score"])  # same unless a test says otherwise
     return MemberDay(**base)
 
 
@@ -143,6 +144,16 @@ def test_priority_is_the_product_of_components(cfg):
     assert inc["priority_score"] == pytest.approx(expected)
     assert c["impact_dzd_at_risk"] == pytest.approx(18 * 1000.0)  # 20 expected - 2 seen
     assert c["severity"] == 0.75 and c["confidence"] == pytest.approx(0.8)
+
+
+def test_confidence_comes_from_the_engine_column_not_the_score(cfg):  # MD-09
+    ms = [
+        _member("M1", anomaly_score=0.9, confidence=0.45),
+        _member("M2", anomaly_score=0.7, confidence=0.55),
+    ]
+    (inc,) = _build(ms, cfg)
+    assert inc["priority_components"]["confidence"] == pytest.approx(0.5)  # mean confidence
+    assert [m["anomaly_score"] for m in inc["members"]] == [0.9, 0.7]  # scores stay as stored
 
 
 def test_ranks_are_strict_and_contiguous(cfg):

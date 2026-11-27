@@ -252,3 +252,9 @@ Fine-tuning was rejected:
 **Decision:** commit the regenerated file (approved by the project owner). It supersedes the checksum quoted in earlier entries.
 **Evidence:** `make pipeline` on the official files gives SHA-256 `69c7873df23ab40eb22d521f20849d054ba508a1eff51fafedba49e1fa6c24f3` (was `0f370b3d5fbc25e15283ad809c419c66c9dfb6a6557658b5c7f0d120ab4f2943`). Exactly 5 of 711 rows differ, all `anomaly_score` values of MER-6060 on 3, 5, 7, 8 and 9 Nov (MD-08). No `is_anomaly` flag changes, so the training metrics are unchanged. Nothing was edited by hand.
 **What would change our mind:** this file having already been submitted, or an audit run that does not reproduce it.
+
+## DL-018 — Incident ranking uses the engine's confidence (not the anomaly score) (2026-11-27 17:24)
+**Options:** keep the mean `anomaly_score` as the stand-in (DL-010) · use the mean `anomaly_scores.confidence` published by the engine (MD-09).
+**Decision:** use the confidence column, keeping the 0.1 floor. This replaces the `confidence` line of DL-010.
+**Evidence:** on the official data, 1 of 15 incidents changes score (MER-6928, 4 Sep, network reference: confidence 0.507 → 0.304); no rank moves. Tests change the column in a database copy and check the queue follows it.
+**What would change our mind:** calibrated cold-start weights from labelled incidents.

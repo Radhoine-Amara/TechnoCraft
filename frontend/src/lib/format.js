@@ -161,6 +161,35 @@ export const EVIDENCE_LABELS = {
   holiday_name: "Public holiday",
 };
 
+// The reference a merchant-day was judged against (`baseline_source`, and `benchmark` on merchants).
+export const BASELINE_LABELS = {
+  own: "Own history",
+  own_history: "Own history",
+  peer_category_channel: "Category and channel peers",
+  peer_category: "Category peers",
+  network: "Network benchmark",
+  none: "Not enough data yet",
+};
+
+const FALLBACK_SOURCES = {
+  peer_category_channel: "merchants in the same category with the same main channel",
+  peer_category: "merchants in the same category",
+  network: "the whole network",
+};
+
+/** Short badge for a merchant with limited history, or null for an established one. */
+export function benchmarkBadge(merchant) {
+  if (!merchant) return null;
+  if (FALLBACK_SOURCES[merchant.benchmark]) return BASELINE_LABELS[merchant.benchmark];
+  return merchant.is_new ? "New merchant" : null;
+}
+
+/** One sentence explaining a fallback reference, or null for own history. */
+export function benchmarkNote(benchmark) {
+  const source = FALLBACK_SOURCES[benchmark];
+  return source ? `Limited merchant history: the expected level comes from ${source}.` : null;
+}
+
 export const PHASE_META = {
   ongoing: { tone: "red", label: "Ongoing" },
   recovering: { tone: "blue", label: "Recovering" },
