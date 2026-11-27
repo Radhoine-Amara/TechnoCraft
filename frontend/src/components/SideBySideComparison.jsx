@@ -31,6 +31,7 @@ import ExplainedByBadges from "./ExplainedByBadges";
 import { Badge, ErrorBanner, Panel, Select, Skeleton } from "./ui";
 import {
   addDays,
+  categoryNames,
   CRITICALITY_TONES,
   daysBetween,
   fmtDay,
@@ -520,19 +521,7 @@ function MerchantCompareView({
 
 function PeriodCompareView({ compare, onCompareChange, filterState, asOf }) {
   const meta = filterState?.data;
-  const categories = useMemo(
-    () =>
-      meta?.categories || [
-        "telecom",
-        "electronics",
-        "food",
-        "groceries",
-        "health",
-        "retail",
-        "travel",
-      ],
-    [meta]
-  );
+  const categories = useMemo(() => categoryNames(meta?.categories), [meta]);
   const merchants = useMemo(() => meta?.merchants || [], [meta]);
 
   const maxDate = asOf && meta?.date_max && asOf < meta.date_max ? asOf : meta?.date_max || "";
