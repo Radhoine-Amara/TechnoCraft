@@ -10,6 +10,7 @@ import duckdb
 import pandas as pd
 
 from satim.config import Settings, load_config
+from satim.live import alerts
 from satim.live.detect import TX_COLUMNS, judged, score_live
 from satim.live.ingest import DUPLICATE, clean_batch
 from satim.live.store import LiveStore
@@ -54,6 +55,7 @@ class LiveService:
                 self._categories(),
             )
             repeated = self.store.add(clean)
+            self._refresh()
             rejected = sorted(
                 rejected + [{"row": r, "reason": DUPLICATE} for r in repeated],
                 key=lambda r: r["row"],
@@ -70,6 +72,7 @@ class LiveService:
             if latest is None or self.store.closed_through() == latest:
                 raise NothingToClose
             self.store.close(latest)
+            self._refresh()
             return latest
 
     def _history_tx(self) -> pd.DataFrame:
@@ -88,20 +91,69 @@ class LiveService:
             self._history = (mtime, frame)
         return self._history[1]
 
+    def _compute(self) -> dict:
+        """Scored live days and judged flags, cached until new data arrives (call under lock)."""
+        key = (self.store.version(), self.settings.db_path.stat().st_mtime)
+        if self._results is None or self._results[0] != key:
+            closed = self.store.closed_through()
+            scored = score_live(
+                self._history_tx(),
+                self.store.frame(),
+                self.rules,
+                self.detection,
+                self.holidays,
+                self.history_end + timedelta(days=1),
+            )
+            items = judged(scored, closed, self.rules, self.detection, self.actions)
+            self._results = (key, {"closed_through": closed, "items": items, "scored": scored})
+        return self._results[1]
+
+    def _open_day(self, closed: date | None) -> date | None:
+        latest = self.store.latest_day()
+        return latest if latest is not None and latest != closed else None
+
+    def _refresh(self) -> None:
+        """Bring the stored alerts up to date with the data (call under lock)."""
+        r = self._compute()
+        wanted = alerts.desired(
+            r["scored"],
+            r["items"],
+            self._open_day(r["closed_through"]),
+            self.rules,
+            self.detection,
+            self.actions,
+        )
+        self.store.sync_alerts(wanted, r["closed_through"])
+
     def results(self) -> dict:
-        """Judged live days, computed on demand and cached until new data arrives."""
+        """Judged live days: ``{closed_through, items}``."""
         with self._lock:
-            key = (self.store.version(), self.settings.db_path.stat().st_mtime)
-            if self._results is None or self._results[0] != key:
-                closed = self.store.closed_through()
-                scored = score_live(
-                    self._history_tx(),
-                    self.store.frame(),
-                    self.rules,
-                    self.detection,
-                    self.holidays,
-                    self.history_end + timedelta(days=1),
-                )
-                items = judged(scored, closed, self.rules, self.detection, self.actions)
-                self._results = (key, {"closed_through": closed, "items": items})
-            return self._results[1]
+            r = self._compute()
+            return {"closed_through": r["closed_through"], "items": r["items"]}
+
+    def merchants(self) -> dict:
+        """Each merchant on the latest live day: observed against expected, and its alert state."""
+        with self._lock:
+            r = self._compute()
+            day = self.store.latest_day()
+            if day is None or r["scored"].empty:
+                return {"day": None, "items": []}
+            rows = r["scored"][r["scored"]["day"] == pd.Timestamp(day)]
+            states = {
+                "confirmed": "confirmed",
+                "day_result": "confirmed",
+                "early_warning": "warning",
+            }
+            levels = self.store.alert_levels(day)
+            items = [
+                {
+                    "merchant_id": m.merchant_id,
+                    "category": m.category,
+                    "payments_today": int(m.n_tx),
+                    "expected_today": float(m.lambda_expected),
+                    "declined_rate": float(m.decline_rate),
+                    "state": states.get(levels.get(m.merchant_id, ""), "normal"),
+                }
+                for m in rows.sort_values("merchant_id").itertuples()
+            ]
+            return {"day": day, "items": items}

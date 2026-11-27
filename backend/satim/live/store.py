@@ -26,6 +26,25 @@ CREATE TABLE IF NOT EXISTS live_transactions (
     received_at  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_live_day ON live_transactions (day);
+CREATE TABLE IF NOT EXISTS live_alerts (
+    alert_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    seq                INTEGER NOT NULL,
+    created_at         TEXT NOT NULL,
+    updated_at         TEXT NOT NULL,
+    merchant_id        TEXT NOT NULL,
+    category           TEXT,
+    day                TEXT NOT NULL,
+    level              TEXT NOT NULL,
+    signal_type        TEXT NOT NULL,
+    signal_label       TEXT NOT NULL,
+    criticality        TEXT NOT NULL,
+    message            TEXT NOT NULL,
+    explanation        TEXT NOT NULL,
+    recommended_action TEXT NOT NULL,
+    owner_team         TEXT NOT NULL,
+    acked              INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (merchant_id, day)
+);
 CREATE TABLE IF NOT EXISTS live_closed_days (
     day       TEXT PRIMARY KEY,
     closed_at TEXT NOT NULL
@@ -135,6 +154,7 @@ class LiveStore:
             "payments_today": today,
             "payments_total": total,
             "closed_through": self.closed_through(),
+            "open_alerts": self.open_alerts(),
         }
 
     def page(self, page: int, page_size: int) -> tuple[list[dict], int]:
@@ -164,3 +184,136 @@ class LiveStore:
         with closing(self._connect()) as con, con:
             con.execute("DELETE FROM live_transactions")
             con.execute("DELETE FROM live_closed_days")
+            con.execute("DELETE FROM live_alerts")
+
+    # ------------------------------------------------------------------ alerts
+    def sync_alerts(self, desired: list[dict], judged_through: date | None) -> None:
+        """Make the stored alerts match ``desired`` (one per merchant-day).
+
+        An alert gets a new change number (``seq``) only when its level, signal or criticality
+        changes, so a poller sees each real change once. A changed level is shown again even if it
+        was acknowledged. Warnings of ended days (up to ``judged_through``) that are no longer
+        desired become ``cleared``.
+        """
+        now = datetime.now(UTC).isoformat(timespec="seconds")
+        with closing(self._connect()) as con, con:
+            (seq,) = con.execute("SELECT coalesce(max(seq), 0) FROM live_alerts").fetchone()
+            wanted = set()
+            for a in desired:
+                day = a["day"].isoformat()
+                wanted.add((a["merchant_id"], day))
+                row = con.execute(
+                    "SELECT alert_id, level, signal_type, criticality FROM live_alerts "
+                    "WHERE merchant_id = ? AND day = ?",
+                    [a["merchant_id"], day],
+                ).fetchone()
+                text = [a["signal_label"], a["message"], a["explanation"], a["recommended_action"]]
+                if row is None:
+                    seq += 1
+                    con.execute(
+                        "INSERT INTO live_alerts (seq, created_at, updated_at, merchant_id, "
+                        "category, day, level, signal_type, signal_label, criticality, message, "
+                        "explanation, recommended_action, owner_team) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        [
+                            seq,
+                            now,
+                            now,
+                            a["merchant_id"],
+                            a["category"],
+                            day,
+                            a["level"],
+                            a["signal_type"],
+                            *text[:1],
+                            a["criticality"],
+                            *text[1:],
+                            a["owner_team"],
+                        ],
+                    )
+                elif tuple(row[1:]) != (a["level"], a["signal_type"], a["criticality"]):
+                    seq += 1
+                    con.execute(
+                        "UPDATE live_alerts SET seq = ?, updated_at = ?, level = ?, "
+                        "signal_type = ?, signal_label = ?, criticality = ?, message = ?, "
+                        "explanation = ?, recommended_action = ?, owner_team = ?, "
+                        "acked = CASE WHEN level = ? THEN acked ELSE 0 END WHERE alert_id = ?",
+                        [
+                            seq,
+                            now,
+                            a["level"],
+                            a["signal_type"],
+                            text[0],
+                            a["criticality"],
+                            *text[1:],
+                            a["owner_team"],
+                            a["level"],
+                            row[0],
+                        ],
+                    )
+            if judged_through is not None:
+                stale = con.execute(
+                    "SELECT alert_id, merchant_id, day FROM live_alerts WHERE day <= ? "
+                    "AND level IN ('early_warning', 'confirmed') ORDER BY alert_id",
+                    [judged_through.isoformat()],
+                ).fetchall()
+                for alert_id, merchant, day in stale:
+                    if (merchant, day) not in wanted:
+                        seq += 1
+                        con.execute(
+                            "UPDATE live_alerts SET seq = ?, updated_at = ?, level = 'cleared', "
+                            "message = ? WHERE alert_id = ?",
+                            [
+                                seq,
+                                now,
+                                f"{merchant}: back to normal by the end of the day.",
+                                alert_id,
+                            ],
+                        )
+
+    def alerts(self, since: int, status: str, limit: int) -> tuple[list[dict], int]:
+        """Alerts changed after ``since``, oldest change first, and the last change number seen."""
+        where = "seq > ?" + (" AND acked = 0 AND level != 'cleared'" if status == "open" else "")
+        cols = (
+            "alert_id",
+            "seq",
+            "created_at",
+            "updated_at",
+            "merchant_id",
+            "category",
+            "day",
+            "level",
+            "signal_type",
+            "signal_label",
+            "criticality",
+            "message",
+            "explanation",
+            "recommended_action",
+            "owner_team",
+            "acked",
+        )
+        with closing(self._connect()) as con:
+            rows = con.execute(
+                f"SELECT {', '.join(cols)} FROM live_alerts WHERE {where} ORDER BY seq LIMIT ?",
+                [since, limit],
+            ).fetchall()
+        items = [dict(zip(cols, r, strict=True)) | {"acked": bool(r[-1])} for r in rows]
+        return items, (items[-1]["seq"] if items else since)
+
+    def ack(self, alert_id: int) -> bool:
+        with closing(self._connect()) as con, con:
+            cur = con.execute("UPDATE live_alerts SET acked = 1 WHERE alert_id = ?", [alert_id])
+            return cur.rowcount == 1
+
+    def open_alerts(self) -> int:
+        with closing(self._connect()) as con:
+            (n,) = con.execute(
+                "SELECT count(*) FROM live_alerts WHERE acked = 0 AND level != 'cleared'"
+            ).fetchone()
+        return n
+
+    def alert_levels(self, day: date) -> dict[str, str]:
+        with closing(self._connect()) as con:
+            rows = con.execute(
+                "SELECT merchant_id, level FROM live_alerts WHERE day = ?", [day.isoformat()]
+            ).fetchall()
+        return dict(rows)

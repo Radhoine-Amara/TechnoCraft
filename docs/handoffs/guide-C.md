@@ -82,25 +82,28 @@ POST /api/v1/auth/logout    204
 
 **Done when** each role sees only its own controls and an expired session signs out cleanly.
 
-### N2. Live data and alerts — **status, payments, day results, close and reset live; alerts coming**
+### N2. Live data and alerts — **backend live**
 A new **Live** tab, clearly labelled "Live". Official screens do not change.
 
 ```
 GET /api/v1/live/status
-  {current_day: "2026-10-25"|null, last_received_at, payments_today, payments_total, closed_through}
+  {current_day: "2026-10-25"|null, last_received_at, payments_today, payments_total, closed_through,
+   open_alerts}
 GET /api/v1/live/anomalies        (live now: results of the days that have ended)
   {closed_through, items: [{anomaly_id, merchant_id, day, signal_type, signal_label, criticality,
                             anomaly_score, explanation, recommended_action, owner_team}]}
-GET /api/v1/live/merchants
-  {items: [{merchant_id, category, payments_today, expected_today, declined_rate,
+GET /api/v1/live/merchants        (latest live day; expected_today is for the whole day)
+  {day, items: [{merchant_id, category, payments_today, expected_today, declined_rate,
             state: "normal"|"warning"|"confirmed"}]}
 GET /api/v1/live/transactions?page=&page_size=
   {items: [{ts, merchant_id, card_ref, amount, amount_valid, channel, status, category}], total, page,
    page_size}
 GET /api/v1/alerts?since_id=0&status=open|all&page_size=50
-  {items: [{alert_id, created_at, merchant_id, category, day, signal_type, signal_label,
-            level: "confirmed"|"early_warning"|"day_result", criticality, message, explanation,
-            recommended_action, owner_team, acked}], last_id}
+  {items: [{alert_id, seq, created_at, updated_at, merchant_id, category, day, signal_type,
+            signal_label, level: "confirmed"|"early_warning"|"day_result"|"cleared", criticality,
+            message, explanation, recommended_action, owner_team, acked}], last_id}
+  One alert per merchant-day, updated in place: pop up again when the same alert_id comes back with a
+  new level. Do not pop up `cleared`; show it as "back to normal".
 POST /api/v1/alerts/{alert_id}/ack        201 {alert_id, at}          (no sign-in needed)
 POST /api/v1/live/days/close              supervisor: ends the current day
 POST /api/v1/live/reset                   supervisor: empties the live data
@@ -110,6 +113,7 @@ POST /api/v1/live/reset                   supervisor: empties the live data
 | `confirmed` | red | Surge in payment numbers: the day will be flagged |
 | `early_warning` | amber | Declines, cancellations or amounts: may return to normal |
 | `day_result` | by criticality | Final result when the day ends, including drops and silence |
+| `cleared` | grey | A warning whose day ended without a flag |
 
 - Live screen: status strip, current alerts, merchants of today (observed against expected), latest
   payments. Poll every 3 seconds, and stop when the tab is hidden.

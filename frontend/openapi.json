@@ -50,6 +50,161 @@
         "title": "ActionIn",
         "type": "object"
       },
+      "Alert": {
+        "properties": {
+          "acked": {
+            "title": "Acked",
+            "type": "boolean"
+          },
+          "alert_id": {
+            "description": "Stable for a merchant-day; updated in place.",
+            "title": "Alert Id",
+            "type": "integer"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "criticality": {
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Criticality",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "level": {
+            "description": "`early_warning` may still return to normal; `confirmed` will be flagged; `day_result` is the final result of an ended day; `cleared` ended without a flag.",
+            "enum": [
+              "early_warning",
+              "confirmed",
+              "day_result",
+              "cleared"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "owner_team": {
+            "title": "Owner Team",
+            "type": "string"
+          },
+          "recommended_action": {
+            "title": "Recommended Action",
+            "type": "string"
+          },
+          "seq": {
+            "description": "Change number: grows each time this alert changes level.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "signal_label": {
+            "title": "Signal Label",
+            "type": "string"
+          },
+          "signal_type": {
+            "title": "Signal Type",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alert_id",
+          "seq",
+          "created_at",
+          "updated_at",
+          "merchant_id",
+          "category",
+          "day",
+          "level",
+          "signal_type",
+          "signal_label",
+          "criticality",
+          "message",
+          "explanation",
+          "recommended_action",
+          "owner_team",
+          "acked"
+        ],
+        "title": "Alert",
+        "type": "object"
+      },
+      "AlertAck": {
+        "properties": {
+          "alert_id": {
+            "title": "Alert Id",
+            "type": "integer"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alert_id",
+          "at"
+        ],
+        "title": "AlertAck",
+        "type": "object"
+      },
+      "Alerts": {
+        "properties": {
+          "items": {
+            "description": "Oldest change first.",
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "last_id": {
+            "description": "Pass as `since_id` next time to get only newer changes.",
+            "title": "Last Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "last_id"
+        ],
+        "title": "Alerts",
+        "type": "object"
+      },
       "AnomalyDetail": {
         "properties": {
           "anomaly_id": {
@@ -1837,6 +1992,86 @@
         "title": "LiveIngestResult",
         "type": "object"
       },
+      "LiveMerchant": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "declined_rate": {
+            "title": "Declined Rate",
+            "type": "number"
+          },
+          "expected_today": {
+            "description": "Expected for the whole day, not for the time so far.",
+            "title": "Expected Today",
+            "type": "number"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "payments_today": {
+            "title": "Payments Today",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "normal",
+              "warning",
+              "confirmed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "category",
+          "payments_today",
+          "expected_today",
+          "declined_rate",
+          "state"
+        ],
+        "title": "LiveMerchant",
+        "type": "object"
+      },
+      "LiveMerchants": {
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiveMerchant"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "day",
+          "items"
+        ],
+        "title": "LiveMerchants",
+        "type": "object"
+      },
       "LivePayment": {
         "description": "One payment, with the same seven columns as the official files.",
         "properties": {
@@ -1948,6 +2183,11 @@
             ],
             "title": "Last Received At"
           },
+          "open_alerts": {
+            "description": "Alerts not acknowledged and not cleared.",
+            "title": "Open Alerts",
+            "type": "integer"
+          },
           "payments_today": {
             "title": "Payments Today",
             "type": "integer"
@@ -1962,7 +2202,8 @@
           "last_received_at",
           "payments_today",
           "payments_total",
-          "closed_through"
+          "closed_through",
+          "open_alerts"
         ],
         "title": "LiveStatus",
         "type": "object"
@@ -3454,6 +3695,122 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/alerts": {
+      "get": {
+        "operationId": "list_alerts_api_v1_alerts_get",
+        "parameters": [
+          {
+            "description": "`last_id` of the previous call; 0 = from the start.",
+            "in": "query",
+            "name": "since_id",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "`last_id` of the previous call; 0 = from the start.",
+              "minimum": 0,
+              "title": "Since Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "open",
+                "all"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alerts"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Live alerts changed after `since_id` (poll with the returned `last_id`)",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/alerts/{alert_id}/ack": {
+      "post": {
+        "operationId": "ack_alert_api_v1_alerts__alert_id__ack_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "maximum": 1000000000000,
+              "minimum": 1,
+              "title": "Alert Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertAck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark an alert as seen (no sign-in needed)",
+        "tags": [
+          "live"
+        ]
+      }
+    },
     "/api/v1/anomalies": {
       "get": {
         "description": "`channel` and `status` filters do not apply: an anomaly is a merchant-day.",
@@ -4467,6 +4824,27 @@
           }
         ],
         "summary": "End the latest live day now, so it is judged (supervisor)",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/live/merchants": {
+      "get": {
+        "operationId": "merchants_api_v1_live_merchants_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveMerchants"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Merchants on the latest live day",
         "tags": [
           "live"
         ]

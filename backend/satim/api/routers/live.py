@@ -1,16 +1,21 @@
 from __future__ import annotations
 
 import hmac
+from datetime import UTC, datetime
+from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from fastapi.security import APIKeyHeader
 
 from satim.api.accounts import Accounts, User
 from satim.api.schemas import (
+    AlertAck,
+    Alerts,
     LiveAnomalies,
     LiveBatch,
     LiveClosed,
     LiveIngestResult,
+    LiveMerchants,
     LiveStatus,
     LiveTransaction,
     Page,
@@ -19,6 +24,7 @@ from satim.api.security import get_accounts, require_supervisor
 from satim.live.service import LiveService, NothingToClose
 
 router = APIRouter(prefix="/live", tags=["live"])
+alerts_router = APIRouter(prefix="/alerts", tags=["live"])
 api_key = APIKeyHeader(name="X-API-Key", auto_error=False, description="Key of the sending system.")
 
 
@@ -105,3 +111,39 @@ def close_day(
         raise HTTPException(409, "There is no open live day to close.") from None
     accounts.record(user, "live_day_closed", day.isoformat())
     return LiveClosed(closed_through=day)
+
+
+@router.get("/merchants", response_model=LiveMerchants, summary="Merchants on the latest live day")
+def merchants(live: LiveService = Depends(get_live)) -> LiveMerchants:
+    return LiveMerchants.model_validate(live.merchants())
+
+
+@alerts_router.get(
+    "",
+    response_model=Alerts,
+    summary="Live alerts changed after `since_id` (poll with the returned `last_id`)",
+)
+def list_alerts(
+    since_id: int = Query(
+        0, ge=0, description="`last_id` of the previous call; 0 = from the start."
+    ),
+    status: Literal["open", "all"] = Query("all"),
+    page_size: int = Query(50, ge=1, le=200),
+    live: LiveService = Depends(get_live),
+) -> Alerts:
+    items, last = live.store.alerts(since_id, status, page_size)
+    return Alerts(items=items, last_id=last)
+
+
+@alerts_router.post(
+    "/{alert_id}/ack",
+    response_model=AlertAck,
+    status_code=201,
+    summary="Mark an alert as seen (no sign-in needed)",
+)
+def ack_alert(
+    alert_id: int = Path(ge=1, le=10**12), live: LiveService = Depends(get_live)
+) -> AlertAck:
+    if not live.store.ack(alert_id):
+        raise HTTPException(404, f"Alert {alert_id} not found.")
+    return AlertAck(alert_id=alert_id, at=datetime.now(UTC))
