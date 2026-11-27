@@ -16,7 +16,13 @@ def api_settings(pipeline_result, tmp_path) -> Settings:
     built, _, _ = pipeline_result
     db = tmp_path / "satim.duckdb"
     shutil.copyfile(built.db_path, db)
-    return built.model_copy(update={"db_path": db, "outputs_dir": built.outputs_dir})
+    return built.model_copy(
+        update={
+            "db_path": db,
+            "outputs_dir": built.outputs_dir,
+            "actions_db_path": tmp_path / "operator_actions.sqlite",
+        }
+    )
 
 
 @pytest.fixture

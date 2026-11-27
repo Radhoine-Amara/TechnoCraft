@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import duckdb
-from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 
+from satim.api.actions import ActionStore
 from satim.api.deps import get_app_settings, get_db
 from satim.api.filters import FilterParams, filter_params
 from satim.api.repositories import incidents as repo
 from satim.api.schemas import (
+    ActionCreated,
+    ActionIn,
     Criticality,
     GroupBy,
     Incident,
@@ -15,15 +18,32 @@ from satim.api.schemas import (
     Page,
 )
 from satim.config import Settings, load_config
+from satim.pipeline.privacy import contains_pan
+from satim.wording import find_forbidden
 
 router = APIRouter(prefix="/incidents", tags=["incidents"])
 
 IncidentId = Path(..., max_length=80, pattern=r"^INC-[0-9]{8}-[a-z]+-[a-z0-9-]+$")
 
 
-def _queue(con: duckdb.DuckDBPyConnection, settings: Settings) -> list[dict]:
+def get_actions(request: Request) -> ActionStore:
+    return request.app.state.actions
+
+
+def _queue(con: duckdb.DuckDBPyConnection, settings: Settings, store: ActionStore) -> list[dict]:
     triage = load_config("triage", settings)
-    return repo.queue(con, triage["incidents"], triage["actions"])
+    acked = store.acked()
+    out = repo.queue(con, triage["incidents"], triage["actions"])
+    for inc in out:
+        inc["acked"] = inc["incident_id"] in acked
+    return out
+
+
+def _find(queue: list[dict], incident_id: str) -> dict:
+    for inc in queue:
+        if inc["incident_id"] == incident_id:
+            return inc
+    raise HTTPException(404, f"Incident {incident_id} not found.")
 
 
 @router.get(
@@ -42,8 +62,9 @@ def list_incidents(
     f: FilterParams = Depends(filter_params),
     con: duckdb.DuckDBPyConnection = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
+    store: ActionStore = Depends(get_actions),
 ) -> Page[Incident]:
-    items = repo.select(_queue(con, settings), f, status, criticality, group_by)
+    items = repo.select(_queue(con, settings, store), f, status, criticality, group_by)
     start = (page - 1) * page_size
     return Page[Incident].model_validate(
         {
@@ -60,8 +81,32 @@ def get_incident(
     incident_id: str = IncidentId,
     con: duckdb.DuckDBPyConnection = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
+    store: ActionStore = Depends(get_actions),
 ) -> IncidentDetail:
-    for inc in _queue(con, settings):
-        if inc["incident_id"] == incident_id:
-            return IncidentDetail.model_validate({**inc, "timeline": repo.timeline(inc)})
-    raise HTTPException(404, f"Incident {incident_id} not found.")
+    inc = _find(_queue(con, settings, store), incident_id)
+    return IncidentDetail.model_validate(
+        {**inc, "timeline": repo.timeline(inc), "actions": store.for_incident(incident_id)}
+    )
+
+
+@router.post(
+    "/{incident_id}/actions",
+    response_model=ActionCreated,
+    status_code=201,
+    summary="Acknowledge an incident or add a note (stored in SQLite, never in DuckDB)",
+)
+def add_action(
+    body: ActionIn,
+    incident_id: str = IncidentId,
+    con: duckdb.DuckDBPyConnection = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+    store: ActionStore = Depends(get_actions),
+) -> ActionCreated:
+    if body.action == "note" and not body.note:
+        raise HTTPException(422, "A note needs text.")
+    # card data must never be persisted; served text must respect the vocabulary policy.
+    # The refused text is not echoed back or logged.
+    if body.note and (contains_pan(body.note) or find_forbidden(body.note)):
+        raise HTTPException(422, "The note contains a card number or wording that is not allowed.")
+    _find(_queue(con, settings, store), incident_id)
+    return ActionCreated.model_validate(store.add(incident_id, body.action, body.note))

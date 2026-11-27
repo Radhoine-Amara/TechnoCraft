@@ -252,6 +252,7 @@ class Incident(BaseModel):
     n_member_days: int
     merchants: list[str]
     categories: list[str]
+    acked: bool = Field(description="An operator acknowledged it (POST .../actions).")
 
 
 class IncidentMember(BaseModel):
@@ -275,9 +276,54 @@ class TimelineDay(BaseModel):
     expected_tx: Num
 
 
+class IncidentAction(BaseModel):
+    id: int
+    action: Literal["ack", "note"]
+    note: str | None
+    at: str = Field(description="UTC timestamp, ISO 8601.")
+
+
 class IncidentDetail(Incident):
     members: list[IncidentMember]
     timeline: list[TimelineDay]
+    actions: list[IncidentAction] = Field(description="Operator actions, oldest first.")
+
+
+class ActionIn(BaseModel):
+    action: Literal["ack", "note"]
+    note: str | None = Field(
+        None,
+        min_length=1,
+        max_length=500,
+        description="Required for `note`. Refused if it contains a card number or wording "
+        "outside the vocabulary policy.",
+    )
+
+
+class ActionCreated(BaseModel):
+    id: int
+    at: str
+
+
+class RunState(BaseModel):
+    state: Literal["idle", "running", "succeeded", "failed"] = Field(
+        description="Run started from this API process."
+    )
+    started_at: str | None
+    finished_at: str | None
+
+
+class PipelineRun(BaseModel):
+    run_id: str
+    status: str
+    finished_at: str | None
+    threshold: Num | None
+    submission_sha256: str | None
+
+
+class PipelineRuns(BaseModel):
+    current: RunState
+    runs: list[PipelineRun] = Field(description="Run stored in the served database.")
 
 
 class ModelMetrics(BaseModel):
