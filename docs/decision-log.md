@@ -222,3 +222,21 @@ Fine-tuning was rejected:
 - Scores move by 1-2 questions between runs. The 2-4% that still fail are a missing detail (an incident named without its merchants) or a safe refusal. Every number check, card check and wording check held: safety was 100% in every run.
 
 **What would change our mind:** a GPU with at least 8 GB (then re-run qwen3 8B), or a labelled question set large enough to fine-tune on.
+
+## MD-08 — Cold start uses a peer group before the network prior (2026-11-27 16:00)
+**Options:** network-wide prior only (previous behaviour) · peers of the same category and dominant channel, falling back to category, then network (spec #9, guide-A Task 2).
+**Decision:** peer fallback chain. `cold_start.min_peers: 3` in `config/detection.yaml`. Peers must be *established* (≥ `reference.min_own_days` clean own days), and each merchant's dominant channel comes from its own clean past days, so nothing looks ahead. `baseline_source` is one of `own`, `peer_category_channel`, `peer_category`, `network`, `none`.
+**Evidence:**
+- 35 of 36 merchants start on 1 Sep, when nobody is established yet, so their first week still uses the network prior. The training metrics, S\* and all four training false alarms are unchanged (7/7 episodes, PR-AUC 0.944, FPR 0.22 %).
+- The only late merchant is MER-6060 (Healthcare & Pharmacy, from 3 Nov). Its category has 3 established peers, all POS-dominant. It uses them as `peer_category` on its first 4 days (no POS-dominant history of its own yet), then as `peer_category_channel` on days 5–7, then its own history.
+- Submission: **no flag changes**. Five `anomaly_score` values change, all MER-6060 non-flagged days 3, 5, 7, 8, 9 Nov (e.g. 0.087 → 0.054 on 3 Nov).
+- Tests: one per fallback level, established-only peers, and no look-ahead with peers.
+**Limits:** the dominant channel is weak in this data (the top channel carries 29–48 % of a merchant's payments). With one late merchant, the benefit cannot be measured on labels.
+**What would change our mind:** a labelled cold-start incident that the peer reference misses and the network reference catches.
+
+## MD-09 — `confidence` column for the incident ranking (2026-11-27 16:10)
+**Options:** keep `anomaly_score` as the stand-in (B's current choice) · a separate reliability-only factor · `anomaly_score × reliability of the reference`.
+**Decision:** `anomaly_scores.confidence = anomaly_score × reference_weight[baseline_source]`, × `early_days_weight` during a merchant's first `cold_start.early_days` days. Weights in `config/detection.yaml` → `confidence` (own 1.0, peer + channel 0.85, peer 0.75, network 0.6, early days 0.8).
+**Evidence:** it keeps the strength of the evidence that B's ranking already uses, and lowers it only where the reference is a fallback. On the official data it changes one flagged day: MER-6928 on 4 Sep (network reference, a training false alarm), so cold-start alarms rank lower.
+**Limits:** the weights are an assumption, not calibrated (only one merchant starts late). The column does not change flags or the submission.
+**What would change our mind:** labelled cold-start incidents to calibrate the weights, or D's impact matrix asking for a different notion of confidence.
