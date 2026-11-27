@@ -32,8 +32,9 @@ Output: `outputs/y_pred_anomalies.csv` (711 rows, template order) and `outputs/y
 |---|---|
 | `make pipeline` | Full run: clean → features → detector → threshold → explanations → CSV → `data/processed/satim.duckdb` |
 | `make calibrate` | Recomputes the FPR-controlled threshold S* (prints; never edits config) |
-| `make experiments` | Experiment table E1–E8 + challengers → `outputs/reports/experiments.md` |
+| `make experiments` | Experiment table E2–E8 + challengers B0, E6, E7, E9 (LightGBM) → `outputs/reports/experiments.md` |
 | `make stress` | Stress tests (holiday, new merchant, drift, injected drops/surges) → `outputs/reports/stress.md` |
+| `make notebook` | Executes `notebooks/01-anomaly-model-report.ipynb` (EDA → detection → model comparison) into `outputs/reports/` |
 | `make test` / `make lint` | pytest (synthetic fixtures only) / ruff |
 
 ## Layout
@@ -47,6 +48,7 @@ backend/satim/     config.py, wording.py, pipeline/{ingest,clean,privacy,feature
 backend/tests/     unit + end-to-end tests on a synthetic fixture (tests/fixtures/synth.py)
 data/raw/          official inputs (git-ignored, see above)
 data/processed/    generated DuckDB file (git-ignored)
+notebooks/         model report; imports satim.pipeline only, committed without outputs, read-only
 docs/              model-architecture.md, decision-log.md
 docs/design/       design documents and the modeling / work plans
 outputs/           y_pred_anomalies.csv + .sha256 (committed), generated reports (git-ignored)
