@@ -222,3 +222,9 @@ requirements:
       - tests/api/test_live_ingest.py::test_payments_are_stored_with_a_card_token_only
       - tests/api/test_live_ingest.py::test_the_official_database_is_never_written
       - tests/api/test_live_ingest.py::test_days_must_arrive_in_order
+  - id: LIVE-2
+    title: Live days judged at day end with the official engine
+    endpoints: [GET /api/v1/live/anomalies, POST /api/v1/live/days/close]
+    tests:
+      - tests/api/test_live_detect.py::test_streamed_test_days_match_the_official_results
+      - tests/api/test_live_detect.py::test_an_open_day_is_not_judged_until_it_ends

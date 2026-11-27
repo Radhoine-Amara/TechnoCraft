@@ -82,13 +82,15 @@ POST /api/v1/auth/logout    204
 
 **Done when** each role sees only its own controls and an expired session signs out cleanly.
 
-### N2. Live data and alerts — **status, payments and reset live; alerts coming**
+### N2. Live data and alerts — **status, payments, day results, close and reset live; alerts coming**
 A new **Live** tab, clearly labelled "Live". Official screens do not change.
 
 ```
 GET /api/v1/live/status
-  {current_day: "2026-10-25"|null, last_received_at, payments_today, payments_total}
-  (closed_days and open_alerts are added with the alerts)
+  {current_day: "2026-10-25"|null, last_received_at, payments_today, payments_total, closed_through}
+GET /api/v1/live/anomalies        (live now: results of the days that have ended)
+  {closed_through, items: [{anomaly_id, merchant_id, day, signal_type, signal_label, criticality,
+                            anomaly_score, explanation, recommended_action, owner_team}]}
 GET /api/v1/live/merchants
   {items: [{merchant_id, category, payments_today, expected_today, declined_rate,
             state: "normal"|"warning"|"confirmed"}]}
