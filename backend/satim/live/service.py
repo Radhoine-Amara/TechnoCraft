@@ -4,13 +4,20 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Mapping, Sequence
-from datetime import date
+from datetime import date, timedelta
 
 import duckdb
+import pandas as pd
 
 from satim.config import Settings, load_config
+from satim.live.detect import TX_COLUMNS, judged, score_live
 from satim.live.ingest import DUPLICATE, clean_batch
 from satim.live.store import LiveStore
+from satim.pipeline.features import load_holidays
+
+
+class NothingToClose(Exception):
+    """No live day received yet, or the latest one is already closed."""
 
 
 class LiveService:
@@ -20,7 +27,12 @@ class LiveService:
         self.rules = load_config("cleaning", settings)
         self.history_end = date.fromisoformat(str(self.cfg["history_end"]))
         self.store = LiveStore(settings.live_db_path)
+        self.detection = load_config("detection", settings)
+        self.actions = load_config("triage", settings)["actions"]
+        self.holidays = load_holidays(settings.config_dir / "holidays_dz_2026.csv")
         self._lock = threading.Lock()
+        self._history: tuple[float, pd.DataFrame] | None = None
+        self._results: tuple[tuple, dict] | None = None
 
     def _categories(self) -> dict[str, str]:
         if not self.settings.db_path.is_file():
@@ -51,3 +63,45 @@ class LiveService:
                 "rejected": rejected,
                 "current_day": self.store.latest_day(),
             }
+
+    def close_day(self) -> date:
+        with self._lock:
+            latest = self.store.latest_day()
+            if latest is None or self.store.closed_through() == latest:
+                raise NothingToClose
+            self.store.close(latest)
+            return latest
+
+    def _history_tx(self) -> pd.DataFrame:
+        """Official cleaned payments up to ``history_end``, re-read when the database changes."""
+        mtime = self.settings.db_path.stat().st_mtime
+        if self._history is None or self._history[0] != mtime:
+            con = duckdb.connect(str(self.settings.db_path), read_only=True)
+            try:
+                frame = con.execute(
+                    f"SELECT {', '.join(TX_COLUMNS)} FROM transactions "
+                    "WHERE CAST(day AS DATE) <= ?",
+                    [self.history_end],
+                ).df()
+            finally:
+                con.close()
+            self._history = (mtime, frame)
+        return self._history[1]
+
+    def results(self) -> dict:
+        """Judged live days, computed on demand and cached until new data arrives."""
+        with self._lock:
+            key = (self.store.version(), self.settings.db_path.stat().st_mtime)
+            if self._results is None or self._results[0] != key:
+                closed = self.store.closed_through()
+                scored = score_live(
+                    self._history_tx(),
+                    self.store.frame(),
+                    self.rules,
+                    self.detection,
+                    self.holidays,
+                    self.history_end + timedelta(days=1),
+                )
+                items = judged(scored, closed, self.rules, self.detection, self.actions)
+                self._results = (key, {"closed_through": closed, "items": items})
+            return self._results[1]

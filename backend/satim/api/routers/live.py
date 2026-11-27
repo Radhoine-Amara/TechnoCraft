@@ -6,9 +6,17 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.security import APIKeyHeader
 
 from satim.api.accounts import Accounts, User
-from satim.api.schemas import LiveBatch, LiveIngestResult, LiveStatus, LiveTransaction, Page
+from satim.api.schemas import (
+    LiveAnomalies,
+    LiveBatch,
+    LiveClosed,
+    LiveIngestResult,
+    LiveStatus,
+    LiveTransaction,
+    Page,
+)
 from satim.api.security import get_accounts, require_supervisor
-from satim.live.service import LiveService
+from satim.live.service import LiveService, NothingToClose
 
 router = APIRouter(prefix="/live", tags=["live"])
 api_key = APIKeyHeader(name="X-API-Key", auto_error=False, description="Key of the sending system.")
@@ -69,3 +77,31 @@ def reset(
 ) -> None:
     live.store.reset()
     accounts.record(user, "live_reset")
+
+
+@router.get(
+    "/anomalies",
+    response_model=LiveAnomalies,
+    summary="Flags of live days that have ended, newest first",
+)
+def anomalies(live: LiveService = Depends(get_live)) -> LiveAnomalies:
+    return LiveAnomalies.model_validate(live.results())
+
+
+@router.post(
+    "/days/close",
+    response_model=LiveClosed,
+    summary="End the latest live day now, so it is judged (supervisor)",
+    responses={409: {"description": "No open live day."}},
+)
+def close_day(
+    user: User = Depends(require_supervisor),
+    accounts: Accounts = Depends(get_accounts),
+    live: LiveService = Depends(get_live),
+) -> LiveClosed:
+    try:
+        day = live.close_day()
+    except NothingToClose:
+        raise HTTPException(409, "There is no open live day to close.") from None
+    accounts.record(user, "live_day_closed", day.isoformat())
+    return LiveClosed(closed_through=day)

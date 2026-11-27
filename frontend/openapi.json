@@ -1676,6 +1676,101 @@
         "title": "Kpis",
         "type": "object"
       },
+      "LiveAnomalies": {
+        "properties": {
+          "closed_through": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Days up to this one have ended (a later day arrived, or it was closed).",
+            "title": "Closed Through"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiveAnomaly"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "closed_through",
+          "items"
+        ],
+        "title": "LiveAnomalies",
+        "type": "object"
+      },
+      "LiveAnomaly": {
+        "properties": {
+          "anomaly_id": {
+            "title": "Anomaly Id",
+            "type": "string"
+          },
+          "anomaly_score": {
+            "title": "Anomaly Score",
+            "type": "number"
+          },
+          "criticality": {
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Criticality",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "owner_team": {
+            "title": "Owner Team",
+            "type": "string"
+          },
+          "recommended_action": {
+            "title": "Recommended Action",
+            "type": "string"
+          },
+          "signal_label": {
+            "title": "Signal Label",
+            "type": "string"
+          },
+          "signal_type": {
+            "title": "Signal Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "anomaly_id",
+          "merchant_id",
+          "day",
+          "signal_type",
+          "signal_label",
+          "criticality",
+          "anomaly_score",
+          "explanation",
+          "recommended_action",
+          "owner_team"
+        ],
+        "title": "LiveAnomaly",
+        "type": "object"
+      },
       "LiveBatch": {
         "properties": {
           "transactions": {
@@ -1691,6 +1786,20 @@
           "transactions"
         ],
         "title": "LiveBatch",
+        "type": "object"
+      },
+      "LiveClosed": {
+        "properties": {
+          "closed_through": {
+            "format": "date",
+            "title": "Closed Through",
+            "type": "string"
+          }
+        },
+        "required": [
+          "closed_through"
+        ],
+        "title": "LiveClosed",
         "type": "object"
       },
       "LiveIngestResult": {
@@ -1802,6 +1911,19 @@
       },
       "LiveStatus": {
         "properties": {
+          "closed_through": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last live day that has ended and is judged.",
+            "title": "Closed Through"
+          },
           "current_day": {
             "anyOf": [
               {
@@ -1839,7 +1961,8 @@
           "current_day",
           "last_received_at",
           "payments_today",
-          "payments_total"
+          "payments_total",
+          "closed_through"
         ],
         "title": "LiveStatus",
         "type": "object"
@@ -4296,6 +4419,56 @@
         "summary": "Acknowledge an incident or add a note (stored in SQLite, never in DuckDB)",
         "tags": [
           "incidents"
+        ]
+      }
+    },
+    "/api/v1/live/anomalies": {
+      "get": {
+        "operationId": "anomalies_api_v1_live_anomalies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveAnomalies"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Flags of live days that have ended, newest first",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/live/days/close": {
+      "post": {
+        "operationId": "close_day_api_v1_live_days_close_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveClosed"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "No open live day."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "End the latest live day now, so it is judged (supervisor)",
+        "tags": [
+          "live"
         ]
       }
     },

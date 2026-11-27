@@ -588,6 +588,7 @@ class LiveStatus(BaseModel):
     last_received_at: datetime | None
     payments_today: int
     payments_total: int
+    closed_through: date | None = Field(description="Last live day that has ended and is judged.")
 
 
 class LiveTransaction(BaseModel):
@@ -599,3 +600,27 @@ class LiveTransaction(BaseModel):
     channel: str
     status: str
     category: str
+
+
+class LiveAnomaly(BaseModel):
+    anomaly_id: str
+    merchant_id: str
+    day: date
+    signal_type: str
+    signal_label: str
+    criticality: Criticality
+    anomaly_score: Ratio
+    explanation: str
+    recommended_action: str
+    owner_team: str
+
+
+class LiveAnomalies(BaseModel):
+    closed_through: date | None = Field(
+        description="Days up to this one have ended (a later day arrived, or it was closed)."
+    )
+    items: list[LiveAnomaly]
+
+
+class LiveClosed(BaseModel):
+    closed_through: date
