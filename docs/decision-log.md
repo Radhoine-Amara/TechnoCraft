@@ -120,3 +120,19 @@ Modeling decisions use the `MD-` prefix from the modeling plan.
 - Tests prove the API serves during a swap and never changes the DuckDB file (`test_api_serves_during_swap`, `test_ack_persists_and_does_not_touch_duckdb`).
 
 **What would change our mind:** live ingestion of new files during judging, or several people writing analytics data at once.
+
+## DL-002 — FastAPI with a contract the dashboard is generated from (2026-11-27 05:57)
+**Options:** Flask · Django · Node · FastAPI with Pydantic v2.
+**Decision:** FastAPI + Pydantic v2 under `/api/v1` (ADR-002).
+- Every response has a Pydantic model. `make openapi` writes `frontend/openapi.json`, and a test fails if that file is out of date.
+- Contract changes for the dashboard are listed in `docs/api-changelog.md`.
+- Errors use RFC 7807 `application/problem+json`, carry a request id, and never include paths or stack traces.
+- SQL is parameterised. Sort, group and metric names are whitelisted `Literal` values.
+- Numbers are rounded at the boundary (6 decimals for rates, 2 for money), which also stops long float digits from looking like card numbers.
+
+**Evidence:**
+- 244 tests, covering injection attempts, page-size caps and problem+json on every error type.
+- Every response is scanned for card patterns and forbidden wording, both in the tests and live by `GET /meta/compliance`.
+- The first full dashboard run against the API found 4 contract problems, all fixed with regression tests (`tests/api/test_e2e_regressions.py`).
+
+**What would change our mind:** a need for streaming responses or many concurrent writers.
