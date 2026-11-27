@@ -1676,6 +1676,231 @@
         "title": "Kpis",
         "type": "object"
       },
+      "LiveBatch": {
+        "properties": {
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/LivePayment"
+            },
+            "minItems": 1,
+            "title": "Transactions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "transactions"
+        ],
+        "title": "LiveBatch",
+        "type": "object"
+      },
+      "LiveIngestResult": {
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "current_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest live day received.",
+            "title": "Current Day"
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/LiveRejected"
+            },
+            "title": "Rejected",
+            "type": "array"
+          }
+        },
+        "required": [
+          "accepted",
+          "rejected",
+          "current_day"
+        ],
+        "title": "LiveIngestResult",
+        "type": "object"
+      },
+      "LivePayment": {
+        "description": "One payment, with the same seven columns as the official files.",
+        "properties": {
+          "amount": {
+            "maxLength": 100,
+            "title": "Amount",
+            "type": "string"
+          },
+          "masked_pan": {
+            "description": "Replaced by `card_ref` on arrival; never stored.",
+            "maxLength": 100,
+            "title": "Masked Pan",
+            "type": "string"
+          },
+          "merchant_category": {
+            "maxLength": 100,
+            "title": "Merchant Category",
+            "type": "string"
+          },
+          "merchant_id": {
+            "maxLength": 100,
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "payment_channel": {
+            "maxLength": 100,
+            "title": "Payment Channel",
+            "type": "string"
+          },
+          "transaction_date": {
+            "description": "`YYYY-MM-DD HH:MM:SS`",
+            "maxLength": 100,
+            "title": "Transaction Date",
+            "type": "string"
+          },
+          "transaction_status": {
+            "maxLength": 100,
+            "title": "Transaction Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "masked_pan",
+          "transaction_date",
+          "amount",
+          "payment_channel",
+          "transaction_status",
+          "merchant_category"
+        ],
+        "title": "LivePayment",
+        "type": "object"
+      },
+      "LiveRejected": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "row": {
+            "description": "Position in the request, from 0.",
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "reason"
+        ],
+        "title": "LiveRejected",
+        "type": "object"
+      },
+      "LiveStatus": {
+        "properties": {
+          "current_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Day"
+          },
+          "last_received_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Received At"
+          },
+          "payments_today": {
+            "title": "Payments Today",
+            "type": "integer"
+          },
+          "payments_total": {
+            "title": "Payments Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current_day",
+          "last_received_at",
+          "payments_today",
+          "payments_total"
+        ],
+        "title": "LiveStatus",
+        "type": "object"
+      },
+      "LiveTransaction": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "amount_valid": {
+            "title": "Amount Valid",
+            "type": "boolean"
+          },
+          "card_ref": {
+            "description": "Pseudonymous card token (HMAC), not reversible.",
+            "title": "Card Ref",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ts",
+          "merchant_id",
+          "card_ref",
+          "amount",
+          "amount_valid",
+          "channel",
+          "status",
+          "category"
+        ],
+        "title": "LiveTransaction",
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "password": {
@@ -2368,6 +2593,37 @@
         "title": "Page[Incident]",
         "type": "object"
       },
+      "Page_LiveTransaction_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiveTransaction"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[LiveTransaction]",
+        "type": "object"
+      },
       "Page_MerchantSummary_": {
         "properties": {
           "items": {
@@ -3056,6 +3312,12 @@
       }
     },
     "securitySchemes": {
+      "APIKeyHeader": {
+        "description": "Key of the sending system.",
+        "in": "header",
+        "name": "X-API-Key",
+        "type": "apiKey"
+      },
       "HTTPBearer": {
         "description": "Token returned by POST /auth/login.",
         "scheme": "bearer",
@@ -4034,6 +4296,150 @@
         "summary": "Acknowledge an incident or add a note (stored in SQLite, never in DuckDB)",
         "tags": [
           "incidents"
+        ]
+      }
+    },
+    "/api/v1/live/reset": {
+      "post": {
+        "operationId": "reset_api_v1_live_reset_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete every live payment (supervisor)",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/live/status": {
+      "get": {
+        "operationId": "status_api_v1_live_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Latest live day and counts",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/live/transactions": {
+      "get": {
+        "operationId": "transactions_api_v1_live_transactions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 100000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_LiveTransaction_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Live payments, newest first",
+        "tags": [
+          "live"
+        ]
+      },
+      "post": {
+        "operationId": "receive_api_v1_live_transactions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveIngestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing or wrong X-API-Key."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Receive live payments (the sending system's key)",
+        "tags": [
+          "live"
         ]
       }
     },

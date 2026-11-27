@@ -1,0 +1,6 @@
+# Live payments (design 2026-11-27). Kept in their own SQLite file; the official data never changes.
+# History: official training days up to history_end (read from the pipeline's database).
+# Live days must come after it, in order, at most one day after the latest one received.
+history_end: "2026-10-24"
+max_batch_rows: 1000        # payments per POST /live/transactions
+max_upload_bytes: 5000000   # CSV upload (supervisor)

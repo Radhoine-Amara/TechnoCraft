@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Annotated, Any, Generic, Literal, TypeVar
 
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, field_validator
 
 T = TypeVar("T")
 
@@ -546,3 +546,56 @@ class LoginResponse(BaseModel):
     token: str = Field(description="Send as `Authorization: Bearer <token>`.")
     expires_at: datetime
     user: UserInfo
+
+
+LiveText = Annotated[str, Field(max_length=100)]
+
+
+class LivePayment(BaseModel):
+    """One payment, with the same seven columns as the official files."""
+
+    merchant_id: LiveText
+    masked_pan: LiveText = Field(description="Replaced by `card_ref` on arrival; never stored.")
+    transaction_date: LiveText = Field(description="`YYYY-MM-DD HH:MM:SS`")
+    amount: LiveText
+    payment_channel: LiveText
+    transaction_status: LiveText
+    merchant_category: LiveText
+
+    @field_validator("amount", mode="before")
+    @classmethod
+    def _number_as_text(cls, v: object) -> object:
+        return str(v) if isinstance(v, int | float) and not isinstance(v, bool) else v
+
+
+class LiveBatch(BaseModel):
+    transactions: list[LivePayment] = Field(min_length=1)
+
+
+class LiveRejected(BaseModel):
+    row: int = Field(description="Position in the request, from 0.")
+    reason: str
+
+
+class LiveIngestResult(BaseModel):
+    accepted: int
+    rejected: list[LiveRejected]
+    current_day: date | None = Field(description="Latest live day received.")
+
+
+class LiveStatus(BaseModel):
+    current_day: date | None
+    last_received_at: datetime | None
+    payments_today: int
+    payments_total: int
+
+
+class LiveTransaction(BaseModel):
+    ts: datetime
+    merchant_id: str
+    card_ref: str = Field(description="Pseudonymous card token (HMAC), not reversible.")
+    amount: Money | None
+    amount_valid: bool
+    channel: str
+    status: str
+    category: str
