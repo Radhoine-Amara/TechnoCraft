@@ -24,6 +24,7 @@ class FilterParams:
     category: str | None = None
     channel: str | None = None
     status: str | None = None
+    as_of: date | None = None  # replay: nothing after this day is visible (feature #3)
 
     def where(self, alias: str, has_channel: bool) -> tuple[str, list[object]]:
         """SQL predicate for table ``alias`` (needs columns ``day``, ``merchant_id``, ``category``;
@@ -38,6 +39,9 @@ class FilterParams:
         if self.date_to is not None:
             clauses.append(f"CAST({alias}.day AS DATE) <= ?")
             params.append(self.date_to)
+        if self.as_of is not None:
+            clauses.append(f"CAST({alias}.day AS DATE) <= ?")
+            params.append(self.as_of)
         if self.merchant_id:
             clauses.append(f"{alias}.merchant_id IN ({', '.join('?' * len(self.merchant_id))})")
             params.extend(self.merchant_id)
@@ -64,11 +68,27 @@ def scoped_filter_params(
     ),
     channel: str | None = Query(None, description="Channel code, e.g. `pos`.", **_TEXT),
     status: str | None = Query(None, description="Status code, e.g. `declined`.", **_TEXT),
+    as_of: date | None = Query(
+        None,
+        description="Replay: show the data as it was at the end of this day. Later days are "
+        "ignored and the default window ends here.",
+    ),
 ) -> FilterParams:
     """Filters for routes whose path already names the merchant (``/merchants/{merchant_id}``)."""
     if date_from and date_to and date_from > date_to:
         raise HTTPException(422, "`from` must be on or before `to`.")
-    return FilterParams(date_from, date_to, [], category, channel, status)
+    if as_of and date_from and date_from > as_of:
+        raise HTTPException(422, "`from` must be on or before `as_of`.")
+    return FilterParams(date_from, date_to, [], category, channel, status, as_of)
+
+
+AS_OF_DESCRIPTION = "Replay: show the record as it was at the end of this day."
+
+
+def as_of_param(
+    as_of: date | None = Query(None, description=AS_OF_DESCRIPTION),
+) -> date | None:
+    return as_of
 
 
 def filter_params(

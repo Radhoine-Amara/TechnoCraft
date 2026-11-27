@@ -76,11 +76,21 @@ gained `merchant` for single-merchant incidents, and `phase` was added to tell "
 `confidence` is the engine's `anomaly_score` until A's engine publishes a separate confidence column (see
 `docs/handoffs/request-for-A.md`).
 
-### New parameter: `as_of` (milestone e, historical replay, spec #3)
-- Optional `as_of=YYYY-MM-DD` on `/overview/*`, `/incidents*` and `/anomalies*`.
-- Results use only data up to and including `as_of`, with no look-ahead and no pipeline re-run.
+### New parameter: `as_of` (milestone e, historical replay, spec #3) — **live**
+- Optional `as_of=YYYY-MM-DD` on `/overview/*`, `/incidents`, `/incidents/{id}`, `/anomalies`,
+  `/anomalies/{id}`, and also `/merchants`, `/merchants/{id}/timeseries|hourly` and `/transactions`
+  (they share the filters).
+- Results use only data up to and including `as_of`, with no pipeline re-run. Tested by deleting every
+  row after `as_of` and checking the responses are identical.
+- The default window ends on `as_of` (last 7 days up to it). `from` after `as_of` → 422. A record dated
+  after `as_of` → 404.
+- An incident that recovered after `as_of` is shown as `Active` (phase `ongoing`) at that date, with its
+  rank among the incidents that existed then.
 - Without `as_of`, responses are unchanged.
-- An incident that recovered after `as_of` is shown as `Active` at that date.
+- **Not replayed:** forecasts and the merchant brief (always the latest run), the merchant profile's
+  `first_seen`/`last_seen`, and operator actions (they carry the real time they were made).
+- Flags are the stored ones. The detector only uses earlier days for each day it scores (tested by
+  `test_no_look_ahead`), but its threshold S* was calibrated once on the labelled training period.
 
 ### Merchant fields (cold start, spec #9)
 `MerchantHealth.benchmark` is `own_history` or `network`, taken from the engine's `baseline_source`. If A adds

@@ -115,6 +115,13 @@ requirements:
     tests:
       - tests/api/test_operator.py::test_pipeline_runs_list_the_stored_run
       - tests/api/test_operator.py::test_second_pipeline_run_conflict_409
+  - id: F3
+    title: Historical replay with as_of, without re-running the pipeline
+    endpoints: [GET /api/v1/overview/kpis, GET /api/v1/incidents, GET /api/v1/anomalies]
+    tests:
+      - tests/api/test_replay.py::test_deleting_data_after_as_of_changes_nothing
+      - tests/api/test_replay.py::test_recovered_incident_was_active_at_its_last_day
+      - tests/pipeline/test_detector_scoring.py::test_no_look_ahead
   - id: F4
     title: Incidents ranked 1..N by impact, severity, confidence, urgency, actionability
     endpoints: [GET /api/v1/incidents, "GET /api/v1/incidents/{incident_id}"]
