@@ -14,7 +14,10 @@ count_model:
   nb_min_days: 14
 
 cold_start:
-  shrink_k: 5                  # lambda = (n_own*lambda_own + k*lambda_net) / (n_own + k)
+  shrink_k: 5                  # lambda = (n_own*lambda_own + k*lambda_prior) / (n_own + k)
+  # prior (spec #9): median level of established peers (>= min_own_days) with the same category
+  # and dominant channel; else same category; else the network. A level needs >= min_peers peers.
+  min_peers: 3
   early_days: 3                # days 1..3 of own history ...
   early_days_factor: 0.8       # ... have their surprise multiplied by this
 
@@ -50,6 +53,17 @@ scoring:
   temperature: 0.5             # score = 1 / (1 + exp(-(S_eff - S*) / T))
   hysteresis: true             # experiment E5
   hysteresis_ratio: 0.7        # continue an episode while S >= ratio * S*
+
+confidence:
+  # confidence = anomaly_score x reliability of the reference (anomaly_scores.confidence, for the
+  # incident ranking). Assumption, not calibrated: one merchant starts late in this data.
+  reference_weight:
+    own: 1.0
+    peer_category_channel: 0.85
+    peer_category: 0.75
+    network: 0.6
+    none: 0.5                  # first network days: nothing is scored, kept for completeness
+  early_days_weight: 0.8       # also applied during the first cold_start.early_days days
 
 criticality:
   # Placeholder until the B1 impact matrix is approved: interruptions are always Critical.

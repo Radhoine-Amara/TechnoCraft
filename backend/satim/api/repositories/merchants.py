@@ -45,6 +45,8 @@ FROM transactions t WHERE {where} GROUP BY 1
 """
 
 MAX_HEATMAP_DAYS = 31
+# baseline_source values the detector writes for a merchant judged against others (spec #9)
+_FALLBACKS = ("peer_category_channel", "peer_category", "network")
 SORT_KEYS = ("health", "tx_count", "delta_tx", "decline_rate", "anomalies", "merchant_id")
 
 
@@ -78,12 +80,12 @@ def health_score(
 
 
 def _health_fields(age_days: int, source: str | None, score: float, band: str, cfg: dict) -> dict:
-    network = source == "network"
+    fallback = source in _FALLBACKS  # not enough own history: another reference was used
     return {
         "health_score": score,
         "health_band": band,
-        "is_new": network or age_days < cfg["new_merchant_days"],
-        "benchmark": "network" if network else "own_history",
+        "is_new": fallback or age_days < cfg["new_merchant_days"],
+        "benchmark": source if fallback else "own_history",
     }
 
 

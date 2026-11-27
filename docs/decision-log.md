@@ -223,8 +223,32 @@ Fine-tuning was rejected:
 
 **What would change our mind:** a GPU with at least 8 GB (then re-run qwen3 8B), or a labelled question set large enough to fine-tune on.
 
+## MD-08 — Cold start uses a peer group before the network prior (2026-11-27 16:00)
+**Options:** network-wide prior only (previous behaviour) · peers of the same category and dominant channel, falling back to category, then network (spec #9, guide-A Task 2).
+**Decision:** peer fallback chain. `cold_start.min_peers: 3` in `config/detection.yaml`. Peers must be *established* (≥ `reference.min_own_days` clean own days), and each merchant's dominant channel comes from its own clean past days, so nothing looks ahead. `baseline_source` is one of `own`, `peer_category_channel`, `peer_category`, `network`, `none`.
+**Evidence:**
+- 35 of 36 merchants start on 1 Sep, when nobody is established yet, so their first week still uses the network prior. The training metrics, S\* and all four training false alarms are unchanged (7/7 episodes, PR-AUC 0.944, FPR 0.22 %).
+- The only late merchant is MER-6060 (Healthcare & Pharmacy, from 3 Nov). Its category has 3 established peers, all POS-dominant. It uses them as `peer_category` on its first 4 days (no POS-dominant history of its own yet), then as `peer_category_channel` on days 5–7, then its own history.
+- Submission: **no flag changes**. Five `anomaly_score` values change, all MER-6060 non-flagged days 3, 5, 7, 8, 9 Nov (e.g. 0.087 → 0.054 on 3 Nov).
+- Tests: one per fallback level, established-only peers, and no look-ahead with peers.
+**Limits:** the dominant channel is weak in this data (the top channel carries 29–48 % of a merchant's payments). With one late merchant, the benefit cannot be measured on labels.
+**What would change our mind:** a labelled cold-start incident that the peer reference misses and the network reference catches.
+
+## MD-09 — `confidence` column for the incident ranking (2026-11-27 16:10)
+**Options:** keep `anomaly_score` as the stand-in (B's current choice) · a separate reliability-only factor · `anomaly_score × reliability of the reference`.
+**Decision:** `anomaly_scores.confidence = anomaly_score × reference_weight[baseline_source]`, × `early_days_weight` during a merchant's first `cold_start.early_days` days. Weights in `config/detection.yaml` → `confidence` (own 1.0, peer + channel 0.85, peer 0.75, network 0.6, early days 0.8).
+**Evidence:** it keeps the strength of the evidence that B's ranking already uses, and lowers it only where the reference is a fallback. On the official data it changes one flagged day: MER-6928 on 4 Sep (network reference, a training false alarm), so cold-start alarms rank lower.
+**Limits:** the weights are an assumption, not calibrated (only one merchant starts late). The column does not change flags or the submission.
+**What would change our mind:** labelled cold-start incidents to calibrate the weights, or D's impact matrix asking for a different notion of confidence.
+
 ## MD-10 — Holiday policy is a config key; network-wide drops stay expected (2026-11-27 16:30)
 **Options:** keep the rule implicit in the network ratio · `systemic.holiday_policy: suppress | flag` in `config/detection.yaml`.
 **Decision:** add the key, default `suppress`. With `suppress`, a day where the median merchant runs below `network.holiday_ratio_threshold` (0.8) of its expected level scales every merchant's drop expectation by that ratio (unchanged behaviour). With `flag`, each merchant is judged against its usual level, so a network-wide drop is flagged.
 **Evidence:** the client answered Question #1 on 2026-11-27: a network-wide holiday drop is normal (`docs/handoffs/request-for-A.md` §4). 1 Nov 2026 is therefore not flagged. With `suppress` the submission is byte-identical (`make verify`: MATCH). A test checks that `flag` flags a synthetic network-wide drop that `suppress` leaves alone.
 **What would change our mind:** the client asking to see holiday drops as alerts, or a holiday that affects only some categories (not modelled, blind spot 5).
+
+## DL-017 — Submission regenerated for the peer-group cold start (2026-11-27 17:17)
+**Options:** commit the file the new engine produces · keep the earlier file and switch peer groups off.
+**Decision:** commit the regenerated file (approved by the project owner). It supersedes the checksum quoted in earlier entries.
+**Evidence:** `make pipeline` on the official files gives SHA-256 `69c7873df23ab40eb22d521f20849d054ba508a1eff51fafedba49e1fa6c24f3` (was `0f370b3d5fbc25e15283ad809c419c66c9dfb6a6557658b5c7f0d120ab4f2943`). Exactly 5 of 711 rows differ, all `anomaly_score` values of MER-6060 on 3, 5, 7, 8 and 9 Nov (MD-08). No `is_anomaly` flag changes, so the training metrics are unchanged. Nothing was edited by hand.
+**What would change our mind:** this file having already been submitted, or an audit run that does not reproduce it.

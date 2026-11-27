@@ -69,7 +69,7 @@ For merchant *m* on day *d*, using **only past days of *m* that are not contamin
 |---|---|
 | Weekday factor `w_dow` | Network mean count on that weekday / overall mean, over past clean days, shrunk toward 1 (k = 2 weeks). Fri/Sat ≈ 1.10. |
 | Expected count `λ` | `mean_past(n / w_dow(past)) × w_dow(d)` — expanding window. |
-| Cold start (< 7 own days) | `λ = (n_own·λ_own + 5·λ_net) / (n_own + 5)`, `λ_net` = network median merchant level; surprise ×0.8 on days 1–3; `baseline_source = "network"`. |
+| Cold start (< 7 own days) | `λ = (n_own·λ_own + 5·λ_prior) / (n_own + 5)`. `λ_prior` = median level of **established peers** (≥ 7 clean own days, past data only): same category and same dominant channel (`peer_category_channel`), else same category (`peer_category`), each needing ≥ `cold_start.min_peers` (3) peers, else the network median (`network`). A merchant with no past day has no dominant channel yet and starts at `peer_category`. Surprise ×0.8 on days 1–3. The level used is written to `baseline_source` (MD-08). |
 | Network ratio | `median_m(n/λ)` over merchants with own history. If < 0.8 (holiday-like), `λ' = λ·ratio` for drop signals. |
 | Decline / reversal base rate | `r0 = (k_past + 50·r_net) / (n_past + 50)` — shrunk toward the network rate. |
 | Amount reference | centre = median of past daily log-medians; σ = pooled within-day log-amount SD. |
@@ -182,7 +182,9 @@ to contain more scenarios than training; we report this rather than raise S* to 
 5. **Holidays** are handled by the network ratio, not the calendar. A holiday affecting only one
    category is not modelled. `systemic.holiday_policy` (`suppress`, the default, or `flag`) decides
    whether a network-wide drop is expected; the client confirmed it is (MD-10).
-6. **New merchants**: network prior for < 7 days; amount signal needs 7 days of own history.
+6. **New merchants**: peer-group prior for < 7 days (category + dominant channel, then category, then
+   network; MD-08); the dominant channel is weak in this data (top channel 29–48 % of payments).
+   The amount signal needs 7 days of own history.
 7. Episode precision definition unconfirmed — both overlap and strict variants reported (equal here).
 
 ## 7. Reproducibility
@@ -190,4 +192,4 @@ to contain more scenarios than training; we report this rather than raise S* to 
 `make reproduce` = `init → data → pipeline → verify`. The detector has no randomness; the CSV is
 written in template order with `%.6f` floats and LF endings; `outputs/y_pred_anomalies.sha256` is
 written next to it, and `make verify` re-runs into a temp dir and compares
-(current: `0f370b3d5fbc25e1…`). The PAN secret does not affect predictions.
+(current: `69c7873df23ab40e…`, DL-017). The PAN secret does not affect predictions.

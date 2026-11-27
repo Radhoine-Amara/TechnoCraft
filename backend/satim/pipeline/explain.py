@@ -27,6 +27,13 @@ NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*")
 JARGON_RE = re.compile(
     r"(?i)z-score|poisson|binomial|\bchi\b|chi-square|lambda|\bmad\b|\bmodel\b|surprise|\blog\b"
 )
+# What a cold-start day was compared with (detector.BASELINE_SOURCES); "own" needs no note.
+REFERENCE_NOTES: dict[str, str] = {
+    "peer_category_channel": "the typical activity of merchants in the same category with the "
+    "same main payment channel",
+    "peer_category": "the typical activity of merchants in the same category",
+    "network": "the typical activity across all merchants",
+}
 
 
 # ----------------------------------------------------------------------------- formatting helpers
@@ -158,10 +165,10 @@ def render_explanation(ev: dict[str, Any], action: str, cause: str) -> str:
     else:
         second = f"A day like this happens {ev['rarity']} for this merchant."
     parts = [first, second, cause, f"First action: {action}"]
-    if ev["baseline_source"] != "own":
+    reference = REFERENCE_NOTES.get(ev["baseline_source"])
+    if reference:
         parts.append(
-            "Note: this merchant has limited history, so similar merchants "
-            "were used as the reference."
+            f"Note: this merchant has limited history, so {reference} was used as the reference."
         )
     if ev["is_holiday"] and ev["holiday_name"]:
         parts.append(f"This day was a public holiday ({ev['holiday_name']}).")
