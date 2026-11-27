@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ackAlert } from "../api/client";
 import { alertLevelMeta } from "../lib/alerts";
 import { CRITICALITY_TONES, fmtDay, fmtIsoDateTime } from "../lib/format";
+import ExplainedByBadges from "./ExplainedByBadges";
 import { Badge, ErrorBanner } from "./ui";
 
 export default function AlertDetailModal({ alert, onClose, onAcked, onOpenMerchant }) {
@@ -60,6 +61,7 @@ export default function AlertDetailModal({ alert, onClose, onAcked, onOpenMercha
                   <CheckCircle2 className="h-3 w-3" aria-hidden /> Acknowledged
                 </Badge>
               )}
+              <ExplainedByBadges item={alert} />
               <span className="font-mono text-xs text-slate-400">#{alert.alert_id}</span>
             </div>
             <h2 id="alert-detail-title" className="mt-2 text-base font-semibold text-slate-100">

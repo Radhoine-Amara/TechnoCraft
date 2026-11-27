@@ -1,39 +1,12 @@
 import axios from "axios";
 import {
-  mockCreateCalendarEvent,
-  mockDeleteCalendarEvent,
-  mockGetCalendar,
-  mockUpdateCalendarEvent,
-} from "./calendarMock";
-import {
-  mockAckAlert,
-  mockCloseLiveDay,
-  mockGetAlerts,
-  mockGetLiveMerchants,
-  mockGetLiveStatus,
-  mockGetLiveTransactions,
-  mockResetLive,
-  mockUploadLiveCsv,
-} from "./liveMock";
-import {
   mockCreateContact,
   mockDeleteContact,
-  mockDownloadReportCsv,
   mockGetContacts,
   mockGetNotifications,
-  mockGetReportSummary,
-} from "./reportsAndNotifyMock";
+} from "./notifyMock";
 
 const TOKEN_STORAGE_KEY = "satim_auth_token";
-const MOCK_CATEGORIES = new Set([
-  "telecom",
-  "electronics",
-  "food",
-  "groceries",
-  "health",
-  "retail",
-  "travel",
-]);
 
 let onUnauthorizedCallback = null;
 
@@ -309,65 +282,7 @@ export async function askSatim(question, signal) {
 export const getPipelineRuns = (signal) => getJson("/api/v1/pipeline/runs", undefined, signal);
 export const startPipelineRun = (signal) => postJson("/api/v1/pipeline/runs", {}, signal);
 
-// Authentication & Roles (calls live /api/v1/auth/* first, falls back to local mock on 404/network error)
-function resolveMockUser(username) {
-  const clean = String(username || "").trim().toLowerCase();
-  if (clean === "supervisor") {
-    return { username: "supervisor", role: "supervisor", category: null };
-  }
-  if (clean.startsWith("manager.")) {
-    const category = clean.slice("manager.".length);
-    if (MOCK_CATEGORIES.has(category)) {
-      return { username: `manager.${category}`, role: "manager", category };
-    }
-  }
-  return null;
-}
-
-function shouldFallbackAuth(err) {
-  return !err?.response || err.response.status === 404 || err.response.status === 501;
-}
-
-function mockLogin(username, password) {
-  const user = resolveMockUser(username);
-  if (!user || !String(password || "").trim()) {
-    throw new ApiError("Wrong username or password", {
-      status: 401,
-      title: "Unauthorized",
-      detail: "Wrong username or password",
-    });
-  }
-  const expMs = Date.now() + 8 * 60 * 60 * 1000;
-  const token = `mock.${user.username}.${expMs}`;
-  const expires_at = new Date(expMs).toISOString();
-  setAuthToken(token);
-  return { token, expires_at, user, mock: true };
-}
-
-function mockMe() {
-  const token = getAuthToken();
-  if (!token || !token.startsWith("mock.")) {
-    throw new ApiError("Session expired. Please sign in again.", {
-      status: 401,
-      title: "Unauthorized",
-      detail: "Session expired. Please sign in again.",
-    });
-  }
-  const parts = token.split(".");
-  const expMs = Number(parts[parts.length - 1]);
-  const username = parts.slice(1, -1).join(".");
-  const user = resolveMockUser(username);
-  if (!user || !Number.isFinite(expMs) || Date.now() > expMs) {
-    clearAuthToken();
-    throw new ApiError("Session expired. Please sign in again.", {
-      status: 401,
-      title: "Unauthorized",
-      detail: "Session expired. Please sign in again.",
-    });
-  }
-  return user;
-}
-
+// Authentication & Roles (live /api/v1/auth/*)
 export async function authLogin(username, password, signal) {
   try {
     const { data } = await http.post(
@@ -380,10 +295,6 @@ export async function authLogin(username, password, signal) {
     }
     return data;
   } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) {
-      return mockLogin(username, password);
-    }
     toApiError(err, { isLogin: true, skipUnauthorizedHandler: true });
   }
 }
@@ -392,7 +303,8 @@ export async function authMe(signal, { skipUnauthorizedHandler = false } = {}) {
   const token = getAuthToken();
   if (!token) return null;
   if (token.startsWith("mock.")) {
-    return mockMe();
+    clearAuthToken();
+    return null;
   }
   try {
     const { data } = await http.get("/api/v1/auth/me", {
@@ -401,11 +313,7 @@ export async function authMe(signal, { skipUnauthorizedHandler = false } = {}) {
     });
     return data?.user || data;
   } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) {
-      return mockMe();
-    }
-    if (err?.response?.status === 401) {
+    if (!isAbortError(err) && err?.response?.status === 401) {
       clearAuthToken();
     }
     toApiError(err, { skipUnauthorizedHandler });
@@ -419,98 +327,26 @@ export async function authLogout() {
       await http.post("/api/v1/auth/logout", {}, { _skipUnauthorizedHandler: true });
     }
   } catch (err) {
-    if (!shouldFallbackAuth(err)) {
-      clearAuthToken();
-      toApiError(err, { skipUnauthorizedHandler: true });
-    }
+    clearAuthToken();
+    toApiError(err, { skipUnauthorizedHandler: true });
   } finally {
     clearAuthToken();
   }
 }
 
-// Live Data, Alerts & CSV Upload (calls live endpoints first, falls back cleanly on 404/network error)
-export async function getLiveStatus(signal) {
-  try {
-    const { data } = await http.get("/api/v1/live/status", { signal });
-    return data;
-  } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) return mockGetLiveStatus();
-    toApiError(err);
-  }
-}
+// Live Data, Alerts & CSV Upload (live /api/v1/live/* & /api/v1/alerts*)
+export const getLiveStatus = (signal) => getJson("/api/v1/live/status", undefined, signal);
+export const getLiveAnomalies = (signal) => getJson("/api/v1/live/anomalies", undefined, signal);
+export const getLiveMerchants = (signal) => getJson("/api/v1/live/merchants", undefined, signal);
+export const getLiveTransactions = (params = {}, signal) =>
+  getJson("/api/v1/live/transactions", params, signal);
 
-export async function getLiveMerchants(signal) {
-  try {
-    const { data } = await http.get("/api/v1/live/merchants", { signal });
-    return data;
-  } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) return mockGetLiveMerchants();
-    toApiError(err);
-  }
-}
+export const getAlerts = (params = {}, signal) => getJson("/api/v1/alerts", params, signal);
+export const ackAlert = (alertId, signal) =>
+  postJson(`/api/v1/alerts/${encodeURIComponent(alertId)}/ack`, {}, signal);
 
-export async function getLiveTransactions(params = {}, signal) {
-  try {
-    const { data } = await http.get("/api/v1/live/transactions", {
-      params: cleanParams(params),
-      signal,
-    });
-    return data;
-  } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) return mockGetLiveTransactions(params);
-    toApiError(err);
-  }
-}
-
-export async function getAlerts(params = {}, signal) {
-  try {
-    const { data } = await http.get("/api/v1/alerts", {
-      params: cleanParams(params),
-      signal,
-    });
-    return data;
-  } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) return mockGetAlerts(params);
-    toApiError(err);
-  }
-}
-
-export async function ackAlert(alertId, signal) {
-  try {
-    const { data } = await http.post(`/api/v1/alerts/${encodeURIComponent(alertId)}/ack`, {}, { signal });
-    return data;
-  } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) return mockAckAlert(alertId);
-    toApiError(err);
-  }
-}
-
-export async function closeLiveDay(signal) {
-  try {
-    const { data } = await http.post("/api/v1/live/days/close", {}, { signal });
-    return data;
-  } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) return mockCloseLiveDay(getAuthToken(), ApiError);
-    toApiError(err);
-  }
-}
-
-export async function resetLiveData(signal) {
-  try {
-    const { data } = await http.post("/api/v1/live/reset", {}, { signal });
-    return data;
-  } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) return mockResetLive(getAuthToken(), ApiError);
-    toApiError(err);
-  }
-}
+export const closeLiveDay = (signal) => postJson("/api/v1/live/days/close", {}, signal);
+export const resetLiveData = (signal) => postJson("/api/v1/live/reset", {}, signal);
 
 export async function uploadLiveCsv(csvText, { onProgress, signal } = {}) {
   try {
@@ -527,10 +363,6 @@ export async function uploadLiveCsv(csvText, { onProgress, signal } = {}) {
     return data;
   } catch (err) {
     if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) {
-      onProgress?.(100);
-      return mockUploadLiveCsv(csvText, getAuthToken(), ApiError);
-    }
     if (err?.response?.status === 413 && !err.response.data?.detail) {
       throw new ApiError("Uploaded file exceeds the 5 MB limit.", {
         status: 413,
@@ -539,41 +371,19 @@ export async function uploadLiveCsv(csvText, { onProgress, signal } = {}) {
       });
     }
     if (err?.response?.status === 422 && !err.response.data?.detail) {
-      throw new ApiError("Invalid CSV columns or row format.", {
+      throw new ApiError("Invalid CSV: must be UTF-8 with required official columns.", {
         status: 422,
         title: "Invalid CSV",
-        detail: "Invalid CSV columns or row format.",
+        detail: "Invalid CSV: must be UTF-8 with required official columns.",
       });
     }
     toApiError(err);
   }
 }
 
-// Calendar & Events (calls live /api/v1/calendar* first, falls back cleanly on 404/network error)
-export async function getCalendarEvents(params = {}, signal) {
-  try {
-    const { data } = await http.get("/api/v1/calendar", {
-      params: cleanParams(params),
-      signal,
-    });
-    return data;
-  } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) return mockGetCalendar(params);
-    toApiError(err);
-  }
-}
-
-export async function createCalendarEvent(payload, signal) {
-  try {
-    const { data } = await http.post("/api/v1/calendar", payload, { signal });
-    return data;
-  } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) return mockCreateCalendarEvent(payload, getAuthToken(), ApiError);
-    toApiError(err);
-  }
-}
+// Calendar & Events (live /api/v1/calendar*)
+export const getCalendarEvents = (params = {}, signal) => getJson("/api/v1/calendar", params, signal);
+export const createCalendarEvent = (payload, signal) => postJson("/api/v1/calendar", payload, signal);
 
 export async function updateCalendarEvent(eventId, payload, signal) {
   try {
@@ -582,10 +392,6 @@ export async function updateCalendarEvent(eventId, payload, signal) {
     });
     return data;
   } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) {
-      return mockUpdateCalendarEvent(eventId, payload, getAuthToken(), ApiError);
-    }
     toApiError(err);
   }
 }
@@ -594,34 +400,24 @@ export async function deleteCalendarEvent(eventId, signal) {
   try {
     await http.delete(`/api/v1/calendar/${encodeURIComponent(eventId)}`, { signal });
   } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) {
-      mockDeleteCalendarEvent(eventId, getAuthToken(), ApiError);
-      return;
-    }
     toApiError(err);
   }
 }
 
-// Summary Reports (calls live /api/v1/reports/summary* first, falls back cleanly on 404/network error)
-export async function getReportSummary(params = {}, signal) {
-  try {
-    const { data } = await http.get("/api/v1/reports/summary", {
-      params: cleanParams(params),
-      signal,
-    });
-    return data;
-  } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) return mockGetReportSummary(params);
-    toApiError(err);
-  }
-}
+// Summary Reports (live /api/v1/reports/summary*)
+export const getReportSummary = (params = {}, signal) =>
+  getJson("/api/v1/reports/summary", params, signal);
 
 export async function downloadReportSummaryCsv(params = {}, signal) {
   try {
+    const csvParams = {
+      scope: params.scope,
+      value: params.value,
+      from: params.from,
+      to: params.to,
+    };
     const res = await http.get("/api/v1/reports/summary.csv", {
-      params: cleanParams(params),
+      params: cleanParams(csvParams),
       responseType: "blob",
       timeout: 20000,
       signal,
@@ -638,9 +434,6 @@ export async function downloadReportSummaryCsv(params = {}, signal) {
     return { filename };
   } catch (err) {
     if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) {
-      return mockDownloadReportCsv(params);
-    }
     if (err?.response?.data instanceof Blob) {
       try {
         const text = await err.response.data.text();
@@ -653,52 +446,19 @@ export async function downloadReportSummaryCsv(params = {}, signal) {
   }
 }
 
-// Email & SMS Contacts + Notification Log
-export async function getContacts(signal) {
-  try {
-    const { data } = await http.get("/api/v1/contacts", { signal });
-    return data;
-  } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) return mockGetContacts(getAuthToken(), ApiError);
-    toApiError(err);
-  }
+// Email & SMS Contacts + Notification Log (local preview until /contacts & /notifications land in openapi.json)
+export async function getContacts(actor) {
+  return mockGetContacts(actor, getAuthToken(), ApiError);
 }
 
-export async function createContact(payload, signal) {
-  try {
-    const { data } = await http.post("/api/v1/contacts", payload, { signal });
-    return data;
-  } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) return mockCreateContact(payload, getAuthToken(), ApiError);
-    toApiError(err);
-  }
+export async function createContact(payload, actor) {
+  return mockCreateContact(payload, actor, getAuthToken(), ApiError);
 }
 
-export async function deleteContact(contactId, signal) {
-  try {
-    await http.delete(`/api/v1/contacts/${encodeURIComponent(contactId)}`, { signal });
-  } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) {
-      mockDeleteContact(contactId, getAuthToken(), ApiError);
-      return;
-    }
-    toApiError(err);
-  }
+export async function deleteContact(contactId, actor) {
+  mockDeleteContact(contactId, actor, getAuthToken(), ApiError);
 }
 
-export async function getNotifications(params = {}, signal) {
-  try {
-    const { data } = await http.get("/api/v1/notifications", {
-      params: cleanParams(params),
-      signal,
-    });
-    return data;
-  } catch (err) {
-    if (isAbortError(err)) throw err;
-    if (shouldFallbackAuth(err)) return mockGetNotifications(params, getAuthToken(), ApiError);
-    toApiError(err);
-  }
+export async function getNotifications(params = {}, actor) {
+  return mockGetNotifications(params, actor, getAuthToken(), ApiError);
 }

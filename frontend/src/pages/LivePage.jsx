@@ -13,12 +13,14 @@ import { useCallback, useEffect, useState } from "react";
 import {
   closeLiveDay,
   getAlerts,
+  getLiveAnomalies,
   getLiveMerchants,
   getLiveStatus,
   getLiveTransactions,
   isAbortError,
   resetLiveData,
 } from "../api/client";
+import ExplainedByBadges from "../components/ExplainedByBadges";
 import LiveCsvUploadPanel from "../components/LiveCsvUploadPanel";
 import { Badge, ErrorBanner, KpiCard, Panel, Skeleton } from "../components/ui";
 import { useAuth } from "../context/useAuth";
@@ -58,6 +60,7 @@ export default function LivePage({
   const [merchantsData, setMerchantsData] = useState(null);
   const [txData, setTxData] = useState(null);
   const [alertsData, setAlertsData] = useState(null);
+  const [anomaliesData, setAnomaliesData] = useState(null);
 
   const [confirmAction, setConfirmAction] = useState(null); // "close" | "reset" | null
   const [actionBusy, setActionBusy] = useState(false);
@@ -78,13 +81,14 @@ export default function LivePage({
 
   const fetchAll = useCallback(
     async (signal) => {
-      const [sRes, mRes, tRes, aRes] = await Promise.all([
+      const [sRes, mRes, tRes, aRes, laRes] = await Promise.all([
         getLiveStatus(signal),
         getLiveMerchants(signal),
         getLiveTransactions({ page: txPage, page_size: PAGE_SIZE }, signal),
         getAlerts({ since_id: 0, status: alertStatusFilter, page_size: 50 }, signal),
+        getLiveAnomalies(signal),
       ]);
-      return { sRes, mRes, tRes, aRes };
+      return { sRes, mRes, tRes, aRes, laRes };
     },
     [txPage, alertStatusFilter]
   );
@@ -92,12 +96,13 @@ export default function LivePage({
   useEffect(() => {
     const controller = new AbortController();
     fetchAll(controller.signal)
-      .then(({ sRes, mRes, tRes, aRes }) => {
+      .then(({ sRes, mRes, tRes, aRes, laRes }) => {
         if (controller.signal.aborted) return;
         setStatusData(sRes);
         setMerchantsData(mRes);
         setTxData(tRes);
         setAlertsData(aRes);
+        setAnomaliesData(laRes);
         setError(null);
         setLoading(false);
         onStatusSync?.(sRes);
@@ -116,12 +121,13 @@ export default function LivePage({
     const controller = new AbortController();
     const timer = setInterval(() => {
       fetchAll(controller.signal)
-        .then(({ sRes, mRes, tRes, aRes }) => {
+        .then(({ sRes, mRes, tRes, aRes, laRes }) => {
           if (controller.signal.aborted) return;
           setStatusData(sRes);
           setMerchantsData(mRes);
           setTxData(tRes);
           setAlertsData(aRes);
+          setAnomaliesData(laRes);
           setError(null);
           onStatusSync?.(sRes);
         })
@@ -165,6 +171,7 @@ export default function LivePage({
 
   const merchants = merchantsData?.items || [];
   const alerts = alertsData?.items || [];
+  const liveAnomalies = anomaliesData?.items || [];
   const transactions = txData?.items || [];
   const totalTx = txData?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalTx / PAGE_SIZE));
@@ -175,6 +182,7 @@ export default function LivePage({
     statusData &&
     statusData.current_day == null &&
     (statusData.payments_today ?? 0) === 0 &&
+    (statusData.payments_total ?? 0) === 0 &&
     totalTx === 0;
 
   return (
@@ -237,8 +245,16 @@ export default function LivePage({
             label="Last received"
             value={statusData?.last_received_at ? fmtIsoDateTime(statusData.last_received_at) : "—"}
           />
-          <KpiCard label="Payments today" value={fmtNum(statusData?.payments_today ?? 0)} />
-          <KpiCard label="Closed days" value={fmtNum(statusData?.closed_days ?? 0)} />
+          <KpiCard
+            label="Payments today"
+            value={fmtNum(statusData?.payments_today ?? 0)}
+            hint={`Total live: ${fmtNum(statusData?.payments_total ?? 0)}`}
+          />
+          <KpiCard
+            label="Closed through"
+            value={statusData?.closed_through ? fmtDay(statusData.closed_through) : "None yet"}
+            hint={statusData?.closed_through || "No closed live days"}
+          />
           <KpiCard
             label="Open alerts"
             value={fmtNum(statusData?.open_alerts ?? 0)}
@@ -404,6 +420,7 @@ export default function LivePage({
                       <Badge tone={levelMeta.tone}>{levelMeta.label}</Badge>
                       {alert.criticality && <Badge tone={critTone}>{alert.criticality}</Badge>}
                       {alert.acked && <Badge tone="green">Acknowledged</Badge>}
+                      <ExplainedByBadges item={alert} />
                       {alert.merchant_id && (
                         <span className="font-mono text-xs text-slate-200">{alert.merchant_id}</span>
                       )}
@@ -431,7 +448,11 @@ export default function LivePage({
       {!isEmptyLive && (
         <Panel
           title="Merchants of today"
-          subtitle="Observed live payment counts compared against expected baseline for the active day."
+          subtitle={
+            merchantsData?.day
+              ? `Observed vs expected for ${fmtDay(merchantsData.day)}.`
+              : "Observed live payment counts compared against expected baseline for the active day."
+          }
         >
           {loading && !merchantsData ? (
             <Skeleton className="h-36" />
@@ -561,7 +582,10 @@ export default function LivePage({
                         <td className="px-3 py-2 font-mono text-slate-100">{tx.merchant_id}</td>
                         <td className="px-3 py-2 font-mono text-mist">{tx.card_ref || "—"}</td>
                         <td className="px-3 py-2 text-right font-mono text-slate-100">
-                          {fmtDzd(tx.amount)}
+                          <span>{fmtDzd(tx.amount)}</span>
+                          {tx.amount_valid === false && (
+                            <span className="ml-1.5 text-[10px] text-amber-300">(invalid)</span>
+                          )}
                         </td>
                         <td className="px-3 py-2 text-slate-300">{tx.channel || "—"}</td>
                         <td className="px-3 py-2">
@@ -573,6 +597,58 @@ export default function LivePage({
                   })}
                 </tbody>
               </table>
+            </div>
+          )}
+        </Panel>
+      )}
+
+      {/* Closed-day live anomalies (GET /api/v1/live/anomalies) */}
+      {!isEmptyLive && (
+        <Panel
+          title="Closed-day live anomalies"
+          subtitle={
+            anomaliesData?.closed_through
+              ? `Final day results evaluated through ${fmtDay(anomaliesData.closed_through)}.`
+              : "Final day results appear once a live day closes."
+          }
+        >
+          {loading && !anomaliesData ? (
+            <Skeleton className="h-28" />
+          ) : liveAnomalies.length === 0 ? (
+            <p className="py-4 text-center text-xs text-mist">
+              No closed-day live anomalies recorded yet.
+            </p>
+          ) : (
+            <div className="divide-y divide-line/70">
+              {liveAnomalies.map((anom) => (
+                <div key={anom.anomaly_id} className="space-y-1.5 py-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={CRITICALITY_TONES[anom.criticality] || "slate"}>
+                      {anom.criticality}
+                    </Badge>
+                    <ExplainedByBadges item={anom} />
+                    <span className="font-semibold text-slate-100">{anom.signal_label}</span>
+                    {anom.merchant_id &&
+                      (onOpenMerchant ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenMerchant(anom.merchant_id)}
+                          className="font-mono text-brass hover:underline"
+                        >
+                          {anom.merchant_id}
+                        </button>
+                      ) : (
+                        <span className="font-mono text-slate-200">{anom.merchant_id}</span>
+                      ))}
+                    {anom.day && <span className="text-mist">· {fmtDay(anom.day)}</span>}
+                  </div>
+                  {anom.explanation && <p className="text-slate-300">{anom.explanation}</p>}
+                  <p className="text-mist">
+                    Action: <span className="text-slate-200">{anom.recommended_action}</span> · Team:{" "}
+                    <span className="text-slate-200">{anom.owner_team}</span>
+                  </p>
+                </div>
+              ))}
             </div>
           )}
         </Panel>

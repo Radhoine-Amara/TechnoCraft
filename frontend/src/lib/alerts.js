@@ -14,6 +14,9 @@ export function alertLevelMeta(alert) {
       label: "Day result",
     };
   }
+  if (level === "cleared") {
+    return { tone: "slate", label: "Back to normal" };
+  }
   return {
     tone: CRITICALITY_TONES[alert?.criticality] || "slate",
     label: level || "Alert",
@@ -26,12 +29,17 @@ export function merchantLiveStateMeta(state) {
   return { tone: "green", label: "Normal" };
 }
 
-const SEEN_IDS_KEY = "satim_seen_alert_ids";
-const LAST_ID_KEY = "satim_alerts_last_id";
+export function alertSeenKey(alert) {
+  if (!alert || alert.alert_id == null) return "";
+  return `${alert.alert_id}:${alert.seq ?? alert.level ?? ""}`;
+}
+
+const SEEN_KEYS_STORAGE = "satim_seen_alert_keys";
+const LAST_ID_STORAGE = "satim_alerts_last_id";
 
 export function readStoredLastAlertId() {
   try {
-    const n = Number(window.sessionStorage.getItem(LAST_ID_KEY) || "0");
+    const n = Number(window.sessionStorage.getItem(LAST_ID_STORAGE) || "0");
     return Number.isFinite(n) && n >= 0 ? n : 0;
   } catch {
     return 0;
@@ -40,15 +48,15 @@ export function readStoredLastAlertId() {
 
 export function writeStoredLastAlertId(id) {
   try {
-    window.sessionStorage.setItem(LAST_ID_KEY, String(Math.max(0, Number(id) || 0)));
+    window.sessionStorage.setItem(LAST_ID_STORAGE, String(Math.max(0, Number(id) || 0)));
   } catch {
     // ignore storage failures
   }
 }
 
-export function readSeenAlertIds() {
+export function readSeenAlertKeys() {
   try {
-    const raw = window.sessionStorage.getItem(SEEN_IDS_KEY);
+    const raw = window.sessionStorage.getItem(SEEN_KEYS_STORAGE);
     if (!raw) return new Set();
     const arr = JSON.parse(raw);
     return Array.isArray(arr) ? new Set(arr.map((x) => String(x))) : new Set();
@@ -57,14 +65,14 @@ export function readSeenAlertIds() {
   }
 }
 
-export function addSeenAlertIds(ids) {
-  const current = readSeenAlertIds();
-  for (const id of ids) {
-    if (id != null) current.add(String(id));
+export function addSeenAlertKeys(keys) {
+  const current = readSeenAlertKeys();
+  for (const key of keys) {
+    if (key) current.add(String(key));
   }
   const bounded = Array.from(current).slice(-500);
   try {
-    window.sessionStorage.setItem(SEEN_IDS_KEY, JSON.stringify(bounded));
+    window.sessionStorage.setItem(SEEN_KEYS_STORAGE, JSON.stringify(bounded));
   } catch {
     // ignore storage failures
   }
@@ -72,8 +80,8 @@ export function addSeenAlertIds(ids) {
 
 export function resetAlertStorage() {
   try {
-    window.sessionStorage.removeItem(SEEN_IDS_KEY);
-    window.sessionStorage.removeItem(LAST_ID_KEY);
+    window.sessionStorage.removeItem(SEEN_KEYS_STORAGE);
+    window.sessionStorage.removeItem(LAST_ID_STORAGE);
   } catch {
     // ignore storage failures
   }

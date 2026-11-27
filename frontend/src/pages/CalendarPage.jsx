@@ -19,7 +19,7 @@ import {
 } from "../api/client";
 import { Badge, ErrorBanner, Panel, Select, Skeleton } from "../components/ui";
 import { useAuth } from "../context/useAuth";
-import { fmtDay, fmtIsoDateTime } from "../lib/format";
+import { daysBetween, fmtDay, fmtIsoDateTime } from "../lib/format";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -161,6 +161,10 @@ function CalendarEntryModal({
     }
     if (!payload.start_day || !payload.end_day || payload.start_day > payload.end_day) {
       setError("Select a valid start and end day.");
+      return;
+    }
+    if (daysBetween(payload.start_day, payload.end_day) > 31) {
+      setError("A calendar entry can span at most 31 days.");
       return;
     }
     if (payload.scope !== "network" && !payload.scope_value) {

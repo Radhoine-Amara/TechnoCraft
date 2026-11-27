@@ -68,30 +68,51 @@ export default function NotificationsPage({ filterState }) {
   const [formInfo, setFormInfo] = useState("");
   const [deletingId, setDeletingId] = useState("");
 
+  const actor = useMemo(
+    () => ({
+      username: user?.username || "",
+      role: isSupervisor ? "supervisor" : isManager ? "manager" : "operator",
+      category: managerCategory || null,
+    }),
+    [user?.username, isSupervisor, isManager, managerCategory]
+  );
+
   const contactsKey = `${user?.username || "anon"}|${reloadTick}`;
   const notifKey = `${user?.username || "anon"}|${notifPage}|${reloadTick}`;
 
   useEffect(() => {
     if (!canAccess) return;
-    const controller = new AbortController();
-    getContacts(controller.signal)
-      .then((data) => setContactsRes({ key: contactsKey, items: data?.items || [], error: null }))
+    let active = true;
+    getContacts(actor)
+      .then((data) => {
+        if (active) setContactsRes({ key: contactsKey, items: data?.items || [], error: null });
+      })
       .catch((err) => {
-        if (!isAbortError(err)) setContactsRes({ key: contactsKey, items: [], error: err });
+        if (active && !isAbortError(err)) {
+          setContactsRes({ key: contactsKey, items: [], error: err });
+        }
       });
-    return () => controller.abort();
-  }, [canAccess, contactsKey]);
+    return () => {
+      active = false;
+    };
+  }, [canAccess, actor, contactsKey]);
 
   useEffect(() => {
     if (!canAccess) return;
-    const controller = new AbortController();
-    getNotifications({ page: notifPage }, controller.signal)
-      .then((data) => setNotifRes({ key: notifKey, data, error: null }))
+    let active = true;
+    getNotifications({ page: notifPage }, actor)
+      .then((data) => {
+        if (active) setNotifRes({ key: notifKey, data, error: null });
+      })
       .catch((err) => {
-        if (!isAbortError(err)) setNotifRes({ key: notifKey, data: null, error: err });
+        if (active && !isAbortError(err)) {
+          setNotifRes({ key: notifKey, data: null, error: err });
+        }
       });
-    return () => controller.abort();
-  }, [canAccess, notifPage, notifKey]);
+    return () => {
+      active = false;
+    };
+  }, [canAccess, actor, notifPage, notifKey]);
 
   if (!canAccess) {
     return (
@@ -129,14 +150,17 @@ export default function NotificationsPage({ filterState }) {
 
     setFormBusy(true);
     try {
-      await createContact({
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        category: isManager ? managerCategory : contactCategory || null,
-        channels,
-        min_criticality: minCriticality,
-      });
+      await createContact(
+        {
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          category: isManager ? managerCategory : contactCategory || null,
+          channels,
+          min_criticality: minCriticality,
+        },
+        actor
+      );
       // Strict privacy: wipe raw email and phone from client state immediately on save.
       setName("");
       setEmail("");
@@ -155,7 +179,7 @@ export default function NotificationsPage({ filterState }) {
     setFormError(null);
     setFormInfo("");
     try {
-      await deleteContact(contactId);
+      await deleteContact(contactId, actor);
       setReloadTick((t) => t + 1);
     } catch (err) {
       setFormError(err);

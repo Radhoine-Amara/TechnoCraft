@@ -19,8 +19,9 @@ import SignInModal from "./components/SignInModal";
 import { Skeleton } from "./components/ui";
 import { useAuth } from "./context/useAuth";
 import {
-  addSeenAlertIds,
-  readSeenAlertIds,
+  addSeenAlertKeys,
+  alertSeenKey,
+  readSeenAlertKeys,
   readStoredLastAlertId,
   resetAlertStorage,
   writeStoredLastAlertId,
@@ -300,18 +301,15 @@ export default function App() {
   useEffect(() => {
     const controller = new AbortController();
     Promise.allSettled([
-      getAlerts({ since_id: 0, status: "all", page_size: 50 }, controller.signal),
+      getAlerts({ since_id: 0, status: "all", page_size: 200 }, controller.signal),
       getLiveStatus(controller.signal),
     ]).then(([alertsRes, statusRes]) => {
       if (controller.signal.aborted) return;
       if (alertsRes.status === "fulfilled") {
         const items = alertsRes.value?.items || [];
-        addSeenAlertIds(items.map((item) => item.alert_id));
-        const maxId = items.reduce(
-          (max, item) => Math.max(max, Number(item.alert_id) || 0),
-          Number(alertsRes.value?.last_id) || 0
-        );
-        const baselineLastId = Math.max(lastAlertIdRef.current, maxId);
+        addSeenAlertKeys(items.map(alertSeenKey).filter(Boolean));
+        const serverLastId = Number(alertsRes.value?.last_id) || 0;
+        const baselineLastId = serverLastId === 0 ? 0 : Math.max(lastAlertIdRef.current, serverLastId);
         lastAlertIdRef.current = baselineLastId;
         writeStoredLastAlertId(baselineLastId);
       }
@@ -331,34 +329,51 @@ export default function App() {
     const pollAlerts = async () => {
       try {
         const res = await getAlerts(
-          { since_id: lastAlertIdRef.current, status: "open", page_size: 50 },
+          { since_id: lastAlertIdRef.current, status: "all", page_size: 50 },
           controller.signal
         );
         if (controller.signal.aborted) return;
         const items = res?.items || [];
-        const seen = readSeenAlertIds();
-        const fresh = items.filter(
-          (item) =>
-            Number(item.alert_id) > lastAlertIdRef.current && !seen.has(String(item.alert_id))
-        );
+        const serverLastId = Number(res?.last_id) || 0;
 
-        const nextLastId = items.reduce(
-          (max, item) => Math.max(max, Number(item.alert_id) || 0),
-          Math.max(lastAlertIdRef.current, Number(res?.last_id) || 0)
-        );
-        if (nextLastId > lastAlertIdRef.current) {
+        if (serverLastId < lastAlertIdRef.current && items.length === 0) {
+          resetAlertStorage();
+          lastAlertIdRef.current = serverLastId;
+          writeStoredLastAlertId(serverLastId);
+          setOpenAlertsCount(0);
+          return;
+        }
+
+        const seen = readSeenAlertKeys();
+        const unseen = items.filter((item) => {
+          const key = alertSeenKey(item);
+          return key && !seen.has(key);
+        });
+
+        const nextLastId = Math.max(lastAlertIdRef.current, serverLastId);
+        if (nextLastId !== lastAlertIdRef.current) {
           lastAlertIdRef.current = nextLastId;
           writeStoredLastAlertId(nextLastId);
         }
 
-        if (fresh.length > 0) {
-          addSeenAlertIds(fresh.map((item) => item.alert_id));
-          setAlertToasts((prev) => {
-            const existingIds = new Set(prev.map((a) => String(a.alert_id)));
-            const added = fresh.filter((a) => !existingIds.has(String(a.alert_id)));
-            return [...added, ...prev];
-          });
-          setOpenAlertsCount((c) => c + fresh.length);
+        if (unseen.length > 0) {
+          addSeenAlertKeys(unseen.map(alertSeenKey).filter(Boolean));
+          // Do not pop up `cleared`; still allow upgrades of an existing alert_id to pop up cleanly.
+          const toastable = unseen.filter((item) => item.level !== "cleared");
+          if (toastable.length > 0) {
+            setAlertToasts((prev) => {
+              const incomingById = new Map(toastable.map((a) => [String(a.alert_id), a]));
+              const retained = prev.filter((a) => !incomingById.has(String(a.alert_id)));
+              return [...toastable, ...retained];
+            });
+          }
+          getLiveStatus(controller.signal)
+            .then((st) => {
+              if (!controller.signal.aborted && typeof st?.open_alerts === "number") {
+                setOpenAlertsCount(st.open_alerts);
+              }
+            })
+            .catch(() => {});
         }
       } catch (err) {
         if (!isAbortError(err)) {

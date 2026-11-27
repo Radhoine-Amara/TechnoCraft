@@ -161,7 +161,7 @@ export default function LiveCsvUploadPanel({ onUploaded }) {
                   <table className="w-full text-left text-xs">
                     <thead className="border-b border-line bg-ink-900 text-mist">
                       <tr>
-                        <th className="px-3 py-1.5 font-medium">Row</th>
+                        <th className="px-3 py-1.5 font-medium">Data row (0-based)</th>
                         <th className="px-3 py-1.5 font-medium">Reason</th>
                       </tr>
                     </thead>

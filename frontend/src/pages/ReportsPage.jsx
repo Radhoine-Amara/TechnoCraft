@@ -4,7 +4,7 @@ import { downloadReportSummaryCsv, getReportSummary, isAbortError } from "../api
 import ExplainedByBadges from "../components/ExplainedByBadges";
 import { ErrorBanner, Panel, Select, Skeleton } from "../components/ui";
 import { useAuth } from "../context/useAuth";
-import { fmtDay, fmtDzd, fmtIsoDateTime, fmtNum, fmtRate } from "../lib/format";
+import { addDays, daysBetween, fmtDay, fmtDzd, fmtIsoDateTime, fmtNum, fmtRate } from "../lib/format";
 
 export default function ReportsPage({ filterState, onRetryMeta }) {
   const { isManager, category: managerCategory } = useAuth();
@@ -38,8 +38,20 @@ export default function ReportsPage({ filterState, onRetryMeta }) {
   const [csvError, setCsvError] = useState(null);
   const [csvInfo, setCsvInfo] = useState("");
 
-  const effectiveFrom = customFrom || meta?.date_min || "";
-  const effectiveTo = customTo || meta?.date_max || "";
+  const defaultWindow = useMemo(() => {
+    if (!meta?.date_max) return { from: "", to: "" };
+    const candidateFrom = addDays(meta.date_max, -29);
+    const minDate = meta.date_min || candidateFrom;
+    return {
+      from: candidateFrom < minDate ? minDate : candidateFrom,
+      to: meta.date_max,
+    };
+  }, [meta]);
+
+  const effectiveFrom = customFrom || defaultWindow.from;
+  const effectiveTo = customTo || defaultWindow.to;
+  const periodTooLong =
+    Boolean(effectiveFrom && effectiveTo) && daysBetween(effectiveFrom, effectiveTo) > 366;
 
   const effectiveValue = useMemo(() => {
     if (scope === "network") return "";
@@ -69,6 +81,7 @@ export default function ReportsPage({ filterState, onRetryMeta }) {
 
   useEffect(() => {
     if (scope !== "network" && !effectiveValue) return;
+    if (periodTooLong) return;
     const controller = new AbortController();
     getReportSummary(queryParams, controller.signal)
       .then((data) => setReportRes({ key: reqKey, data, error: null }))
@@ -76,7 +89,7 @@ export default function ReportsPage({ filterState, onRetryMeta }) {
         if (!isAbortError(err)) setReportRes({ key: reqKey, data: null, error: err });
       });
     return () => controller.abort();
-  }, [scope, effectiveValue, queryParams, reqKey]);
+  }, [scope, effectiveValue, periodTooLong, queryParams, reqKey]);
 
   const handleScopeChange = (nextScope) => {
     setScope(nextScope);
@@ -224,11 +237,18 @@ export default function ReportsPage({ filterState, onRetryMeta }) {
           />
         </div>
 
+        {periodTooLong && (
+          <ErrorBanner
+            title="Date window too wide"
+            error="Summary reports support at most 366 days at a time."
+            className="mt-3"
+          />
+        )}
         {csvError && <ErrorBanner title="CSV export failed" error={csvError} className="mt-3" />}
         {csvInfo && <p className="mt-3 text-xs text-emerald-300">{csvInfo}</p>}
       </Panel>
 
-      {reportRes.error ? (
+      {periodTooLong ? null : reportRes.error ? (
         <ErrorBanner
           title="Failed to generate summary report"
           error={reportRes.error}
