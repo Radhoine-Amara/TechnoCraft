@@ -94,13 +94,17 @@ def _inputs(con: duckdb.DuckDBPyConnection, as_of: date | None):
 
 
 def queue(
-    con: duckdb.DuckDBPyConnection, cfg: dict, actions: dict, as_of: date | None = None
+    con: duckdb.DuckDBPyConnection,
+    cfg: dict,
+    actions: dict,
+    as_of: date | None = None,
+    channel_labels: dict[str, str] | None = None,
 ) -> list[dict]:
     """The full ranked queue (ranks 1..N) as of a date."""
     members, days, last = _inputs(con, as_of)
     if last is None:
         return []
-    out = build_incidents(members, days, last, cfg, actions)
+    out = build_incidents(members, days, last, cfg, actions, channel_labels)
     for inc in out:
         inc["n_member_days"] = len(inc["members"])
         inc["categories"] = sorted({m["category"] for m in inc["members"] if m["category"]})

@@ -208,6 +208,8 @@ class AnomalySummary(BaseModel):
 
 class Drilldown(BaseModel):
     transactions_query: str = Field(description="GET path listing the underlying transactions.")
+    date_from: date = Field(description="First day covered (earlier than `day` for windows).")
+    date_to: date
 
 
 IncidentStatus = Literal["Active", "Recovered"]
@@ -242,6 +244,7 @@ class Incident(BaseModel):
     title: str
     group_by: GroupBy
     group_value: str = Field(description="Category, channel code or merchant id.")
+    group_label: str = Field(description="`group_value` as display text, e.g. `POS terminal`.")
     start_day: date
     end_day: date
     criticality: Criticality

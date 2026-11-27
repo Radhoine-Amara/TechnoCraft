@@ -88,6 +88,16 @@ peer groups, the enum gains `peer_category_channel` and `peer_category`. This is
 
 ---
 
+## Fixes after the first dashboard run (2026-11-27)
+- `GET /anomalies/{id}`: `drilldown` gains `date_from` and `date_to`. For multi-day signals
+  (`S1_sustained_drop`) the link now covers every day the explanation counts, not only the last one.
+- `GET /merchants`: `channel` and `status` now apply to `tx_count`, `delta_tx_pct` and `decline_rate`, and
+  merchants with no matching payment are left out. `health_score`, `anomalies` and badges still describe the
+  whole merchant.
+- Incidents gain `group_label` (display text, e.g. `POS terminal`); titles use it. `group_value` is unchanged.
+
+---
+
 ## 0.1.0 — live
 
 | Endpoint | Notes |
