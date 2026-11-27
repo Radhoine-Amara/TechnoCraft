@@ -1,18 +1,11 @@
-# Source: Algerian legal public holidays — Loi n° 63-278 du 26 juillet 1963 fixant la liste des fêtes légales, modifiée
-# (Ordonnance 2005; Loi 2018 adding Yennayer). Lunar (Hijri) dates are approximate and must be checked against the
-# official announcement by the Ministry of Religious Affairs; they fall outside the 2026-09-01..2026-11-13 data window.
+# Source: Algerian legal public holidays - Loi n° 63-278 du 26 juillet 1963 fixant la liste des fêtes légales, modifiée
+# (Ordonnance 2005; Loi 2018 adding Yennayer). Fixed dates only, the same rules as config/calendar.yaml: moving
+# holidays depend on the moon sighting and are entered in the dashboard calendar by the supervisor.
 # The detector does NOT depend on this file (holiday effects are handled by the network ratio, §P5.5);
-# it only labels days for explanations and the UI.
+# it only labels days for explanations, the UI and the 7-day outlook.
 day,name
 2026-01-01,New Year's Day
 2026-01-12,Yennayer (Amazigh New Year)
-2026-03-20,Eid al-Fitr (approx.)
-2026-03-21,Eid al-Fitr day 2 (approx.)
 2026-05-01,Labour Day
-2026-05-27,Eid al-Adha (approx.)
-2026-05-28,Eid al-Adha day 2 (approx.)
-2026-06-16,Awal Muharram (approx.)
-2026-06-25,Ashura (approx.)
 2026-07-05,Independence Day
-2026-08-25,Mawlid an-Nabawi (approx.)
 2026-11-01,Revolution Day
