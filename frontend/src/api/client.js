@@ -41,10 +41,16 @@ function cleanParams(params = {}) {
 }
 
 export class ApiError extends Error {
-  constructor(message, { status = 0, isNetworkError = false, requestId = null } = {}) {
+  constructor(
+    message,
+    { status = 0, type = null, title = null, detail = null, isNetworkError = false, requestId = null } = {}
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.type = type;
+    this.title = title;
+    this.detail = detail || message;
     this.isNetworkError = isNetworkError;
     this.requestId = requestId;
   }
@@ -58,27 +64,40 @@ function toApiError(err) {
   if (isAbortError(err)) throw err;
   if (!err?.response) {
     const timedOut = err?.code === "ECONNABORTED";
-    throw new ApiError(
-      timedOut
-        ? "Request timed out while waiting for the SATIM API."
-        : "Unable to reach the SATIM API. Check that the backend is running.",
-      { status: 0, isNetworkError: true }
-    );
+    const msg = timedOut
+      ? "Request timed out while waiting for the SATIM API."
+      : "Unable to reach the SATIM API. Check that the backend is running.";
+    throw new ApiError(msg, {
+      status: 0,
+      title: timedOut ? "Request timeout" : "Network error",
+      detail: msg,
+      isNetworkError: true,
+    });
   }
   const { status, data, headers } = err.response;
   const requestId = data?.request_id || headers?.["x-request-id"] || null;
-  let detail = data?.detail || data?.title || err.message || `Request failed (${status})`;
+  const type = data?.type || null;
+  const title = data?.title || null;
+  let detail = data?.detail || title || err.message || `Request failed (${status})`;
   if (Array.isArray(detail)) {
     detail = detail.map((item) => item?.msg || JSON.stringify(item)).join("; ");
   }
-  throw new ApiError(String(detail), { status, isNetworkError: false, requestId });
+  throw new ApiError(String(detail), {
+    status,
+    type,
+    title,
+    detail: String(detail),
+    isNetworkError: false,
+    requestId,
+  });
 }
 
-async function getJson(path, params, signal) {
+async function getJson(path, params, signal, extraConfig = {}) {
   try {
     const { data } = await http.get(path, {
       params: params ? cleanParams(params) : undefined,
       signal,
+      ...extraConfig,
     });
     return data;
   } catch (err) {
@@ -95,9 +114,12 @@ async function postJson(path, body, signal) {
   }
 }
 
-// Meta & Health
+// Meta, Health, Compliance & Traceability
 export const getHealth = (signal) => getJson("/api/v1/health", undefined, signal);
 export const getFilterOptions = (signal) => getJson("/api/v1/meta/filters", undefined, signal);
+export const getCompliance = (signal) =>
+  getJson("/api/v1/meta/compliance", undefined, signal, { timeout: 20000 });
+export const getTraceability = (signal) => getJson("/api/v1/meta/traceability", undefined, signal);
 
 // Overview
 export const getOverviewKpis = (params, signal) => getJson("/api/v1/overview/kpis", params, signal);
@@ -115,17 +137,23 @@ export const getMerchantTimeseries = (merchantId, params, signal) =>
 export const getMerchantHourly = (merchantId, params, signal) =>
   getJson(`/api/v1/merchants/${encodeURIComponent(merchantId)}/hourly`, params, signal);
 
+// Forecasts & Reports
+export const getForecast = (params, signal) => getJson("/api/v1/forecasts", params, signal);
+export const getForecastBacktest = (signal) => getJson("/api/v1/forecasts/backtest", undefined, signal);
+export const getMerchantBrief = (merchantId, signal) =>
+  getJson(`/api/v1/reports/merchant-brief/${encodeURIComponent(merchantId)}`, undefined, signal);
+
 // Incidents & Operator Actions
 export const getIncidents = (params, signal) => getJson("/api/v1/incidents", params, signal);
-export const getIncidentDetail = (incidentId, signal) =>
-  getJson(`/api/v1/incidents/${encodeURIComponent(incidentId)}`, undefined, signal);
+export const getIncidentDetail = (incidentId, params, signal) =>
+  getJson(`/api/v1/incidents/${encodeURIComponent(incidentId)}`, params, signal);
 export const postIncidentAction = (incidentId, payload, signal) =>
   postJson(`/api/v1/incidents/${encodeURIComponent(incidentId)}/actions`, payload, signal);
 
 // Anomalies & Transactions
 export const getAnomalies = (params, signal) => getJson("/api/v1/anomalies", params, signal);
-export const getAnomalyDetail = (anomalyId, signal) =>
-  getJson(`/api/v1/anomalies/${encodeURIComponent(anomalyId)}`, undefined, signal);
+export const getAnomalyDetail = (anomalyId, params, signal) =>
+  getJson(`/api/v1/anomalies/${encodeURIComponent(anomalyId)}`, params, signal);
 export const getTransactions = (params, signal) => getJson("/api/v1/transactions", params, signal);
 
 export function parseTransactionsQuery(queryPath = "") {

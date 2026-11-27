@@ -23,7 +23,7 @@ export function Panel({ title, subtitle, action, children, className = "" }) {
     <section className={`min-w-0 rounded-xl border border-line bg-ink-900 ${className}`}>
       {(title || action) && (
         <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-4 py-3">
-          <div>
+          <div className="min-w-0">
             <h2 className="text-sm font-semibold text-slate-100">{title}</h2>
             {subtitle && <p className="mt-0.5 text-xs text-mist">{subtitle}</p>}
           </div>
@@ -89,19 +89,32 @@ export const Select = ({ label, value, onChange, options, disabled = false, clas
 );
 
 export function ErrorBanner({ title = "Unable to load data", error, onRetry, className = "" }) {
-  const msg = typeof error === "string" ? error : error?.message || "Unexpected error.";
-  const requestId = typeof error === "object" ? error?.requestId : null;
+  const errObj = typeof error === "object" && error !== null ? error : null;
+  const heading = errObj?.title ? `${title} · ${errObj.title}` : title;
+  const status = errObj?.status;
+  const detail = typeof error === "string" ? error : errObj?.detail || errObj?.message || "Unexpected error.";
+  const requestId = errObj?.requestId || null;
+  const type = errObj?.type || null;
+
   return (
     <div
       role="alert"
       className={`flex flex-wrap items-start justify-between gap-3 rounded-xl border border-rose-400/30 bg-rose-500/10 p-4 text-sm text-rose-100 ${className}`}
     >
-      <div className="flex items-start gap-2.5">
+      <div className="flex min-w-0 items-start gap-2.5">
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" aria-hidden />
-        <div>
-          <p className="font-semibold text-rose-200">{title}</p>
-          <p className="mt-0.5 text-xs text-rose-100/90">{msg}</p>
-          {requestId && <p className="mt-1 text-[11px] text-rose-200/70">Request ID: {requestId}</p>}
+        <div className="min-w-0">
+          <p className="font-semibold text-rose-200">
+            {heading}
+            {status ? ` (${status})` : ""}
+          </p>
+          <p className="mt-0.5 text-xs text-rose-100/90">{detail}</p>
+          {(requestId || type) && (
+            <p className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-rose-200/70">
+              {type && <span>Type: {type}</span>}
+              {requestId && <span>Request ID: {requestId}</span>}
+            </p>
+          )}
         </div>
       </div>
       {onRetry && (

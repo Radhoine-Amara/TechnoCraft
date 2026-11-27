@@ -11,16 +11,25 @@ export default function FilterBar({
   onChange,
   onReset,
   filterOptions,
+  asOf = "",
   loading = false,
   hideMerchant = false,
 }) {
   const set = (key) => (value) => onChange({ ...filters, [key]: value });
 
+  const maxDate =
+    asOf && (!filterOptions?.date_max || asOf < filterOptions.date_max)
+      ? asOf
+      : filterOptions?.date_max;
+
+  const canShowTestPeriod =
+    Boolean(filterOptions?.test_start) && (!asOf || asOf >= filterOptions.test_start);
+
   const periodOptions = [
     { value: "7", label: "Last 7 days" },
     { value: "14", label: "Last 14 days" },
     { value: "30", label: "Last 30 days" },
-    ...(filterOptions?.test_start ? [{ value: "test", label: `Test period (${filterOptions.test_start}+)` }] : []),
+    ...(canShowTestPeriod ? [{ value: "test", label: `Test period (${filterOptions.test_start}+)` }] : []),
     { value: "all", label: "All available days" },
     { value: "custom", label: "Custom range" },
   ];
@@ -52,7 +61,7 @@ export default function FilterBar({
                 type="date"
                 value={filters.customFrom || filterOptions?.date_min || ""}
                 min={filterOptions?.date_min || undefined}
-                max={filters.customTo || filterOptions?.date_max || undefined}
+                max={filters.customTo && maxDate && filters.customTo < maxDate ? filters.customTo : maxDate || undefined}
                 onChange={(e) => set("customFrom")(e.target.value)}
                 className={dateInputClass}
               />
@@ -61,9 +70,9 @@ export default function FilterBar({
               To
               <input
                 type="date"
-                value={filters.customTo || filterOptions?.date_max || ""}
+                value={filters.customTo && maxDate && filters.customTo > maxDate ? maxDate : filters.customTo || maxDate || ""}
                 min={filters.customFrom || filterOptions?.date_min || undefined}
-                max={filterOptions?.date_max || undefined}
+                max={maxDate || undefined}
                 onChange={(e) => set("customTo")(e.target.value)}
                 className={dateInputClass}
               />
