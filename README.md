@@ -76,6 +76,19 @@ ollama pull qwen2.5:7b-instruct
 - Score a model on the 51 benchmark questions (English, French, safety) with the stack running:
   `docker compose exec api python -m satim.api.assistant.benchmark --model qwen2.5:7b-instruct`.
 
+## Accounts
+
+Viewing the dashboard needs no account. Changing things does.
+
+| Username | Password | Can do |
+|---|---|---|
+| `supervisor` | `supervisor` | Everything, including re-running the pipeline |
+| `manager.telecom`, `manager.electronics`, `manager.food`, `manager.groceries`, `manager.health`, `manager.retail`, `manager.travel` | `manager` | Changes limited to their own category |
+
+These are demo passwords, shared by all managers. The ports are bound to 127.0.0.1; before opening them
+to a network, set `SATIM_SUPERVISOR_PASSWORD` and `SATIM_MANAGER_PASSWORD` in `.env` and restart. A
+restart signs everyone out. Users and session length are in `config/users.yaml`.
+
 ## Run the dashboard without Docker
 
 ```bash

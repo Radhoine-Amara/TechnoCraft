@@ -207,3 +207,11 @@ requirements:
       - tests/api/test_overview_merchants.py::test_sort_injection_rejected
       - tests/api/test_overview_merchants.py::test_page_size_capped
       - tests/api/test_compliance.py::test_scan_leaves_the_database_untouched
+  - id: ADM-1
+    title: Sign-in with a supervisor and category managers; viewing stays open
+    endpoints: [POST /api/v1/auth/login, GET /api/v1/auth/me, POST /api/v1/auth/logout]
+    tests:
+      - tests/api/test_auth_api.py::test_only_the_supervisor_can_rerun_the_pipeline
+      - tests/api/test_auth_api.py::test_reading_stays_open
+      - tests/api/test_accounts.py::test_five_failures_lock_the_name_for_a_minute
+      - tests/api/test_accounts.py::test_passwords_and_tokens_are_never_written_to_disk

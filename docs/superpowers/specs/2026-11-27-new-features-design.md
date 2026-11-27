@@ -1,6 +1,6 @@
 # Design: live data, roles, calendar, report page and alerts
 
-Date: 2026-11-27. Status: **waiting for the project owner's approval.**
+Date: 2026-11-27. Status: **approved by the project owner** (passwords changed at approval, see Design 1).
 API shapes: `docs/handoffs/guide-C.md` §5 (single source until each endpoint is live).
 
 ## Intent
@@ -27,8 +27,9 @@ Settings in `config/*.yaml`, secrets in `.env`. No new dependency unless justifi
 
 ## Design
 1. **Accounts** (built first, because upload and live controls need it). Eight users from `config/users.yaml`
-   (name, role, category); passwords from `.env`, stored only as `scrypt` hashes (standard library) in
-   SQLite. Random session tokens, stored hashed, 8 hours. Five failed logins lock the name for a minute.
+   (name, role, category). One password per role, demo defaults `supervisor` and `manager` (owner's
+   decision), replaceable in `.env`; kept only as `scrypt` hashes in memory. Random session tokens in
+   memory, 8 hours, ended by a restart. Five failed logins lock the name for a minute.
    The server checks role and category on every write (401 / 403) and records who did what. CORS gains
    `PUT`, `DELETE`, `Authorization` and `X-API-Key`.
 2. **Live store.** A separate writable database (`live.sqlite`). The official DuckDB stays read-only and is
