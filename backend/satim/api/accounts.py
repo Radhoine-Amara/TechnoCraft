@@ -1,6 +1,7 @@
 """Sign-in for the supervisor and the category managers. Reading the dashboard needs no account.
 
-Passwords come from the environment and are kept only as scrypt hashes in memory. Sessions are
+Each account has its own password: a demo default in config/users.yaml, replaceable from the
+environment. They are compared as scrypt hashes held in memory. Sessions are
 random tokens held in memory, so a restart signs everyone out (and a changed password takes effect
 at once). The audit log of who did what goes to the operator SQLite file.
 """
@@ -75,11 +76,24 @@ def _fingerprint(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+def _passwords(cfg: Mapping, replacements: Mapping[str, str]) -> dict[str, str]:
+    """Each username's password: the replacement if given, else its demo default."""
+    passwords = {str(r["username"]): str(r.get("demo_password") or "") for r in cfg["users"]}
+    unknown = sorted(set(replacements) - set(passwords))
+    if unknown:
+        raise ConfigError(f"SATIM_PASSWORDS names unknown users: {', '.join(unknown)}")
+    passwords.update(replacements)
+    empty = sorted(name for name, value in passwords.items() if not value)
+    if empty:
+        raise ConfigError(f"users: no password for {', '.join(empty)}")
+    return passwords
+
+
 class Accounts:
     def __init__(
         self,
         cfg: Mapping,
-        passwords: Mapping[str, str],
+        replacements: Mapping[str, str],
         db_path: Path,
         now: Callable[[], datetime] = utc_now,
     ) -> None:
@@ -90,7 +104,11 @@ class Accounts:
             raise ConfigError("users: attempts, session and lockout must be positive")
         self._users = _users(cfg)
         self._salt = secrets.token_bytes(16)
-        self._hashes = {role: _hash(passwords[role], self._salt) for role in ROLES}
+        self._hashes = {
+            name: _hash(password, self._salt)
+            for name, password in _passwords(cfg, replacements).items()
+        }
+        self._no_match = secrets.token_bytes(64)  # compared for unknown names
         self._db_path = db_path
         self._now = now
         self._lock = threading.Lock()  # sign-ins are serialised, so guesses cannot race
@@ -109,7 +127,7 @@ class Accounts:
             user = self._users.get(username)
             # hash even for an unknown name, so both refusals take the same time
             given = _hash(password, self._salt)
-            expected = self._hashes[user.role if user else "supervisor"]
+            expected = self._hashes.get(username, self._no_match)
             if not hmac.compare_digest(given, expected) or user is None:
                 if user is not None:  # unknown names are not tracked (no memory to fill)
                     self._count_failure(username, now)

@@ -27,8 +27,9 @@ Settings in `config/*.yaml`, secrets in `.env`. No new dependency unless justifi
 
 ## Design
 1. **Accounts** (built first, because upload and live controls need it). Eight users from `config/users.yaml`
-   (name, role, category). One password per role, demo defaults `supervisor` and `manager` (owner's
-   decision), replaceable in `.env`; kept only as `scrypt` hashes in memory. Random session tokens in
+   (name, role, category). One password per account (owner's decision): demo default `supervisor`, and for
+   each manager the word after the dot; replaceable with `SATIM_PASSWORDS` in `.env`; compared as `scrypt`
+   hashes in memory. Random session tokens in
    memory, 8 hours, ended by a restart. Five failed logins lock the name for a minute.
    The server checks role and category on every write (401 / 403) and records who did what. CORS gains
    `PUT`, `DELETE`, `Authorization` and `X-API-Key`.

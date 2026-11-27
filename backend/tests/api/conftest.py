@@ -45,7 +45,7 @@ def supervisor_headers(client) -> dict:
 
 @pytest.fixture
 def manager_headers(client) -> dict:
-    return _sign_in(client, "manager.food", "manager")
+    return _sign_in(client, "manager.food", "food")
 
 
 @pytest.fixture

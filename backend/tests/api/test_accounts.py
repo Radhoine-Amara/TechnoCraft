@@ -11,7 +11,7 @@ from satim.api.accounts import Accounts, LockedOut, LoginRefused
 from satim.config import ConfigError, Settings, load_config
 
 SETTINGS = Settings(_env_file=None, pan_secret="test")
-PASSWORDS = {"supervisor": "supervisor", "manager": "manager"}
+CATEGORIES = ["telecom", "electronics", "food", "groceries", "health", "retail", "travel"]
 
 
 class Clock:
@@ -37,11 +37,36 @@ def clock():
 
 @pytest.fixture
 def accounts(cfg, clock, tmp_path):
-    return Accounts(cfg, PASSWORDS, tmp_path / "state.sqlite", now=clock)
+    return Accounts(cfg, {}, tmp_path / "state.sqlite", now=clock)
 
 
-def test_default_passwords_are_the_role_names():
-    assert (SETTINGS.supervisor_password, SETTINGS.manager_password) == ("supervisor", "manager")
+@pytest.mark.parametrize(
+    "username, password",
+    [("supervisor", "supervisor"), *((f"manager.{c}", c) for c in CATEGORIES)],
+)
+def test_each_account_has_its_own_demo_password(accounts, username, password):
+    assert accounts.login(username, password)[2].username == username
+
+
+def test_passwords_can_be_replaced_per_account(cfg, clock, tmp_path):
+    store = Accounts(cfg, {"manager.food": "new-secret"}, tmp_path / "s.sqlite", now=clock)
+    store.login("manager.food", "new-secret")
+    with pytest.raises(LoginRefused):
+        store.login("manager.food", "food")  # the demo password no longer works
+    store.login("manager.retail", "retail")  # others keep theirs
+
+
+@pytest.mark.parametrize("override", [{"manager.fod": "x"}, {"manager.food": ""}])
+def test_a_mistyped_or_empty_replacement_is_rejected(cfg, clock, tmp_path, override):
+    with pytest.raises(ConfigError):
+        Accounts(cfg, override, tmp_path / "s.sqlite", now=clock)
+
+
+def test_replacements_come_from_the_environment(monkeypatch):
+    monkeypatch.setenv("SATIM_PASSWORDS", '{"manager.food": "new-secret"}')
+    assert Settings(_env_file=None, pan_secret="t").passwords == {"manager.food": "new-secret"}
+    monkeypatch.delenv("SATIM_PASSWORDS")
+    assert Settings(_env_file=None, pan_secret="t").passwords == {}
 
 
 def test_one_supervisor_and_one_manager_per_category(cfg):
@@ -54,14 +79,19 @@ def test_login_returns_the_role_and_category(accounts, clock):
     token, expires_at, user = accounts.login("supervisor", "supervisor")
     assert (user.role, user.category) == ("supervisor", None)
     assert expires_at == clock.now + timedelta(hours=8) and len(token) >= 32
-    _, _, manager = accounts.login("manager.food", "manager")
+    _, _, manager = accounts.login("manager.food", "food")
     assert (manager.role, manager.category) == ("manager", "Food & Dining")
     assert accounts.user_for(token) == user
 
 
 @pytest.mark.parametrize(
     "username, password",
-    [("supervisor", "manager"), ("manager.food", "supervisor"), ("nobody", "supervisor")],
+    [
+        ("supervisor", "food"),
+        ("manager.food", "retail"),  # another manager's password
+        ("manager.food", "manager"),
+        ("nobody", "supervisor"),
+    ],
 )
 def test_wrong_password_and_unknown_name_are_refused_alike(accounts, username, password):
     with pytest.raises(LoginRefused):
@@ -74,7 +104,7 @@ def test_five_failures_lock_the_name_for_a_minute(accounts, clock):
             accounts.login("supervisor", "wrong")
     with pytest.raises(LockedOut):
         accounts.login("supervisor", "supervisor")  # even with the right password
-    accounts.login("manager.food", "manager")  # other names are not affected
+    accounts.login("manager.food", "food")  # other names are not affected
     clock.advance(seconds=61)
     accounts.login("supervisor", "supervisor")
 
@@ -101,12 +131,12 @@ def test_sessions_expire_and_logout_ends_them(accounts, clock):
 
 def test_a_restart_signs_everyone_out(cfg, clock, tmp_path, accounts):
     token, _, _ = accounts.login("supervisor", "supervisor")
-    restarted = Accounts(cfg, PASSWORDS, tmp_path / "state.sqlite", now=clock)
+    restarted = Accounts(cfg, {}, tmp_path / "state.sqlite", now=clock)
     assert restarted.user_for(token) is None
 
 
 def test_audit_log_records_who_did_what_without_passwords(accounts):
-    _, _, user = accounts.login("manager.food", "manager")
+    _, _, user = accounts.login("manager.food", "food")
     accounts.record(user, "event_added", "Food festival")
     rows = accounts.audit()
     assert [(r["username"], r["role"], r["action"]) for r in rows] == [
@@ -118,7 +148,7 @@ def test_audit_log_records_who_did_what_without_passwords(accounts):
 
 def test_passwords_and_tokens_are_never_written_to_disk(cfg, clock, tmp_path):
     path = tmp_path / "secrets.sqlite"
-    passwords = {"supervisor": "zq-9f3k-super", "manager": "zq-7h2m-mgr"}
+    passwords = {"supervisor": "zq-9f3k-super", "manager.food": "zq-7h2m-mgr"}
     store = Accounts(cfg, passwords, path, now=clock)
     token, _, user = store.login("supervisor", "zq-9f3k-super")
     store.record(user, "event_added")
@@ -135,10 +165,11 @@ def test_passwords_and_tokens_are_never_written_to_disk(cfg, clock, tmp_path):
         lambda c: c["users"].append(dict(c["users"][0])),  # duplicate name
         lambda c: c["users"][0].update(role="admin"),
         lambda c: c.update(max_failed_attempts=0),
+        lambda c: c["users"][1].pop("demo_password"),
     ],
 )
 def test_invalid_configuration_is_rejected(cfg, clock, tmp_path, change):
     bad = copy.deepcopy(cfg)
     change(bad)
     with pytest.raises(ConfigError):
-        Accounts(bad, PASSWORDS, tmp_path / "state.sqlite", now=clock)
+        Accounts(bad, {}, tmp_path / "state.sqlite", now=clock)

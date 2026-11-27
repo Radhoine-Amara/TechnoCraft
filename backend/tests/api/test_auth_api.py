@@ -15,7 +15,7 @@ def _login(client, username, password):
 
 
 def test_login_returns_a_token_and_the_user(client):
-    r = _login(client, "manager.food", "manager")
+    r = _login(client, "manager.food", "food")
     assert r.status_code == 200
     body = r.json()
     assert body["token"] and body["expires_at"]

@@ -77,7 +77,8 @@ POST /api/v1/auth/logout    204
   until you send the token, so do this first.
 - Usernames: `supervisor`, and `manager.telecom`, `manager.electronics`, `manager.food`,
   `manager.groceries`, `manager.health`, `manager.retail`, `manager.travel`. Demo passwords: `supervisor`
-  for the supervisor, `manager` for every manager. Do not write them into the frontend code.
+  for the supervisor; each manager's is the word after the dot (`manager.food` → `food`). Do not write
+  them into the frontend code.
 
 **Done when** each role sees only its own controls and an expired session signs out cleanly.
 

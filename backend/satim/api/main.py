@@ -61,10 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.actions = ActionStore(app.state.settings.actions_db_path)
     app.state.accounts = Accounts(
         load_config("users", app.state.settings),
-        {
-            "supervisor": app.state.settings.supervisor_password,
-            "manager": app.state.settings.manager_password,
-        },
+        app.state.settings.passwords,
         app.state.settings.actions_db_path,
     )
     app.state.runner = PipelineRunner(app.state.settings)
