@@ -32,6 +32,22 @@ def client(api_settings):
         yield c
 
 
+def _sign_in(client, username: str, password: str) -> dict:
+    r = client.post("/api/v1/auth/login", json={"username": username, "password": password})
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['token']}"}
+
+
+@pytest.fixture
+def supervisor_headers(client) -> dict:
+    return _sign_in(client, "supervisor", "supervisor")
+
+
+@pytest.fixture
+def manager_headers(client) -> dict:
+    return _sign_in(client, "manager.food", "food")
+
+
 @pytest.fixture
 def client_without_db(api_settings, tmp_path):
     s = api_settings.model_copy(update={"db_path": tmp_path / "absent" / "satim.duckdb"})

@@ -56,7 +56,7 @@ and `docs/api-changelog.md`. Any change to a shape will be told to you first.
 
 If time runs short, N1–N3 come first and N6 is dropped first.
 
-### N1. Login and roles
+### N1. Login and roles — **backend live**
 | Role | Who | Can do |
 |---|---|---|
 | operator | nobody signed in | Read everything, acknowledge incidents and alerts, Ask SATIM |
@@ -73,10 +73,12 @@ POST /api/v1/auth/logout    204
 - Send `Authorization: Bearer <token>` on protected calls.
 - Keep the token in `sessionStorage`. On any 401, sign out and show the sign-in box.
 - Hide or disable what the role cannot do. The server refuses it anyway (403).
-- **`POST /pipeline/runs` will require the supervisor.** Update the "Re-run Pipeline" button in the same
-  pull request, otherwise it stops working. B will tell you before merging this.
+- **`POST /pipeline/runs` now requires the supervisor.** The "Re-run Pipeline" button fails with 401
+  until you send the token, so do this first.
 - Usernames: `supervisor`, and `manager.telecom`, `manager.electronics`, `manager.food`,
-  `manager.groceries`, `manager.health`, `manager.retail`, `manager.travel`. Passwords are set in `.env`.
+  `manager.groceries`, `manager.health`, `manager.retail`, `manager.travel`. Demo passwords: `supervisor`
+  for the supervisor; each manager's is the word after the dot (`manager.food` → `food`). Do not write
+  them into the frontend code.
 
 **Done when** each role sees only its own controls and an expired session signs out cleanly.
 

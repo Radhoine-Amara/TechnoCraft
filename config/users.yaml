@@ -1,0 +1,18 @@
+# Accounts (design 2026-11-27). Reading the dashboard needs no account.
+# demo_password: public defaults for the demo (a manager's is the category word of the username).
+# Real passwords do not belong in git: replace any of them in .env with
+# SATIM_PASSWORDS={"supervisor": "...", "manager.food": "..."}
+session_hours: 8
+max_failed_attempts: 5     # then the name is locked
+lockout_seconds: 60
+
+users:
+  - {username: supervisor, role: supervisor, demo_password: supervisor}
+  # one manager per merchant category (names must match the data exactly)
+  - {username: manager.telecom, role: manager, category: "Digital Services & Telecom", demo_password: telecom}
+  - {username: manager.electronics, role: manager, category: "Electronics & Tech", demo_password: electronics}
+  - {username: manager.food, role: manager, category: "Food & Dining", demo_password: food}
+  - {username: manager.groceries, role: manager, category: "Groceries & Supermarkets", demo_password: groceries}
+  - {username: manager.health, role: manager, category: "Healthcare & Pharmacy", demo_password: health}
+  - {username: manager.retail, role: manager, category: "Retail & Apparel", demo_password: retail}
+  - {username: manager.travel, role: manager, category: "Travel & Hospitality", demo_password: travel}

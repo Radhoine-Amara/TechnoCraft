@@ -18,8 +18,18 @@ Conventions used by every endpoint:
 ---
 
 ## 0.3.0 — planned (live data, roles, calendar, reports, messages)
-Shapes are in `docs/handoffs/guide-C.md` §5 until each endpoint is live; each is then listed here. One
-coming change to an existing endpoint: `POST /pipeline/runs` will require the supervisor.
+Shapes are in `docs/handoffs/guide-C.md` §5 until each endpoint is live; each is then listed here.
+
+### Accounts — **live**
+| Endpoint | Notes |
+|---|---|
+| `POST /auth/login` | `{username, password}` → `{token, expires_at, user: {username, role, category}}`. 401 wrong name or password, 429 after 5 failures (wait 60 s). |
+| `GET /auth/me` | the signed-in user, 401 otherwise |
+| `POST /auth/logout` | 204 |
+
+Protected calls send `Authorization: Bearer <token>`. Tokens last 8 hours and end when the API restarts.
+
+**Breaking change:** `POST /pipeline/runs` now needs the supervisor (401 signed out, 403 manager).
 
 ## 0.2.0 — planned (milestones a–e)
 

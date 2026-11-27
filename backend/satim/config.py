@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     llm_url: str | None = None
     pan_secret: str = Field(min_length=1)
     seed: int = 42
+    # Replaces demo passwords of config/users.yaml: JSON {"username": "password"}.
+    passwords: dict[str, str] = Field(default_factory=dict)
     # API (NFR-10): CORS limited to the UI origins (Vite dev server, nginx in Docker).
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:8080"]
 

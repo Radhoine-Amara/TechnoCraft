@@ -258,3 +258,10 @@ Fine-tuning was rejected:
 **Decision:** use the confidence column, keeping the 0.1 floor. This replaces the `confidence` line of DL-010.
 **Evidence:** on the official data, 1 of 15 incidents changes score (MER-6928, 4 Sep, network reference: confidence 0.507 → 0.304); no rank moves. Tests change the column in a database copy and check the queue follows it.
 **What would change our mind:** calibrated cold-start weights from labelled incidents.
+
+## DL-019 — Accounts: open reading, a supervisor and seven category managers (2026-11-27 17:41)
+**Options:** no sign-in (original plan) · one shared admin token · named accounts with roles · SATIM single sign-on.
+**Decision:** named accounts with two roles; reading stays open. This replaces the "no login" assumption of the plan, because events, uploads and live controls change what operators see. One password per account (project owner's decision): demo default `supervisor`, and each manager's is the word after the dot (`manager.food` / `food`), replaceable with `SATIM_PASSWORDS` in `.env`; scrypt hashes and sessions are kept in memory; five failures lock a name for 60 s; admin actions are written to the operator SQLite file.
+**Evidence:** tests cover the lockout, expiry, restart, role checks on `POST /pipeline/runs` and that no password or token reaches disk.
+**Limits:** the demo passwords are public and follow from the username, so anyone who can reach the app can sign in as any account; acceptable only while the ports are bound to 127.0.0.1. No HTTPS, password change screen or single sign-on.
+**What would change our mind:** any deployment reachable from a network (then strong passwords or SATIM sign-in, over HTTPS).

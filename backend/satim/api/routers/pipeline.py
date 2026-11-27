@@ -3,9 +3,11 @@ from __future__ import annotations
 import duckdb
 from fastapi import APIRouter, Depends, HTTPException, Request
 
+from satim.api.accounts import Accounts, User
 from satim.api.deps import get_db
 from satim.api.runner import PipelineRunner, RunInProgress
 from satim.api.schemas import PipelineRuns, RunState
+from satim.api.security import get_accounts, require_supervisor
 
 router = APIRouter(prefix="/pipeline", tags=["pipeline"])
 
@@ -32,11 +34,21 @@ def list_runs(
     "/runs",
     response_model=RunState,
     status_code=202,
-    summary="Start a pipeline run in the background (one at a time)",
-    responses={409: {"description": "A run is already in progress."}},
+    summary="Start a pipeline run in the background (supervisor; one at a time)",
+    responses={
+        401: {"description": "Not signed in."},
+        403: {"description": "Not the supervisor."},
+        409: {"description": "A run is already in progress."},
+    },
 )
-def start_run(runner: PipelineRunner = Depends(get_runner)) -> RunState:
+def start_run(
+    user: User = Depends(require_supervisor),
+    accounts: Accounts = Depends(get_accounts),
+    runner: PipelineRunner = Depends(get_runner),
+) -> RunState:
     try:
-        return RunState.model_validate(runner.start())
+        state = runner.start()
     except RunInProgress:
         raise HTTPException(409, "A pipeline run is already in progress.") from None
+    accounts.record(user, "pipeline_run_started")
+    return RunState.model_validate(state)
