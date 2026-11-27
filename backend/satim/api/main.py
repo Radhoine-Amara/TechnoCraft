@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from satim.api import API_PREFIX, API_VERSION
 from satim.api.actions import ActionStore
+from satim.api.compliance import ComplianceCache
 from satim.api.errors import install_error_handlers
 from satim.api.routers import (
     evaluation,
@@ -43,6 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings or get_settings()
     app.state.actions = ActionStore(app.state.settings.actions_db_path)
     app.state.runner = PipelineRunner(app.state.settings)
+    app.state.compliance = ComplianceCache()
 
     @app.middleware("http")
     async def request_id(request: Request, call_next):

@@ -47,6 +47,39 @@ class FilterOptions(BaseModel):
     test_start: date | None = Field(description="First day of the unlabelled (test) period.")
 
 
+class ComplianceCheck(BaseModel):
+    name: Literal[
+        "no_card_number_column",
+        "no_card_numbers_in_responses",
+        "no_forbidden_terms_in_responses",
+        "api_is_read_only",
+    ]
+    passed: bool
+    endpoints_scanned: int = Field(description="0 for the table check, which reads the schema.")
+    hits_count: int = Field(description="Matches found. The matched text is never returned.")
+
+
+class Compliance(BaseModel):
+    timestamp: str = Field(description="When the scan ran (UTC). Results are cached briefly.")
+    checks: list[ComplianceCheck]
+    limitations: list[str] = Field(description="What this self-check does not prove.")
+
+
+class TracedRequirement(BaseModel):
+    id: str = Field(description="FR-/NFR- requirement or F# dashboard feature.")
+    title: str
+    endpoints: list[str] = Field(description="`METHOD /api/v1/path`.")
+    tests: list[str] = Field(description="pytest node ids, relative to backend/.")
+
+
+class Traceability(BaseModel):
+    run_id: str | None
+    submission_sha256: str | None = Field(description="Recorded by the pipeline run.")
+    submission_file_sha256: str | None = Field(description="Of the file served by the export.")
+    submission_matches_run: bool
+    requirements: list[TracedRequirement]
+
+
 class Window(BaseModel):
     start: date
     end: date

@@ -535,6 +535,73 @@
         "title": "BriefSection",
         "type": "object"
       },
+      "Compliance": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ComplianceCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "limitations": {
+            "description": "What this self-check does not prove.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "timestamp": {
+            "description": "When the scan ran (UTC). Results are cached briefly.",
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timestamp",
+          "checks",
+          "limitations"
+        ],
+        "title": "Compliance",
+        "type": "object"
+      },
+      "ComplianceCheck": {
+        "properties": {
+          "endpoints_scanned": {
+            "description": "0 for the table check, which reads the schema.",
+            "title": "Endpoints Scanned",
+            "type": "integer"
+          },
+          "hits_count": {
+            "description": "Matches found. The matched text is never returned.",
+            "title": "Hits Count",
+            "type": "integer"
+          },
+          "name": {
+            "enum": [
+              "no_card_number_column",
+              "no_card_numbers_in_responses",
+              "no_forbidden_terms_in_responses",
+              "api_is_read_only"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "passed",
+          "endpoints_scanned",
+          "hits_count"
+        ],
+        "title": "ComplianceCheck",
+        "type": "object"
+      },
       "DataQuality": {
         "properties": {
           "issues": {
@@ -2543,6 +2610,102 @@
         "title": "Timeseries",
         "type": "object"
       },
+      "Traceability": {
+        "properties": {
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/TracedRequirement"
+            },
+            "title": "Requirements",
+            "type": "array"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "submission_file_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of the file served by the export.",
+            "title": "Submission File Sha256"
+          },
+          "submission_matches_run": {
+            "title": "Submission Matches Run",
+            "type": "boolean"
+          },
+          "submission_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Recorded by the pipeline run.",
+            "title": "Submission Sha256"
+          }
+        },
+        "required": [
+          "run_id",
+          "submission_sha256",
+          "submission_file_sha256",
+          "submission_matches_run",
+          "requirements"
+        ],
+        "title": "Traceability",
+        "type": "object"
+      },
+      "TracedRequirement": {
+        "properties": {
+          "endpoints": {
+            "description": "`METHOD /api/v1/path`.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Endpoints",
+            "type": "array"
+          },
+          "id": {
+            "description": "FR-/NFR- requirement or F# dashboard feature.",
+            "title": "Id",
+            "type": "string"
+          },
+          "tests": {
+            "description": "pytest node ids, relative to backend/.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tests",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "endpoints",
+          "tests"
+        ],
+        "title": "TracedRequirement",
+        "type": "object"
+      },
       "Transaction": {
         "description": "One cleaned record. Card numbers are never stored or served; `card_ref` is a keyed token.",
         "properties": {
@@ -4111,6 +4274,28 @@
         ]
       }
     },
+    "/api/v1/meta/compliance": {
+      "get": {
+        "description": "Reports counts only, never the matched text. See `limitations` for what it does not cover.",
+        "operationId": "compliance_check_api_v1_meta_compliance_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Compliance"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Privacy and vocabulary self-check on live responses (cached)",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
     "/api/v1/meta/filters": {
       "get": {
         "operationId": "filters_api_v1_meta_filters_get",
@@ -4127,6 +4312,27 @@
           }
         },
         "summary": "Options for every filter",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/api/v1/meta/traceability": {
+      "get": {
+        "operationId": "traceability_api_v1_meta_traceability_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Traceability"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Requirement -> endpoint -> test map, with the run that produced the data",
         "tags": [
           "meta"
         ]
