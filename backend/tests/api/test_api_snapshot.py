@@ -37,6 +37,7 @@ API_SNAPSHOT_PATHS = [
     "/api/v1/forecasts",
     "/api/v1/forecasts?merchant_id=M002",
     "/api/v1/forecasts/backtest",
+    "/api/v1/meta/traceability",
 ]
 
 

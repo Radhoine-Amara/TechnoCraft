@@ -1,0 +1,6 @@
+# Compliance self-check (feature #13): GET /api/v1/meta/compliance.
+cache_seconds: 300        # a scan calls about 50 endpoints (~4 s); results are reused this long
+anomaly_details: 10       # highest-scoring anomaly details scanned
+incident_details: 5       # highest-ranked incident details scanned
+merchant_pages: 3         # merchants (most flagged days first) whose profile, trend, heatmap,
+                          # outlook and brief are scanned

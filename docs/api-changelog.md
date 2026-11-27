@@ -46,8 +46,8 @@ Conventions used by every endpoint:
 | `GET /forecasts?merchant_id=&history_days=` | c, **live** | `{merchant_id (null = network), model: holt_winters \| seasonal_naive, fallback_reason, interval_level, history:[{day, value, is_anomaly, is_holiday}], forecast:[{day, yhat, lo, hi, is_holiday, holiday_name}]}` (7 rows). Rerun `make pipeline` after updating, otherwise 503. |
 | `GET /forecasts/backtest` | c, **live** | `{network, all_merchants, rows:[...]}`; each `{merchant_id, model, n_days, mape, mape_excluded_days, wape, coverage, baseline_mape, baseline_wape}`. Errors are percentages; `coverage` is 0-1. |
 | `GET /reports/merchant-brief/{merchant_id}` | c, **live** | `{merchant_id, category, generated_at, window (last 30 data days), sections:[{id: overview \| anomalies \| incidents \| outlook \| notes, title, items[]}], kpis, incidents[], evidence:[{anomaly_id, day, signal_label, criticality, explanation, recommended_action, owner_team, transactions_query}], outlook (same shape as /forecasts)}`. `sections` are ready to print for the browser PDF. |
-| `GET /meta/compliance` | d | `{timestamp, checks:[{name, passed, endpoints_scanned, hits_count}], limitations[]}` |
-| `GET /meta/traceability` | d | requirement → endpoint → test map, plus the run id and submission SHA-256 |
+| `GET /meta/compliance` | d, **live** | `{timestamp, checks:[{name, passed, endpoints_scanned, hits_count}], limitations[]}`. Checks: `no_card_number_column`, `no_card_numbers_in_responses`, `no_forbidden_terms_in_responses`, `api_is_read_only`. Never returns matched text. The first call scans about 50 responses (~4 s); results are cached for 5 minutes, so show a loading state. Use it for the header badge (F13). |
+| `GET /meta/traceability` | d, **live** | `{run_id, submission_sha256, submission_file_sha256, submission_matches_run, requirements:[{id, title, endpoints[], tests[]}]}` (32 requirements; map in `config/traceability.yaml`) |
 
 ### Incident (milestone b)
 ```text

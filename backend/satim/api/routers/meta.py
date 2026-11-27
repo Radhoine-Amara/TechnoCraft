@@ -1,11 +1,13 @@
 from __future__ import annotations
 
-import duckdb
-from fastapi import APIRouter, Depends
+import hashlib
 
-from satim.api.deps import get_app_settings, get_db
+import duckdb
+from fastapi import APIRouter, Depends, Request
+
+from satim.api.deps import DbMissing, get_app_settings, get_db
 from satim.api.repositories import meta as repo
-from satim.api.schemas import FilterOptions, Health, Option
+from satim.api.schemas import Compliance, FilterOptions, Health, Option, Traceability
 from satim.config import Settings, load_config
 
 router = APIRouter(tags=["meta"])
@@ -21,6 +23,47 @@ def health(settings: Settings = Depends(get_app_settings)) -> Health:
     finally:
         con.close()
     return Health(status="ok", db="ok", db_run_id=run_id, llm="disabled")
+
+
+@router.get(
+    "/meta/compliance",
+    response_model=Compliance,
+    summary="Privacy and vocabulary self-check on live responses (cached)",
+    description="Reports counts only, never the matched text. See `limitations` for what it "
+    "does not cover.",
+)
+async def compliance_check(
+    request: Request, settings: Settings = Depends(get_app_settings)
+) -> Compliance:
+    if not settings.db_path.is_file():
+        raise DbMissing("database file is missing")
+    result = await request.app.state.compliance.get(request.app, settings)
+    return Compliance.model_validate(result)
+
+
+@router.get(
+    "/meta/traceability",
+    response_model=Traceability,
+    summary="Requirement -> endpoint -> test map, with the run that produced the data",
+)
+def traceability(
+    con: duckdb.DuckDBPyConnection = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> Traceability:
+    run = con.execute(
+        "SELECT run_id, submission_sha256 FROM pipeline_runs "
+        "ORDER BY finished_at DESC, run_id DESC LIMIT 1"
+    ).fetchone()
+    run_id, run_sha = run if run else (None, None)
+    path = settings.submission_path
+    file_sha = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+    return Traceability(
+        run_id=run_id,
+        submission_sha256=run_sha,
+        submission_file_sha256=file_sha,
+        submission_matches_run=file_sha is not None and file_sha == run_sha,
+        requirements=load_config("traceability", settings)["requirements"],
+    )
 
 
 @router.get("/meta/filters", response_model=FilterOptions, summary="Options for every filter")
