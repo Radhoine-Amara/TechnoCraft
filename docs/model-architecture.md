@@ -158,7 +158,9 @@ to contain more scenarios than training; we report this rather than raise S* to 
    (S5 disabled); a channel outage shows only if total volume drops.
 5. **Holidays** are handled by the network ratio, not the calendar. A holiday affecting only one
    category is not modelled.
-6. **New merchants**: network prior for < 7 days; amount signal needs 7 days of own history.
+6. **New merchants**: peer-group prior for < 7 days (category + dominant channel, then category, then
+   network; MD-08); the dominant channel is weak in this data (top channel 29–48 % of payments).
+   The amount signal needs 7 days of own history.
 7. Episode precision definition unconfirmed — both overlap and strict variants reported (equal here).
 
 ## 7. Reproducibility
