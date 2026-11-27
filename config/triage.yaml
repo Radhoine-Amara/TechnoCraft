@@ -33,3 +33,36 @@ actions:
     owner: Merchant Relations
     action: Ask the merchant why cancellations and refunds increased.
     cause: This is consistent with order problems, customer disputes, or a terminal repeating payments.
+
+# Merchant health score 0-100 (feature #12, landing leaderboard). Computed by the API over the
+# selected window (default: last 7 data days). score = 100 - sum(weight * penalty), each penalty in [0, 1].
+health:
+  weights:                 # must sum to 100
+    decline: 40            # penalty = min(1, decline_rate / decline_rate_cap)
+    stability: 30          # penalty = min(1, mean |n - expected| / expected / stability_cap)
+    anomalies: 30          # penalty = min(1, flagged days / anomaly_days_cap)
+  decline_rate_cap: 0.20   # a 20% declined share (normal p99 is about 20%) gives the full penalty
+  stability_cap: 1.0       # average deviation of 100% from the expected daily count = full penalty
+  anomaly_days_cap: 3
+  bands:                   # lowest score first; label shown in the UI
+    critical: 50           # score < 50
+    watch: 80              # 50 <= score < 80; otherwise "healthy"
+  new_merchant_days: 7     # fewer own days than this -> "New merchant - network benchmark" badge
+
+# Incidents (features #4, #5, #11; DL-010). Computed by the API from stored flags.
+# priority = impact_dzd_at_risk * severity * confidence * urgency * actionability
+incidents:
+  min_group_merchants: 2   # merchants needed on the same day to form a category/channel incident
+  channels: [pos, ecommerce, mobile, contactless, transfer]   # eligible for channel grouping
+  severity: {Critical: 1.0, High: 0.75, Medium: 0.5, Low: 0.25}
+  confidence_floor: 0.1    # mean member anomaly_score is floored here
+  impact_floor_dzd: 1000   # no incident has zero impact
+  recovery_band_z: 1.96    # next-day count within lambda +/- z*sqrt(lambda) counts as normal
+  urgency:                 # each in [0.5, 1.0]
+    ongoing: 1.0           # no next day yet, or a member is flagged again
+    recovering: 0.75       # not flagged, but still outside the normal band
+    recovered: 0.5
+  actionability:           # each in [0.5, 1.0]
+    single_owner: 1.0      # one owner team with a concrete first action
+    multiple_owners: 0.75
+    unknown: 0.5

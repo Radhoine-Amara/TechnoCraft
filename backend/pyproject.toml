@@ -1,7 +1,7 @@
 [project]
 name = "satim"
 version = "0.1.0"
-description = "SATIM Payment Anomaly Intelligence — anomaly engine"
+description = "SATIM Payment Anomaly Intelligence — anomaly engine and API"
 requires-python = ">=3.11"
 
 [tool.pytest.ini_options]
@@ -14,3 +14,7 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency-injection markers are meant to be used as argument defaults.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "fastapi.Body"]

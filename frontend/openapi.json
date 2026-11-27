@@ -1,0 +1,4008 @@
+{
+  "components": {
+    "schemas": {
+      "AnomalyDetail": {
+        "properties": {
+          "anomaly_id": {
+            "description": "`<merchant_id>-<YYYY-MM-DD>`.",
+            "title": "Anomaly Id",
+            "type": "string"
+          },
+          "anomaly_score": {
+            "description": "0-1, from the detector's surprise score.",
+            "title": "Anomaly Score",
+            "type": "number"
+          },
+          "baseline_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reference used: `own` history or `network` benchmark (cold start).",
+            "title": "Baseline Source"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "criticality": {
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Criticality",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "drilldown": {
+            "$ref": "#/components/schemas/Drilldown"
+          },
+          "evidence": {
+            "additionalProperties": true,
+            "description": "Every number quoted in `explanation`, as computed by the pipeline.",
+            "title": "Evidence",
+            "type": "object"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "owner_team": {
+            "title": "Owner Team",
+            "type": "string"
+          },
+          "recommended_action": {
+            "title": "Recommended Action",
+            "type": "string"
+          },
+          "signal_label": {
+            "title": "Signal Label",
+            "type": "string"
+          },
+          "signal_type": {
+            "description": "Strongest signal, e.g. `S1_sustained_drop`.",
+            "title": "Signal Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "anomaly_id",
+          "merchant_id",
+          "day",
+          "category",
+          "signal_type",
+          "signal_label",
+          "criticality",
+          "anomaly_score",
+          "baseline_source",
+          "explanation",
+          "recommended_action",
+          "owner_team",
+          "evidence",
+          "drilldown"
+        ],
+        "title": "AnomalyDetail",
+        "type": "object"
+      },
+      "AnomalySummary": {
+        "properties": {
+          "anomaly_id": {
+            "description": "`<merchant_id>-<YYYY-MM-DD>`.",
+            "title": "Anomaly Id",
+            "type": "string"
+          },
+          "anomaly_score": {
+            "description": "0-1, from the detector's surprise score.",
+            "title": "Anomaly Score",
+            "type": "number"
+          },
+          "baseline_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reference used: `own` history or `network` benchmark (cold start).",
+            "title": "Baseline Source"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "criticality": {
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Criticality",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "signal_label": {
+            "title": "Signal Label",
+            "type": "string"
+          },
+          "signal_type": {
+            "description": "Strongest signal, e.g. `S1_sustained_drop`.",
+            "title": "Signal Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "anomaly_id",
+          "merchant_id",
+          "day",
+          "category",
+          "signal_type",
+          "signal_label",
+          "criticality",
+          "anomaly_score",
+          "baseline_source"
+        ],
+        "title": "AnomalySummary",
+        "type": "object"
+      },
+      "Breakdown": {
+        "properties": {
+          "by": {
+            "enum": [
+              "channel",
+              "category",
+              "merchant"
+            ],
+            "title": "By",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BreakdownRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window"
+          }
+        },
+        "required": [
+          "by",
+          "window",
+          "rows"
+        ],
+        "title": "Breakdown",
+        "type": "object"
+      },
+      "BreakdownRow": {
+        "properties": {
+          "amount_sum": {
+            "title": "Amount Sum",
+            "type": "number"
+          },
+          "anomalies": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Flagged merchant-days; `null` for channels.",
+            "title": "Anomalies"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reject_rate": {
+            "title": "Reject Rate",
+            "type": "number"
+          },
+          "tx_count": {
+            "title": "Tx Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "tx_count",
+          "amount_sum",
+          "reject_rate",
+          "anomalies"
+        ],
+        "title": "BreakdownRow",
+        "type": "object"
+      },
+      "DataQuality": {
+        "properties": {
+          "issues": {
+            "description": "Largest first.",
+            "items": {
+              "$ref": "#/components/schemas/QualityIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "rows_dropped": {
+            "title": "Rows Dropped",
+            "type": "integer"
+          },
+          "rows_in": {
+            "description": "Rows read from the official files.",
+            "title": "Rows In",
+            "type": "integer"
+          },
+          "rows_out": {
+            "description": "Rows kept after cleaning.",
+            "title": "Rows Out",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rows_in",
+          "rows_out",
+          "rows_dropped",
+          "issues"
+        ],
+        "title": "DataQuality",
+        "type": "object"
+      },
+      "Drilldown": {
+        "properties": {
+          "transactions_query": {
+            "description": "GET path listing the underlying transactions.",
+            "title": "Transactions Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transactions_query"
+        ],
+        "title": "Drilldown",
+        "type": "object"
+      },
+      "FilterOptions": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "date_max": {
+            "format": "date",
+            "title": "Date Max",
+            "type": "string"
+          },
+          "date_min": {
+            "format": "date",
+            "title": "Date Min",
+            "type": "string"
+          },
+          "merchants": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantOption"
+            },
+            "title": "Merchants",
+            "type": "array"
+          },
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "title": "Statuses",
+            "type": "array"
+          },
+          "test_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "First day of the unlabelled (test) period.",
+            "title": "Test Start"
+          }
+        },
+        "required": [
+          "merchants",
+          "categories",
+          "channels",
+          "statuses",
+          "date_min",
+          "date_max",
+          "test_start"
+        ],
+        "title": "FilterOptions",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "db": {
+            "enum": [
+              "ok",
+              "missing"
+            ],
+            "title": "Db",
+            "type": "string"
+          },
+          "db_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pipeline run that produced the served database.",
+            "title": "Db Run Id"
+          },
+          "llm": {
+            "enum": [
+              "up",
+              "down",
+              "disabled"
+            ],
+            "title": "Llm",
+            "type": "string"
+          },
+          "status": {
+            "description": "`degraded` if the database is missing.",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "db",
+          "db_run_id",
+          "llm"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "HeatCell": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "declined": {
+            "title": "Declined",
+            "type": "integer"
+          },
+          "hour": {
+            "title": "Hour",
+            "type": "integer"
+          },
+          "tx_count": {
+            "title": "Tx Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "hour",
+          "tx_count",
+          "declined"
+        ],
+        "title": "HeatCell",
+        "type": "object"
+      },
+      "Hourly": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/HeatCell"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "window",
+          "cells"
+        ],
+        "title": "Hourly",
+        "type": "object"
+      },
+      "Incident": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "criticality": {
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Criticality",
+            "type": "string"
+          },
+          "end_day": {
+            "format": "date",
+            "title": "End Day",
+            "type": "string"
+          },
+          "first_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Action"
+          },
+          "group_by": {
+            "enum": [
+              "merchant_category",
+              "payment_channel",
+              "merchant"
+            ],
+            "title": "Group By",
+            "type": "string"
+          },
+          "group_value": {
+            "description": "Category, channel code or merchant id.",
+            "title": "Group Value",
+            "type": "string"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "merchants": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Merchants",
+            "type": "array"
+          },
+          "n_member_days": {
+            "title": "N Member Days",
+            "type": "integer"
+          },
+          "n_merchants": {
+            "title": "N Merchants",
+            "type": "integer"
+          },
+          "owner_team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Team"
+          },
+          "phase": {
+            "enum": [
+              "ongoing",
+              "recovering",
+              "recovered"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "priority_components": {
+            "$ref": "#/components/schemas/PriorityComponents"
+          },
+          "priority_score": {
+            "title": "Priority Score",
+            "type": "number"
+          },
+          "rank": {
+            "description": "Position in the full queue, 1 = handle first. Kept when filtered.",
+            "title": "Rank",
+            "type": "integer"
+          },
+          "signal_type": {
+            "title": "Signal Type",
+            "type": "string"
+          },
+          "start_day": {
+            "format": "date",
+            "title": "Start Day",
+            "type": "string"
+          },
+          "status": {
+            "description": "`Recovered` once the day after the last flagged day is back to normal.",
+            "enum": [
+              "Active",
+              "Recovered"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "incident_id",
+          "rank",
+          "priority_score",
+          "priority_components",
+          "status",
+          "phase",
+          "title",
+          "group_by",
+          "group_value",
+          "start_day",
+          "end_day",
+          "criticality",
+          "signal_type",
+          "owner_team",
+          "first_action",
+          "n_merchants",
+          "n_member_days",
+          "merchants",
+          "categories"
+        ],
+        "title": "Incident",
+        "type": "object"
+      },
+      "IncidentDetail": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "criticality": {
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Criticality",
+            "type": "string"
+          },
+          "end_day": {
+            "format": "date",
+            "title": "End Day",
+            "type": "string"
+          },
+          "first_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Action"
+          },
+          "group_by": {
+            "enum": [
+              "merchant_category",
+              "payment_channel",
+              "merchant"
+            ],
+            "title": "Group By",
+            "type": "string"
+          },
+          "group_value": {
+            "description": "Category, channel code or merchant id.",
+            "title": "Group Value",
+            "type": "string"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/IncidentMember"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "merchants": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Merchants",
+            "type": "array"
+          },
+          "n_member_days": {
+            "title": "N Member Days",
+            "type": "integer"
+          },
+          "n_merchants": {
+            "title": "N Merchants",
+            "type": "integer"
+          },
+          "owner_team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Team"
+          },
+          "phase": {
+            "enum": [
+              "ongoing",
+              "recovering",
+              "recovered"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "priority_components": {
+            "$ref": "#/components/schemas/PriorityComponents"
+          },
+          "priority_score": {
+            "title": "Priority Score",
+            "type": "number"
+          },
+          "rank": {
+            "description": "Position in the full queue, 1 = handle first. Kept when filtered.",
+            "title": "Rank",
+            "type": "integer"
+          },
+          "signal_type": {
+            "title": "Signal Type",
+            "type": "string"
+          },
+          "start_day": {
+            "format": "date",
+            "title": "Start Day",
+            "type": "string"
+          },
+          "status": {
+            "description": "`Recovered` once the day after the last flagged day is back to normal.",
+            "enum": [
+              "Active",
+              "Recovered"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineDay"
+            },
+            "title": "Timeline",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "incident_id",
+          "rank",
+          "priority_score",
+          "priority_components",
+          "status",
+          "phase",
+          "title",
+          "group_by",
+          "group_value",
+          "start_day",
+          "end_day",
+          "criticality",
+          "signal_type",
+          "owner_team",
+          "first_action",
+          "n_merchants",
+          "n_member_days",
+          "merchants",
+          "categories",
+          "members",
+          "timeline"
+        ],
+        "title": "IncidentDetail",
+        "type": "object"
+      },
+      "IncidentMember": {
+        "properties": {
+          "anomaly_id": {
+            "description": "Open with GET /anomalies/{anomaly_id}.",
+            "title": "Anomaly Id",
+            "type": "string"
+          },
+          "anomaly_score": {
+            "title": "Anomaly Score",
+            "type": "number"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "criticality": {
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Criticality",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "expected_tx": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Tx"
+          },
+          "impact_dzd": {
+            "title": "Impact Dzd",
+            "type": "number"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "observed_tx": {
+            "title": "Observed Tx",
+            "type": "integer"
+          },
+          "signal_label": {
+            "title": "Signal Label",
+            "type": "string"
+          },
+          "signal_type": {
+            "title": "Signal Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "anomaly_id",
+          "merchant_id",
+          "day",
+          "category",
+          "signal_type",
+          "signal_label",
+          "criticality",
+          "anomaly_score",
+          "observed_tx",
+          "expected_tx",
+          "impact_dzd"
+        ],
+        "title": "IncidentMember",
+        "type": "object"
+      },
+      "Kpis": {
+        "properties": {
+          "active_merchants": {
+            "description": "Merchants with at least one transaction.",
+            "title": "Active Merchants",
+            "type": "integer"
+          },
+          "amount_sum": {
+            "description": "Value of accepted, valid-amount transactions (DZD).",
+            "title": "Amount Sum",
+            "type": "number"
+          },
+          "anomalies": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Flagged merchant-days in `window` by criticality (merchant/category filters).",
+            "propertyNames": {
+              "enum": [
+                "Critical",
+                "High",
+                "Medium",
+                "Low"
+              ]
+            },
+            "title": "Anomalies",
+            "type": "object"
+          },
+          "approval_rate": {
+            "description": "Accepted / all transactions, 0-1.",
+            "title": "Approval Rate",
+            "type": "number"
+          },
+          "cancel_rate": {
+            "description": "(Cancelled + refunded) / all transactions, 0-1.",
+            "title": "Cancel Rate",
+            "type": "number"
+          },
+          "deltas": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Change vs `reference`: tx_count, amount_sum, active_merchants in % (relative); approval_rate, reject_rate, cancel_rate in percentage points. `null` when the reference value is 0.",
+            "title": "Deltas",
+            "type": "object"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/Window",
+            "description": "Equal-length period immediately before `window`."
+          },
+          "reference_label": {
+            "title": "Reference Label",
+            "type": "string"
+          },
+          "reject_rate": {
+            "description": "Declined / all transactions, 0-1.",
+            "title": "Reject Rate",
+            "type": "number"
+          },
+          "tx_count": {
+            "description": "Transactions, all statuses.",
+            "title": "Tx Count",
+            "type": "integer"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window",
+            "description": "Period the KPIs cover. Default: last 7 data days."
+          }
+        },
+        "required": [
+          "window",
+          "reference",
+          "reference_label",
+          "tx_count",
+          "amount_sum",
+          "approval_rate",
+          "reject_rate",
+          "cancel_rate",
+          "active_merchants",
+          "deltas",
+          "anomalies"
+        ],
+        "title": "Kpis",
+        "type": "object"
+      },
+      "MerchantHealth": {
+        "properties": {
+          "benchmark": {
+            "description": "`network`: scored against the network benchmark (limited own history).",
+            "enum": [
+              "own_history",
+              "network"
+            ],
+            "title": "Benchmark",
+            "type": "string"
+          },
+          "health_band": {
+            "enum": [
+              "critical",
+              "watch",
+              "healthy"
+            ],
+            "title": "Health Band",
+            "type": "string"
+          },
+          "health_score": {
+            "description": "0-100, see config/triage.yaml `health`.",
+            "title": "Health Score",
+            "type": "number"
+          },
+          "is_new": {
+            "description": "Fewer own days than `health.new_merchant_days`.",
+            "title": "Is New",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "health_score",
+          "health_band",
+          "is_new",
+          "benchmark"
+        ],
+        "title": "MerchantHealth",
+        "type": "object"
+      },
+      "MerchantOption": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "category"
+        ],
+        "title": "MerchantOption",
+        "type": "object"
+      },
+      "MerchantProfile": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "channel_mix": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Share of transactions per channel code.",
+            "title": "Channel Mix",
+            "type": "object"
+          },
+          "first_seen": {
+            "format": "date",
+            "title": "First Seen",
+            "type": "string"
+          },
+          "health": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MerchantHealth"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` when the merchant has no days in the window (not yet onboarded)."
+          },
+          "is_new_in_test": {
+            "title": "Is New In Test",
+            "type": "boolean"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/Kpis"
+          },
+          "last_seen": {
+            "format": "date",
+            "title": "Last Seen",
+            "type": "string"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "category",
+          "first_seen",
+          "last_seen",
+          "is_new_in_test",
+          "health",
+          "kpis",
+          "channel_mix"
+        ],
+        "title": "MerchantProfile",
+        "type": "object"
+      },
+      "MerchantSummary": {
+        "properties": {
+          "anomalies": {
+            "description": "Flagged days in the window.",
+            "title": "Anomalies",
+            "type": "integer"
+          },
+          "benchmark": {
+            "description": "`network`: scored against the network benchmark (limited own history).",
+            "enum": [
+              "own_history",
+              "network"
+            ],
+            "title": "Benchmark",
+            "type": "string"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "decline_rate": {
+            "title": "Decline Rate",
+            "type": "number"
+          },
+          "delta_tx_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "vs the previous equal period, in %.",
+            "title": "Delta Tx Pct"
+          },
+          "health_band": {
+            "enum": [
+              "critical",
+              "watch",
+              "healthy"
+            ],
+            "title": "Health Band",
+            "type": "string"
+          },
+          "health_score": {
+            "description": "0-100, see config/triage.yaml `health`.",
+            "title": "Health Score",
+            "type": "number"
+          },
+          "is_new": {
+            "description": "Fewer own days than `health.new_merchant_days`.",
+            "title": "Is New",
+            "type": "boolean"
+          },
+          "last_anomaly_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Most recent flagged day up to window end.",
+            "title": "Last Anomaly Day"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "tx_count": {
+            "title": "Tx Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "health_score",
+          "health_band",
+          "is_new",
+          "benchmark",
+          "merchant_id",
+          "category",
+          "tx_count",
+          "delta_tx_pct",
+          "decline_rate",
+          "anomalies",
+          "last_anomaly_day"
+        ],
+        "title": "MerchantSummary",
+        "type": "object"
+      },
+      "ModelMetrics": {
+        "properties": {
+          "episode_precision_overlap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of predicted episodes that touch a true anomaly day.",
+            "title": "Episode Precision Overlap"
+          },
+          "episode_precision_strict": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Same, but at least half of the episode's days must be true anomalies.",
+            "title": "Episode Precision Strict"
+          },
+          "episode_recall": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Episode Recall"
+          },
+          "f1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "F1"
+          },
+          "fn": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fn"
+          },
+          "fp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fp"
+          },
+          "fpr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "False-positive rate on normal merchant-days.",
+            "title": "Fpr"
+          },
+          "model_name": {
+            "description": "e.g. `B1_statistical` (submitted) or a rejected one.",
+            "title": "Model Name",
+            "type": "string"
+          },
+          "n_pred_episodes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Pred Episodes"
+          },
+          "n_true_episodes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N True Episodes"
+          },
+          "pr_auc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr Auc"
+          },
+          "precision": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precision"
+          },
+          "recall": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recall"
+          },
+          "split_name": {
+            "description": "Evaluation set or fold, e.g. `train_labelled`.",
+            "title": "Split Name",
+            "type": "string"
+          },
+          "tn": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tn"
+          },
+          "tp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tp"
+          }
+        },
+        "required": [
+          "model_name",
+          "split_name",
+          "precision",
+          "recall",
+          "f1",
+          "fpr",
+          "pr_auc",
+          "episode_precision_overlap",
+          "episode_precision_strict",
+          "episode_recall",
+          "n_pred_episodes",
+          "n_true_episodes",
+          "tp",
+          "fp",
+          "fn",
+          "tn"
+        ],
+        "title": "ModelMetrics",
+        "type": "object"
+      },
+      "ModelReport": {
+        "properties": {
+          "flag_rate_test": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of test days flagged.",
+            "title": "Flag Rate Test"
+          },
+          "flag_rate_train": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of training days flagged.",
+            "title": "Flag Rate Train"
+          },
+          "models": {
+            "description": "Rejected alternatives appear here once the experiments store them.",
+            "items": {
+              "$ref": "#/components/schemas/ModelMetrics"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Surprise threshold S* chosen by FPR calibration.",
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "run_id",
+          "threshold",
+          "models",
+          "flag_rate_train",
+          "flag_rate_test"
+        ],
+        "title": "ModelReport",
+        "type": "object"
+      },
+      "Option": {
+        "properties": {
+          "label": {
+            "description": "Plain-language label to display.",
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "description": "Value to send back as a query parameter.",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "Option",
+        "type": "object"
+      },
+      "Page_AnomalySummary_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnomalySummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[AnomalySummary]",
+        "type": "object"
+      },
+      "Page_Incident_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Incident"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[Incident]",
+        "type": "object"
+      },
+      "Page_MerchantSummary_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[MerchantSummary]",
+        "type": "object"
+      },
+      "Page_Transaction_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[Transaction]",
+        "type": "object"
+      },
+      "PriorityComponents": {
+        "description": "`priority_score` is the product of these five factors (DL-010, config/triage.yaml).",
+        "properties": {
+          "actionability": {
+            "description": "One owner 1.0, several 0.75, unknown 0.5.",
+            "title": "Actionability",
+            "type": "number"
+          },
+          "confidence": {
+            "description": "Mean member anomaly_score (floored).",
+            "title": "Confidence",
+            "type": "number"
+          },
+          "impact_dzd_at_risk": {
+            "description": "DZD departing from normal (missing, extra-declined, extra-reversed or unexplained transactions at the reference ticket), floored so it is never 0.",
+            "title": "Impact Dzd At Risk",
+            "type": "number"
+          },
+          "severity": {
+            "description": "Highest member criticality: Critical 1 ... Low 0.25.",
+            "title": "Severity",
+            "type": "number"
+          },
+          "urgency": {
+            "description": "ongoing 1.0, recovering 0.75, recovered 0.5.",
+            "title": "Urgency",
+            "type": "number"
+          }
+        },
+        "required": [
+          "impact_dzd_at_risk",
+          "severity",
+          "confidence",
+          "urgency",
+          "actionability"
+        ],
+        "title": "PriorityComponents",
+        "type": "object"
+      },
+      "QualityIssue": {
+        "properties": {
+          "action": {
+            "description": "`dropped`, `fixed` or `flagged`.",
+            "title": "Action",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "issue_type": {
+            "description": "e.g. `exact_duplicate`, `blank_channel`.",
+            "title": "Issue Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issue_type",
+          "action",
+          "count"
+        ],
+        "title": "QualityIssue",
+        "type": "object"
+      },
+      "TimePoint": {
+        "properties": {
+          "anomaly_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Flagged merchant-days (day points only).",
+            "title": "Anomaly Count"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expected value from the detector's normal reference (tx_count, by day, without channel/status filters); `null` otherwise.",
+            "title": "Baseline"
+          },
+          "hi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Upper edge of the normal band (95%).",
+            "title": "Hi"
+          },
+          "holiday_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holiday Name"
+          },
+          "is_holiday": {
+            "title": "Is Holiday",
+            "type": "boolean"
+          },
+          "is_weekend": {
+            "description": "Algerian weekend: Friday and Saturday.",
+            "title": "Is Weekend",
+            "type": "boolean"
+          },
+          "lo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lower edge of the normal band (95%).",
+            "title": "Lo"
+          },
+          "t": {
+            "description": "`YYYY-MM-DD` (day) or `YYYY-MM-DDTHH:00` (hour).",
+            "title": "T",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Metric value; `null` for a rate with no transactions.",
+            "title": "Value"
+          }
+        },
+        "required": [
+          "t",
+          "value",
+          "baseline",
+          "lo",
+          "hi",
+          "anomaly_count",
+          "is_holiday",
+          "holiday_name",
+          "is_weekend"
+        ],
+        "title": "TimePoint",
+        "type": "object"
+      },
+      "TimelineDay": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "expected_tx": {
+            "title": "Expected Tx",
+            "type": "number"
+          },
+          "n_merchants": {
+            "title": "N Merchants",
+            "type": "integer"
+          },
+          "observed_tx": {
+            "title": "Observed Tx",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "n_merchants",
+          "observed_tx",
+          "expected_tx"
+        ],
+        "title": "TimelineDay",
+        "type": "object"
+      },
+      "Timeseries": {
+        "properties": {
+          "granularity": {
+            "enum": [
+              "day",
+              "hour"
+            ],
+            "title": "Granularity",
+            "type": "string"
+          },
+          "metric": {
+            "enum": [
+              "tx_count",
+              "amount_sum",
+              "reject_rate",
+              "cancel_rate"
+            ],
+            "title": "Metric",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TimePoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window"
+          }
+        },
+        "required": [
+          "metric",
+          "granularity",
+          "window",
+          "points"
+        ],
+        "title": "Timeseries",
+        "type": "object"
+      },
+      "Transaction": {
+        "description": "One cleaned record. Card numbers are never stored or served; `card_ref` is a keyed token.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "DZD; `null` when the source amount was missing.",
+            "title": "Amount"
+          },
+          "amount_valid": {
+            "description": "`false` for missing or non-positive amounts.",
+            "title": "Amount Valid",
+            "type": "boolean"
+          },
+          "card_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pseudonymous card token (HMAC), not reversible.",
+            "title": "Card Ref"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "tx_id": {
+            "title": "Tx Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tx_id",
+          "ts",
+          "merchant_id",
+          "card_ref",
+          "amount",
+          "amount_valid",
+          "channel",
+          "status",
+          "category"
+        ],
+        "title": "Transaction",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "Window": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Window",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "SATIM Payment Anomaly Intelligence API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/anomalies": {
+      "get": {
+        "description": "`channel` and `status` filters do not apply: an anomaly is a merchant-day.",
+        "operationId": "list_anomalies_api_v1_anomalies_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "criticality",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "Critical",
+                    "High",
+                    "Medium",
+                    "Low"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Criticality"
+            }
+          },
+          {
+            "description": "e.g. `S3_decline`.",
+            "in": "query",
+            "name": "signal",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "e.g. `S3_decline`.",
+              "title": "Signal"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_score",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Score"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "anomaly_score",
+              "enum": [
+                "anomaly_score",
+                "day",
+                "merchant_id"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Order",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 100000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "At most 200.",
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "At most 200.",
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Repeatable merchant id filter.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "description": "Repeatable merchant id filter.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Merchant Id",
+              "type": "array"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AnomalySummary_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Flagged merchant-days (highest score first by default)",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/anomalies/{anomaly_id}": {
+      "get": {
+        "operationId": "get_anomaly_api_v1_anomalies__anomaly_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "anomaly_id",
+            "required": true,
+            "schema": {
+              "maxLength": 60,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "title": "Anomaly Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnomalyDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Full explanation, evidence and drill-down for one flagged merchant-day",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/data-quality": {
+      "get": {
+        "operationId": "data_quality_api_v1_data_quality_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataQuality"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cleaning summary",
+        "tags": [
+          "evaluation"
+        ]
+      }
+    },
+    "/api/v1/export/predictions": {
+      "get": {
+        "operationId": "export_predictions_api_v1_export_predictions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "y_pred_anomalies.csv"
+          }
+        },
+        "summary": "Download the submission file exactly as the pipeline wrote it",
+        "tags": [
+          "evaluation"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness, database and assistant status",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/api/v1/incidents": {
+      "get": {
+        "description": "Ranks are computed on the whole queue; filters select from it without re-ranking. `channel` and `status` (transaction) filters do not apply.",
+        "operationId": "list_incidents_api_v1_incidents_get",
+        "parameters": [
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "criticality",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "Critical",
+                    "High",
+                    "Medium",
+                    "Low"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Criticality"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "merchant_category",
+                    "payment_channel",
+                    "merchant"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group By"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 100000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Repeatable merchant id filter.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "description": "Repeatable merchant id filter.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Merchant Id",
+              "type": "array"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Incident_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ranked triage queue: what to handle first",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
+    "/api/v1/incidents/{incident_id}": {
+      "get": {
+        "operationId": "get_incident_api_v1_incidents__incident_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "pattern": "^INC-[0-9]{8}-[a-z]+-[a-z0-9-]+$",
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Incident with members",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
+    "/api/v1/merchants": {
+      "get": {
+        "operationId": "list_merchants_api_v1_merchants_get",
+        "parameters": [
+          {
+            "description": "Substring of id or category.",
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Substring of id or category.",
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "health",
+              "enum": [
+                "health",
+                "tx_count",
+                "delta_tx",
+                "decline_rate",
+                "anomalies",
+                "merchant_id"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "default": "asc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Order",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Repeatable merchant id filter.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "description": "Repeatable merchant id filter.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Merchant Id",
+              "type": "array"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MerchantSummary_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Merchant health leaderboard (lowest score first by default)",
+        "tags": [
+          "merchants"
+        ]
+      }
+    },
+    "/api/v1/merchants/{merchant_id}": {
+      "get": {
+        "operationId": "merchant_profile_api_v1_merchants__merchant_id__get",
+        "parameters": [
+          {
+            "description": "Merchant id, e.g. `MER-1000`.",
+            "in": "path",
+            "name": "merchant_id",
+            "required": true,
+            "schema": {
+              "description": "Merchant id, e.g. `MER-1000`.",
+              "maxLength": 40,
+              "title": "Merchant Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Merchant profile",
+        "tags": [
+          "merchants"
+        ]
+      }
+    },
+    "/api/v1/merchants/{merchant_id}/hourly": {
+      "get": {
+        "operationId": "merchant_hourly_api_v1_merchants__merchant_id__hourly_get",
+        "parameters": [
+          {
+            "description": "Merchant id, e.g. `MER-1000`.",
+            "in": "path",
+            "name": "merchant_id",
+            "required": true,
+            "schema": {
+              "description": "Merchant id, e.g. `MER-1000`.",
+              "maxLength": 40,
+              "title": "Merchant Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hourly"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Day x hour heatmap",
+        "tags": [
+          "merchants"
+        ]
+      }
+    },
+    "/api/v1/merchants/{merchant_id}/timeseries": {
+      "get": {
+        "operationId": "merchant_timeseries_api_v1_merchants__merchant_id__timeseries_get",
+        "parameters": [
+          {
+            "description": "Merchant id, e.g. `MER-1000`.",
+            "in": "path",
+            "name": "merchant_id",
+            "required": true,
+            "schema": {
+              "description": "Merchant id, e.g. `MER-1000`.",
+              "maxLength": 40,
+              "title": "Merchant Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "metric",
+            "required": false,
+            "schema": {
+              "default": "tx_count",
+              "enum": [
+                "tx_count",
+                "amount_sum",
+                "reject_rate",
+                "cancel_rate"
+              ],
+              "title": "Metric",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "granularity",
+            "required": false,
+            "schema": {
+              "default": "day",
+              "enum": [
+                "day",
+                "hour"
+              ],
+              "title": "Granularity",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Timeseries"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Merchant trend with normal band (zero-activity days included)",
+        "tags": [
+          "merchants"
+        ]
+      }
+    },
+    "/api/v1/meta/filters": {
+      "get": {
+        "operationId": "filters_api_v1_meta_filters_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilterOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Options for every filter",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/api/v1/model/report": {
+      "get": {
+        "operationId": "model_report_api_v1_model_report_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Validation metrics per model",
+        "tags": [
+          "evaluation"
+        ]
+      }
+    },
+    "/api/v1/overview/breakdown": {
+      "get": {
+        "operationId": "breakdown_api_v1_overview_breakdown_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "by",
+            "required": false,
+            "schema": {
+              "default": "channel",
+              "enum": [
+                "channel",
+                "category",
+                "merchant"
+              ],
+              "title": "By",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Repeatable merchant id filter.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "description": "Repeatable merchant id filter.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Merchant Id",
+              "type": "array"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Breakdown"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Totals by channel, category, merchant",
+        "tags": [
+          "overview"
+        ]
+      }
+    },
+    "/api/v1/overview/kpis": {
+      "get": {
+        "operationId": "kpis_api_v1_overview_kpis_get",
+        "parameters": [
+          {
+            "description": "Repeatable merchant id filter.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "description": "Repeatable merchant id filter.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Merchant Id",
+              "type": "array"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kpis"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Network KPIs vs the previous equal period",
+        "tags": [
+          "overview"
+        ]
+      }
+    },
+    "/api/v1/overview/timeseries": {
+      "get": {
+        "operationId": "timeseries_api_v1_overview_timeseries_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "metric",
+            "required": false,
+            "schema": {
+              "default": "tx_count",
+              "enum": [
+                "tx_count",
+                "amount_sum",
+                "reject_rate",
+                "cancel_rate"
+              ],
+              "title": "Metric",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "granularity",
+            "required": false,
+            "schema": {
+              "default": "day",
+              "enum": [
+                "day",
+                "hour"
+              ],
+              "title": "Granularity",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Repeatable merchant id filter.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "description": "Repeatable merchant id filter.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Merchant Id",
+              "type": "array"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Timeseries"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Daily or hourly trend with normal band, anomaly and holiday markers",
+        "tags": [
+          "overview"
+        ]
+      }
+    },
+    "/api/v1/transactions": {
+      "get": {
+        "operationId": "list_transactions_api_v1_transactions_get",
+        "parameters": [
+          {
+            "description": "Hour of day, 0-23.",
+            "in": "query",
+            "name": "hour",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 23,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Hour of day, 0-23.",
+              "title": "Hour"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "ts",
+              "enum": [
+                "ts",
+                "amount",
+                "merchant_id"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Order",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 100000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "At most 200.",
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "At most 200.",
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Repeatable merchant id filter.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "description": "Repeatable merchant id filter.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Merchant Id",
+              "type": "array"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Transaction_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cleaned transaction records (card token only, never card numbers)",
+        "tags": [
+          "records"
+        ]
+      }
+    }
+  }
+}

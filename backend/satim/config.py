@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     config_dir: Path = REPO_ROOT / "config"
     pan_secret: str = Field(min_length=1)
     seed: int = 42
+    # API (NFR-10): CORS limited to the UI origins (Vite dev server, nginx in Docker).
+    cors_origins: list[str] = ["http://localhost:5173", "http://localhost:8080"]
 
     @field_validator("raw_dir", "outputs_dir", "db_path", "config_dir", mode="after")
     @classmethod
