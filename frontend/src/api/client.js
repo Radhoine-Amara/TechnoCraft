@@ -1,9 +1,63 @@
 import axios from "axios";
 
+const TOKEN_STORAGE_KEY = "satim_auth_token";
+const MOCK_CATEGORIES = new Set([
+  "telecom",
+  "electronics",
+  "food",
+  "groceries",
+  "health",
+  "retail",
+  "travel",
+]);
+
+let onUnauthorizedCallback = null;
+
+export function setUnauthorizedHandler(fn) {
+  onUnauthorizedCallback = typeof fn === "function" ? fn : null;
+}
+
+export function getAuthToken() {
+  try {
+    return window.sessionStorage.getItem(TOKEN_STORAGE_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setAuthToken(token) {
+  try {
+    if (token) {
+      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage access errors
+  }
+}
+
+export function clearAuthToken() {
+  try {
+    window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // ignore storage access errors
+  }
+}
+
 const http = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:8000",
   timeout: 10000,
   paramsSerializer: { indexes: null },
+});
+
+http.interceptors.request.use((config) => {
+  const token = getAuthToken();
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
 });
 
 // Defence in depth: drop any card-number fields from responses before UI state sees them.
@@ -60,7 +114,7 @@ export function isAbortError(err) {
   return axios.isCancel(err) || err?.name === "CanceledError" || err?.name === "AbortError";
 }
 
-function toApiError(err) {
+function toApiError(err, { isLogin = false, skipUnauthorizedHandler = false } = {}) {
   if (isAbortError(err)) throw err;
   if (!err?.response) {
     const timedOut = err?.code === "ECONNABORTED";
@@ -82,6 +136,17 @@ function toApiError(err) {
   if (Array.isArray(detail)) {
     detail = detail.map((item) => item?.msg || JSON.stringify(item)).join("; ");
   }
+  if (status === 401 && isLogin && !data?.detail) {
+    detail = "Wrong username or password";
+  } else if (status === 429 && !data?.detail) {
+    detail = "Too many attempts, wait one minute";
+  }
+
+  if (status === 401 && !isLogin && !err.config?._skipUnauthorizedHandler && !skipUnauthorizedHandler) {
+    clearAuthToken();
+    onUnauthorizedCallback?.();
+  }
+
   throw new ApiError(String(detail), {
     status,
     type,
@@ -219,3 +284,122 @@ export async function askSatim(question, signal) {
 // Pipeline Runs
 export const getPipelineRuns = (signal) => getJson("/api/v1/pipeline/runs", undefined, signal);
 export const startPipelineRun = (signal) => postJson("/api/v1/pipeline/runs", {}, signal);
+
+// Authentication & Roles (calls live /api/v1/auth/* first, falls back to local mock on 404/network error)
+function resolveMockUser(username) {
+  const clean = String(username || "").trim().toLowerCase();
+  if (clean === "supervisor") {
+    return { username: "supervisor", role: "supervisor", category: null };
+  }
+  if (clean.startsWith("manager.")) {
+    const category = clean.slice("manager.".length);
+    if (MOCK_CATEGORIES.has(category)) {
+      return { username: `manager.${category}`, role: "manager", category };
+    }
+  }
+  return null;
+}
+
+function shouldFallbackAuth(err) {
+  return !err?.response || err.response.status === 404 || err.response.status === 501;
+}
+
+function mockLogin(username, password) {
+  const user = resolveMockUser(username);
+  if (!user || !String(password || "").trim()) {
+    throw new ApiError("Wrong username or password", {
+      status: 401,
+      title: "Unauthorized",
+      detail: "Wrong username or password",
+    });
+  }
+  const expMs = Date.now() + 8 * 60 * 60 * 1000;
+  const token = `mock.${user.username}.${expMs}`;
+  const expires_at = new Date(expMs).toISOString();
+  setAuthToken(token);
+  return { token, expires_at, user, mock: true };
+}
+
+function mockMe() {
+  const token = getAuthToken();
+  if (!token || !token.startsWith("mock.")) {
+    throw new ApiError("Session expired. Please sign in again.", {
+      status: 401,
+      title: "Unauthorized",
+      detail: "Session expired. Please sign in again.",
+    });
+  }
+  const parts = token.split(".");
+  const expMs = Number(parts[parts.length - 1]);
+  const username = parts.slice(1, -1).join(".");
+  const user = resolveMockUser(username);
+  if (!user || !Number.isFinite(expMs) || Date.now() > expMs) {
+    clearAuthToken();
+    throw new ApiError("Session expired. Please sign in again.", {
+      status: 401,
+      title: "Unauthorized",
+      detail: "Session expired. Please sign in again.",
+    });
+  }
+  return user;
+}
+
+export async function authLogin(username, password, signal) {
+  try {
+    const { data } = await http.post(
+      "/api/v1/auth/login",
+      { username: String(username || "").trim(), password: String(password || "") },
+      { signal, _skipUnauthorizedHandler: true }
+    );
+    if (data?.token) {
+      setAuthToken(data.token);
+    }
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) {
+      return mockLogin(username, password);
+    }
+    toApiError(err, { isLogin: true, skipUnauthorizedHandler: true });
+  }
+}
+
+export async function authMe(signal, { skipUnauthorizedHandler = false } = {}) {
+  const token = getAuthToken();
+  if (!token) return null;
+  if (token.startsWith("mock.")) {
+    return mockMe();
+  }
+  try {
+    const { data } = await http.get("/api/v1/auth/me", {
+      signal,
+      _skipUnauthorizedHandler: skipUnauthorizedHandler,
+    });
+    return data?.user || data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) {
+      return mockMe();
+    }
+    if (err?.response?.status === 401) {
+      clearAuthToken();
+    }
+    toApiError(err, { skipUnauthorizedHandler });
+  }
+}
+
+export async function authLogout() {
+  const token = getAuthToken();
+  try {
+    if (token && !token.startsWith("mock.")) {
+      await http.post("/api/v1/auth/logout", {}, { _skipUnauthorizedHandler: true });
+    }
+  } catch (err) {
+    if (!shouldFallbackAuth(err)) {
+      clearAuthToken();
+      toApiError(err, { skipUnauthorizedHandler: true });
+    }
+  } finally {
+    clearAuthToken();
+  }
+}

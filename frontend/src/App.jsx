@@ -11,6 +11,8 @@ import {
 } from "./api/client";
 import AskSatimDrawer from "./components/AskSatimDrawer";
 import Header from "./components/Header";
+import SignInModal from "./components/SignInModal";
+import { useAuth } from "./context/useAuth";
 import { isAsOfInRange, isValidIsoDate } from "./lib/format";
 import AnomaliesPage from "./pages/AnomaliesPage";
 import CommandCenter from "./pages/CommandCenter";
@@ -205,6 +207,7 @@ function buildUrlSearch(state) {
 }
 
 export default function App() {
+  const { isSupervisor, openSignIn } = useAuth();
   const [navState, setNavState] = useState(readUrlState);
   const [askOpen, setAskOpen] = useState(false);
   const [metaTick, setMetaTick] = useState(0);
@@ -391,6 +394,10 @@ export default function App() {
   }, [pipelineState.isRunning]);
 
   const handleStartPipeline = useCallback(async () => {
+    if (!isSupervisor) {
+      openSignIn("Supervisor sign-in required to trigger a pipeline run.");
+      return;
+    }
     setPipelineState((prev) => ({ ...prev, startError: null }));
     try {
       const runState = await startPipelineRun();
@@ -411,7 +418,7 @@ export default function App() {
         setPipelineState((prev) => ({ ...prev, startError: err }));
       }
     }
-  }, []);
+  }, [isSupervisor, openSignIn]);
 
   const setView = useCallback((view) => {
     setNavState((prev) => ({ ...prev, view }));
@@ -648,6 +655,7 @@ export default function App() {
         )}
       </main>
       <AskSatimDrawer open={askOpen} onClose={() => setAskOpen(false)} health={healthState.data} />
+      <SignInModal />
     </div>
   );
 }
