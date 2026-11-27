@@ -88,8 +88,8 @@ gained `merchant` for single-merchant incidents, and `phase` was added to tell "
 - Every weight and bin is in `config/triage.yaml`.
 - Use `priority_components` for the "why this rank" panel.
 
-`confidence` is the engine's `anomaly_score` until A's engine publishes a separate confidence column (see
-`docs/handoffs/request-for-A.md`).
+`confidence` is the mean of the engine's `anomaly_scores.confidence` over the members (MD-09): the anomaly
+score, lowered when the reference is a peer or network fallback.
 
 ### New parameter: `as_of` (milestone e, historical replay, spec #3) — **live**
 - Optional `as_of=YYYY-MM-DD` on `/overview/*`, `/incidents`, `/incidents/{id}`, `/anomalies`,

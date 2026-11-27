@@ -2468,7 +2468,7 @@
             "type": "number"
           },
           "confidence": {
-            "description": "Mean member anomaly_score (floored).",
+            "description": "Mean member confidence (floored): the anomaly score, lowered when the reference is a peer or network fallback.",
             "title": "Confidence",
             "type": "number"
           },

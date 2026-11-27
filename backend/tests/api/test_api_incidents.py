@@ -5,6 +5,8 @@ from __future__ import annotations
 import duckdb
 import pytest
 
+from satim.api.repositories import incidents as repo
+from satim.config import load_config
 from satim.pipeline.privacy import contains_pan
 from satim.wording import find_forbidden
 
@@ -54,6 +56,21 @@ def test_priority_breakdown_explains_the_score(queue):
         assert inc["priority_score"] == pytest.approx(product, rel=1e-4)
         assert 0.5 <= c["urgency"] <= 1 and 0.5 <= c["actionability"] <= 1
         assert inc["priority_score"] > 0
+
+
+def test_queue_reads_the_confidence_column(api_settings):  # MD-09
+    con = duckdb.connect(str(api_settings.db_path))
+    try:
+        con.execute("UPDATE anomaly_scores SET confidence = anomaly_score * 0.5")
+        cfg = load_config("triage", api_settings)
+        incidents = repo.queue(con, cfg["incidents"], cfg["actions"])
+    finally:
+        con.close()
+    floor = cfg["incidents"]["confidence_floor"]
+    for inc in incidents:
+        halved = [m["anomaly_score"] * 0.5 for m in inc["members"]]
+        expected = max(floor, sum(halved) / len(halved))
+        assert inc["priority_components"]["confidence"] == pytest.approx(expected)
 
 
 def test_member_scores_match_the_anomaly_records(client, queue):

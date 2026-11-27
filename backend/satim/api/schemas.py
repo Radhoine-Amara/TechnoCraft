@@ -288,7 +288,10 @@ class PriorityComponents(BaseModel):
         "unexplained transactions at the reference ticket), floored so it is never 0."
     )
     severity: Ratio = Field(description="Highest member criticality: Critical 1 ... Low 0.25.")
-    confidence: Ratio = Field(description="Mean member anomaly_score (floored).")
+    confidence: Ratio = Field(
+        description="Mean member confidence (floored): the anomaly score, lowered when the "
+        "reference is a peer or network fallback."
+    )
     urgency: Ratio = Field(description="ongoing 1.0, recovering 0.75, recovered 0.5.")
     actionability: Ratio = Field(description="One owner 1.0, several 0.75, unknown 0.5.")
 
