@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -5,9 +6,14 @@ import {
   Loader2,
   MessageSquareText,
   Play,
+  RefreshCw,
+  ShieldAlert,
   ShieldCheck,
   WifiOff,
+  X,
 } from "lucide-react";
+import { Badge, ErrorBanner, Skeleton } from "./ui";
+import { fmtIsoDateTime } from "../lib/format";
 
 const TABS = [
   { id: "command", label: "Command Center" },
@@ -17,6 +23,13 @@ const TABS = [
   { id: "explorer", label: "Network Explorer" },
   { id: "governance", label: "Governance" },
 ];
+
+const CHECK_LABELS = {
+  no_card_number_column: "No card number column in store",
+  no_card_numbers_in_responses: "No card numbers in API responses",
+  no_forbidden_terms_in_responses: "Vocabulary policy enforced in responses",
+  api_is_read_only: "API database access is read-only",
+};
 
 function HealthPill({ healthState }) {
   if (healthState.loading) {
@@ -54,69 +67,214 @@ function HealthPill({ healthState }) {
   );
 }
 
+function ComplianceModal({ open, onClose, complianceState }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && open && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const { loading, data, error, retry } = complianceState;
+
+  return (
+    <div
+      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-label="Compliance self-check details"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg rounded-xl border border-line bg-ink-900 shadow-2xl"
+      >
+        <header className="flex items-center justify-between border-b border-line px-5 py-3.5">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-50">Compliance Self-Check</h2>
+            <p className="text-xs text-mist">
+              {data?.timestamp ? `Last scan: ${fmtIsoDateTime(data.timestamp)}` : "Live API verification"}
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={retry}
+              disabled={loading}
+              aria-label="Re-run compliance check"
+              className="rounded-lg p-1.5 text-mist hover:bg-ink-800 hover:text-slate-100 disabled:opacity-40"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close compliance details"
+              className="rounded-lg p-1.5 text-mist hover:bg-ink-800 hover:text-slate-100"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+        </header>
+
+        <div className="max-h-[75vh] space-y-4 overflow-y-auto p-5">
+          {loading && !data ? (
+            <div className="space-y-2">
+              <p className="text-xs text-mist">Scanning API responses (first scan may take a few seconds)…</p>
+              <Skeleton className="h-28" />
+            </div>
+          ) : error ? (
+            <ErrorBanner title="Compliance check failed" error={error} onRetry={retry} />
+          ) : data ? (
+            <>
+              <ul className="space-y-2">
+                {data.checks.map((c) => (
+                  <li
+                    key={c.name}
+                    className="flex items-start justify-between gap-3 rounded-lg border border-line bg-ink-800/70 p-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-slate-100">{CHECK_LABELS[c.name] || c.name}</p>
+                      <p className="mt-0.5 text-mist">
+                        Code: <code>{c.name}</code> · Endpoints scanned: {c.endpoints_scanned} · Hits: {c.hits_count}
+                      </p>
+                    </div>
+                    <Badge tone={c.passed ? "green" : "red"}>{c.passed ? "Passed" : "Failed"}</Badge>
+                  </li>
+                ))}
+              </ul>
+
+              {data.limitations?.length > 0 && (
+                <div className="rounded-lg border border-line/70 bg-ink-950/60 p-3 text-xs">
+                  <p className="font-semibold text-slate-200">Check scope & limitations</p>
+                  <ul className="mt-1.5 list-disc space-y-1 pl-4 text-mist">
+                    {data.limitations.map((lim, idx) => (
+                      <li key={idx}>{lim}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="text-sm text-mist">No compliance data available.</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Header({
   view,
   onNavigate,
   askOpen,
   onToggleAsk,
   healthState,
+  complianceState,
   pipelineRunning,
   onStartPipeline,
 }) {
+  const [complianceOpen, setComplianceOpen] = useState(false);
+
+  const compLoading = complianceState.loading;
+  const compError = Boolean(complianceState.error);
+  const checks = complianceState.data?.checks ?? [];
+  const allPassed = checks.length > 0 && checks.every((c) => c.passed === true);
+  const passedCount = checks.filter((c) => c.passed === true).length;
+
+  let compStyle = "bg-slate-500/15 text-slate-300 ring-slate-400/25";
+  let compShort = "Compliance";
+  let compFull = "Compliance checking…";
+  let CompIcon = ShieldCheck;
+
+  if (compLoading && !complianceState.data) {
+    compShort = "Checking…";
+    compFull = "Compliance checking…";
+  } else if (compError || !complianceState.data) {
+    compShort = "Unverified";
+    compFull = "Compliance unavailable";
+  } else if (allPassed) {
+    compStyle = "bg-emerald-500/15 text-emerald-300 ring-emerald-400/30";
+    compShort = `Compliant (${passedCount}/${checks.length})`;
+    compFull = `Compliance Verified (${passedCount}/${checks.length})`;
+  } else {
+    compStyle = "bg-rose-500/15 text-rose-300 ring-rose-400/30";
+    compShort = `Issue (${passedCount}/${checks.length})`;
+    compFull = `Compliance Issue (${passedCount}/${checks.length})`;
+    CompIcon = ShieldAlert;
+  }
+
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-ink-950/90 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Activity className="h-5 w-5 text-brass" aria-hidden />
-          <span className="text-base font-semibold">SATIM Payment Anomaly Intelligence</span>
-        </div>
+    <>
+      <header className="no-print sticky top-0 z-30 border-b border-line bg-ink-950/90 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <Activity className="h-5 w-5 text-brass" aria-hidden />
+            <span className="text-base font-semibold">SATIM Payment Anomaly Intelligence</span>
+          </div>
 
-        <nav aria-label="Main" className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto lg:order-none lg:w-auto">
-          {TABS.map((t) => (
+          <nav aria-label="Main" className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto lg:order-none lg:w-auto">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => onNavigate(t.id)}
+                aria-current={view === t.id ? "page" : undefined}
+                className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm transition-colors ${
+                  view === t.id ? "bg-ink-700 text-slate-50" : "text-mist hover:bg-ink-800 hover:text-slate-100"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <HealthPill healthState={healthState} />
             <button
-              key={t.id}
               type="button"
-              onClick={() => onNavigate(t.id)}
-              aria-current={view === t.id ? "page" : undefined}
-              className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm transition-colors ${
-                view === t.id ? "bg-ink-700 text-slate-50" : "text-mist hover:bg-ink-800 hover:text-slate-100"
-              }`}
+              onClick={() => setComplianceOpen(true)}
+              title="Inspect live compliance self-checks"
+              className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset transition-opacity hover:opacity-90 ${compStyle}`}
             >
-              {t.label}
+              {compLoading && !complianceState.data ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              ) : (
+                <CompIcon className="h-3.5 w-3.5" aria-hidden />
+              )}
+              <span className="xl:hidden">{compShort}</span>
+              <span className="hidden xl:inline">{compFull}</span>
             </button>
-          ))}
-        </nav>
-
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <HealthPill healthState={healthState} />
-          <span className="hidden items-center gap-1.5 rounded-md bg-emerald-500/15 px-2 py-1 text-xs font-medium text-emerald-300 ring-1 ring-inset ring-emerald-400/30 xl:inline-flex">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-            Card Numbers Tokenized • Local-Only
-          </span>
-          <button
-            type="button"
-            onClick={onStartPipeline}
-            disabled={pipelineRunning}
-            title="Trigger pipeline re-run and refresh dashboard on completion"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-ink-800 px-2.5 py-1.5 text-xs font-medium text-slate-100 hover:bg-ink-700 disabled:opacity-50"
-          >
-            {pipelineRunning ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-brass" aria-hidden />
-            ) : (
-              <Play className="h-3.5 w-3.5 text-brass" aria-hidden />
-            )}
-            {pipelineRunning ? "Running…" : "Re-run Pipeline"}
-          </button>
-          <button
-            type="button"
-            onClick={onToggleAsk}
-            aria-pressed={askOpen}
-            className="inline-flex items-center gap-2 rounded-lg bg-brass px-3 py-1.5 text-sm font-semibold text-ink-950 hover:brightness-110"
-          >
-            <MessageSquareText className="h-4 w-4" aria-hidden /> Ask SATIM
-          </button>
+            <button
+              type="button"
+              onClick={onStartPipeline}
+              disabled={pipelineRunning}
+              title="Trigger pipeline re-run and refresh dashboard on completion"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-ink-800 px-2.5 py-1.5 text-xs font-medium text-slate-100 hover:bg-ink-700 disabled:opacity-50"
+            >
+              {pipelineRunning ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-brass" aria-hidden />
+              ) : (
+                <Play className="h-3.5 w-3.5 text-brass" aria-hidden />
+              )}
+              {pipelineRunning ? "Running…" : "Re-run Pipeline"}
+            </button>
+            <button
+              type="button"
+              onClick={onToggleAsk}
+              aria-pressed={askOpen}
+              className="inline-flex items-center gap-2 rounded-lg bg-brass px-3 py-1.5 text-sm font-semibold text-ink-950 hover:brightness-110"
+            >
+              <MessageSquareText className="h-4 w-4" aria-hidden /> Ask SATIM
+            </button>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+      <ComplianceModal
+        open={complianceOpen}
+        onClose={() => setComplianceOpen(false)}
+        complianceState={complianceState}
+      />
+    </>
   );
 }

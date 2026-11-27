@@ -26,6 +26,7 @@ export default function TransactionsPage({
   drilldownQuery = "",
   onClearDrilldown,
   onOpenMerchant,
+  asOf = "",
   refreshTick = 0,
 }) {
   const meta = filterState.data;
@@ -74,18 +75,17 @@ export default function TransactionsPage({
 
   const windowBounds = useMemo(() => {
     if (effectivePeriod === "all_dates") return {};
-    if (effectivePeriod === "custom") {
-      return {
-        from: effectiveFrom || undefined,
-        to: effectiveTo || undefined,
-      };
-    }
-    return resolvePeriodBounds({ period: effectivePeriod, customFrom: effectiveFrom, customTo: effectiveTo }, meta);
-  }, [effectivePeriod, effectiveFrom, effectiveTo, meta]);
+    return resolvePeriodBounds(
+      { period: effectivePeriod, customFrom: effectiveFrom, customTo: effectiveTo },
+      meta,
+      asOf
+    );
+  }, [effectivePeriod, effectiveFrom, effectiveTo, meta, asOf]);
 
   const queryParams = useMemo(
     () => ({
       ...windowBounds,
+      as_of: asOf || undefined,
       channel: effectiveChannel || undefined,
       category: effectiveCategory || undefined,
       status: effectiveStatus || undefined,
@@ -98,6 +98,7 @@ export default function TransactionsPage({
     }),
     [
       windowBounds,
+      asOf,
       effectiveChannel,
       effectiveCategory,
       effectiveStatus,
@@ -135,12 +136,15 @@ export default function TransactionsPage({
   const pageData = txRes.data;
   const pages = pageData ? Math.max(1, Math.ceil(pageData.total / PAGE_SIZE)) : 1;
 
+  const maxDate = asOf && (!meta?.date_max || asOf < meta.date_max) ? asOf : meta?.date_max;
+  const canShowTest = Boolean(meta?.test_start) && (!asOf || asOf >= meta.test_start);
+
   const periodOptions = [
     { value: "all_dates", label: "All dates (newest first)" },
     { value: "7", label: "Last 7 days" },
     { value: "14", label: "Last 14 days" },
     { value: "30", label: "Last 30 days" },
-    ...(meta?.test_start ? [{ value: "test", label: `Test period (${meta.test_start}+)` }] : []),
+    ...(canShowTest ? [{ value: "test", label: `Test period (${meta.test_start}+)` }] : []),
     { value: "custom", label: "Custom dates" },
   ];
 
@@ -154,13 +158,12 @@ export default function TransactionsPage({
       {parsedDrilldown && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brass/40 bg-brass/10 px-4 py-2.5 text-xs text-amber-100">
           <span>
-            Showing drill-down payments for <strong>{effectiveMerchant || "selected anomaly"}</strong>
+            Showing drill-down payments for <strong>{effectiveMerchant || "selected flagged day"}</strong>
             {!effectiveFrom
               ? ""
               : effectiveTo && effectiveTo !== effectiveFrom
                 ? ` from ${effectiveFrom} to ${effectiveTo}`
                 : ` on ${effectiveFrom}`}
-
           </span>
           <button
             type="button"
@@ -192,7 +195,7 @@ export default function TransactionsPage({
                 type="date"
                 value={effectiveFrom}
                 min={meta?.date_min || undefined}
-                max={effectiveTo || meta?.date_max || undefined}
+                max={effectiveTo && maxDate && effectiveTo < maxDate ? effectiveTo : maxDate || undefined}
                 onChange={(e) => {
                   onClearDrilldown?.();
                   setPeriod("custom");
@@ -206,9 +209,9 @@ export default function TransactionsPage({
               To
               <input
                 type="date"
-                value={effectiveTo}
+                value={effectiveTo && maxDate && effectiveTo > maxDate ? maxDate : effectiveTo}
                 min={effectiveFrom || meta?.date_min || undefined}
-                max={meta?.date_max || undefined}
+                max={maxDate || undefined}
                 onChange={(e) => {
                   onClearDrilldown?.();
                   setPeriod("custom");

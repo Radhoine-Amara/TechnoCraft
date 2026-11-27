@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Calendar, Layers } from "lucide-react";
+import { Calendar, FileText, Layers } from "lucide-react";
 import {
+  getForecast,
   getMerchantHourly,
   getMerchantProfile,
   getMerchantTimeseries,
   isAbortError,
 } from "../api/client";
+import ForecastChart from "../components/ForecastChart";
+import MerchantReportModal from "../components/MerchantReportModal";
 import TimeseriesChart from "../components/TimeseriesChart";
 import { Badge, ErrorBanner, KpiCard, Panel, Select, Skeleton } from "../components/ui";
 import {
@@ -174,17 +177,26 @@ function HourlyHeatmap({ hourlyRes, loading, error, onRetry, clamped }) {
   );
 }
 
-export default function MerchantDetail({ merchantId, onPick, filterState, onRetryMeta, refreshTick = 0 }) {
+export default function MerchantDetail({
+  merchantId,
+  onPick,
+  filterState,
+  onRetryMeta,
+  asOf = "",
+  refreshTick = 0,
+}) {
   const [period, setPeriod] = useState("14");
   const [channel, setChannel] = useState("");
   const [status, setStatus] = useState("");
   const [metric, setMetric] = useState("tx_count");
   const [granularity, setGranularity] = useState("day");
+  const [reportOpen, setReportOpen] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
 
   const [profileRes, setProfileRes] = useState({ key: "", data: null, error: null });
   const [seriesRes, setSeriesRes] = useState({ key: "", data: null, error: null });
   const [hourlyRes, setHourlyRes] = useState({ key: "", data: null, error: null });
+  const [forecastRes, setForecastRes] = useState({ key: "", data: null, error: null });
 
   const retryAll = useCallback(() => {
     onRetryMeta?.();
@@ -198,7 +210,7 @@ export default function MerchantDetail({ merchantId, onPick, filterState, onRetr
     [meta]
   );
 
-  const windowBounds = useMemo(() => resolvePeriodBounds({ period }, meta), [period, meta]);
+  const windowBounds = useMemo(() => resolvePeriodBounds({ period }, meta, asOf), [period, meta, asOf]);
   const windowDays = useMemo(() => {
     if (windowBounds.from && windowBounds.to) return daysBetween(windowBounds.from, windowBounds.to);
     return Math.max(1, parseInt(period, 10) || 14);
@@ -209,21 +221,29 @@ export default function MerchantDetail({ merchantId, onPick, filterState, onRetr
   const scopedParams = useMemo(
     () => ({
       ...windowBounds,
+      as_of: asOf || undefined,
       channel: channel || undefined,
       status: status || undefined,
     }),
-    [windowBounds, channel, status]
+    [windowBounds, asOf, channel, status]
   );
 
   const heatmapClamped = windowDays > 31 && Boolean(windowBounds.to);
   const heatmapParams = useMemo(() => {
     if (!heatmapClamped) return scopedParams;
-    return { ...scopedParams, from: addDays(windowBounds.to, -30), to: windowBounds.to };
-  }, [heatmapClamped, scopedParams, windowBounds.to]);
+    const minDate = meta?.date_min || "";
+    const thirtyOneStart = addDays(windowBounds.to, -30);
+    return {
+      ...scopedParams,
+      from: minDate && thirtyOneStart < minDate ? minDate : thirtyOneStart,
+      to: windowBounds.to,
+    };
+  }, [heatmapClamped, scopedParams, windowBounds.to, meta?.date_min]);
 
   const profileKey = JSON.stringify({ merchantId, scopedParams, reloadTick, refreshTick });
   const seriesKey = JSON.stringify({ merchantId, scopedParams, metric, effectiveGranularity, reloadTick, refreshTick });
   const hourlyKey = JSON.stringify({ merchantId, heatmapParams, reloadTick, refreshTick });
+  const forecastKey = JSON.stringify({ merchantId, reloadTick, refreshTick });
 
   useEffect(() => {
     if (!merchantId) return;
@@ -262,6 +282,17 @@ export default function MerchantDetail({ merchantId, onPick, filterState, onRetr
     return () => controller.abort();
   }, [merchantId, heatmapParams, hourlyKey]);
 
+  useEffect(() => {
+    if (!merchantId) return;
+    const controller = new AbortController();
+    getForecast({ merchant_id: merchantId, history_days: 28 }, controller.signal)
+      .then((data) => setForecastRes({ key: forecastKey, data, error: null }))
+      .catch((err) => {
+        if (!isAbortError(err)) setForecastRes({ key: forecastKey, data: null, error: err });
+      });
+    return () => controller.abort();
+  }, [merchantId, forecastKey]);
+
   if (!merchantId) {
     return (
       <Picker
@@ -277,13 +308,15 @@ export default function MerchantDetail({ merchantId, onPick, filterState, onRetr
   const profileLoading = profileRes.key !== profileKey;
   const seriesLoading = seriesRes.key !== seriesKey;
   const hourlyLoading = hourlyRes.key !== hourlyKey;
+  const forecastLoading = forecastRes.key !== forecastKey;
   const profile = profileRes.data;
 
+  const canShowTest = Boolean(meta?.test_start) && (!asOf || asOf >= meta.test_start);
   const periodOptions = [
     { value: "7", label: "Last 7 days" },
     { value: "14", label: "Last 14 days" },
     { value: "30", label: "Last 30 days" },
-    ...(meta?.test_start ? [{ value: "test", label: `Test period (${meta.test_start}+)` }] : []),
+    ...(canShowTest ? [{ value: "test", label: `Test period (${meta.test_start}+)` }] : []),
     { value: "all", label: "All available days" },
   ];
 
@@ -291,160 +324,186 @@ export default function MerchantDetail({ merchantId, onPick, filterState, onRetr
   const totalAnomalies = profile ? sumAnomalies(profile.kpis.anomalies) : 0;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap gap-3 rounded-xl border border-line bg-ink-900 p-3">
-        <Select
-          label="Merchant"
-          value={merchantId}
-          onChange={onPick}
-          options={
-            merchants.length
-              ? merchants.map((m) => ({
-                  value: m.merchant_id,
-                  label: m.category ? `${m.merchant_id} · ${m.category}` : m.merchant_id,
-                }))
-              : [{ value: merchantId, label: merchantId }]
-          }
+    <>
+      <div className={reportOpen ? "no-print space-y-5" : "space-y-5"}>
+        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-ink-900 p-3">
+          <Select
+            label="Merchant"
+            value={merchantId}
+            onChange={onPick}
+            options={
+              merchants.length
+                ? merchants.map((m) => ({
+                    value: m.merchant_id,
+                    label: m.category ? `${m.merchant_id} · ${m.category}` : m.merchant_id,
+                  }))
+                : [{ value: merchantId, label: merchantId }]
+            }
+          />
+          <Select label="Period" value={period} onChange={setPeriod} options={periodOptions} />
+          <Select
+            label="Payment channel"
+            value={channel}
+            onChange={setChannel}
+            options={[{ value: "", label: "All channels" }, ...(meta?.channels ?? [])]}
+          />
+          <Select
+            label="Status"
+            value={status}
+            onChange={setStatus}
+            options={[{ value: "", label: "All statuses" }, ...(meta?.statuses ?? [])]}
+          />
+          <button
+            type="button"
+            onClick={() => setReportOpen(true)}
+            className="inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-brass px-3.5 text-xs font-semibold text-ink-950 hover:brightness-110"
+          >
+            <FileText className="h-4 w-4" aria-hidden />
+            {asOf ? "Merchant report (latest run)" : "Merchant report"}
+          </button>
+        </div>
+
+        {profileRes.error ? (
+          <ErrorBanner title={`Failed to load merchant ${merchantId}`} error={profileRes.error} onRetry={retryAll} />
+        ) : profileLoading || !profile ? (
+          <div className="space-y-4">
+            <Skeleton className="h-28" />
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {Array.from({ length: 4 }, (_, i) => (
+                <Skeleton key={i} className="h-24" />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <>
+            <Panel>
+              <div className="flex flex-wrap items-center gap-4">
+                {profile.health ? (
+                  (() => {
+                    const h = healthTone(profile.health.health_band);
+                    return (
+                      <div className={`flex h-16 w-20 flex-col items-center justify-center rounded-xl bg-ink-800 ${h.text}`}>
+                        <span className="text-2xl font-bold leading-none">{profile.health.health_score.toFixed(0)}</span>
+                        <span className="mt-1 text-[10px] uppercase tracking-wide">{h.label}</span>
+                      </div>
+                    );
+                  })()
+                ) : (
+                  <div className="flex h-16 w-24 flex-col items-center justify-center rounded-xl bg-ink-800 px-2 text-center text-mist">
+                    <span className="text-xs font-semibold">No activity</span>
+                    <span className="text-[10px]">in window</span>
+                  </div>
+                )}
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="text-xl font-semibold">{profile.merchant_id}</h1>
+                    {profile.is_new_in_test && <Badge tone="blue">New in test</Badge>}
+                    {profile.health && (profile.health.is_new || profile.health.benchmark === "network") && (
+                      <Badge tone="blue">Network Benchmark</Badge>
+                    )}
+                  </div>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
+                    <span>{profile.category || "Uncategorized"}</span>
+                    <span className="inline-flex items-center gap-1 text-xs">
+                      <Calendar className="h-3.5 w-3.5" aria-hidden />
+                      Active {fmtDay(profile.first_seen)} – {fmtDay(profile.last_seen)}
+                    </span>
+                  </p>
+                  {profile.health?.benchmark === "network" && (
+                    <p className="mt-1 text-xs text-mist">
+                      Limited merchant history: expected baseline is anchored to the network benchmark.
+                    </p>
+                  )}
+                </div>
+
+                <div className="min-w-[220px] flex-1 sm:flex-none">
+                  <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-mist">
+                    <Layers className="h-3.5 w-3.5" aria-hidden />
+                    Channel mix
+                  </p>
+                  {mixEntries.length === 0 ? (
+                    <p className="text-xs text-mist">No transactions in window</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {mixEntries.map(([code, share]) => (
+                        <Badge key={code} tone="slate">
+                          {channelLabels[code] || code}: {fmtRate(share)}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </Panel>
+
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <KpiCard
+                label="Transactions"
+                value={fmtNum(profile.kpis.tx_count)}
+                delta={fmtDeltaPct(profile.kpis.deltas?.tx_count)}
+                hint={profile.kpis.reference_label}
+              />
+              <KpiCard
+                label="Accepted volume"
+                value={fmtDzd(profile.kpis.amount_sum)}
+                delta={fmtDeltaPct(profile.kpis.deltas?.amount_sum)}
+                hint={profile.kpis.reference_label}
+              />
+              <KpiCard
+                label="Decline rate"
+                value={fmtRate(profile.kpis.reject_rate)}
+                delta={fmtDeltaPp(profile.kpis.deltas?.reject_rate)}
+                deltaTone={profile.kpis.deltas?.reject_rate > 0 ? "red" : profile.kpis.deltas?.reject_rate < 0 ? "green" : undefined}
+                hint={`Approval ${fmtRate(profile.kpis.approval_rate)} · Cancel ${fmtRate(profile.kpis.cancel_rate)}`}
+              />
+              <KpiCard
+                label="Flagged days"
+                value={fmtNum(totalAnomalies)}
+                tone={totalAnomalies > 0 ? "amber" : "green"}
+                hint={`Critical ${profile.kpis.anomalies?.Critical ?? 0} · High ${profile.kpis.anomalies?.High ?? 0}`}
+              />
+            </div>
+          </>
+        )}
+
+        <TimeseriesChart
+          title="Merchant activity trend"
+          data={seriesRes.data}
+          loading={seriesLoading}
+          error={seriesRes.error}
+          onRetry={() => setReloadTick((t) => t + 1)}
+          metric={metric}
+          onMetricChange={setMetric}
+          granularity={effectiveGranularity}
+          onGranularityChange={setGranularity}
+          windowDays={windowDays}
         />
-        <Select label="Period" value={period} onChange={setPeriod} options={periodOptions} />
-        <Select
-          label="Payment channel"
-          value={channel}
-          onChange={setChannel}
-          options={[{ value: "", label: "All channels" }, ...(meta?.channels ?? [])]}
+
+        <ForecastChart
+          title="7-day transaction outlook"
+          data={forecastRes.data}
+          loading={forecastLoading}
+          error={forecastRes.error}
+          onRetry={() => setReloadTick((t) => t + 1)}
+          isReplay={Boolean(asOf)}
         />
-        <Select
-          label="Status"
-          value={status}
-          onChange={setStatus}
-          options={[{ value: "", label: "All statuses" }, ...(meta?.statuses ?? [])]}
+
+        <HourlyHeatmap
+          hourlyRes={hourlyRes.data}
+          loading={hourlyLoading}
+          error={hourlyRes.error}
+          onRetry={() => setReloadTick((t) => t + 1)}
+          clamped={heatmapClamped}
         />
       </div>
 
-      {profileRes.error ? (
-        <ErrorBanner title={`Failed to load merchant ${merchantId}`} error={profileRes.error} onRetry={retryAll} />
-      ) : profileLoading || !profile ? (
-        <div className="space-y-4">
-          <Skeleton className="h-28" />
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {Array.from({ length: 4 }, (_, i) => (
-              <Skeleton key={i} className="h-24" />
-            ))}
-          </div>
-        </div>
-      ) : (
-        <>
-          <Panel>
-            <div className="flex flex-wrap items-center gap-4">
-              {profile.health ? (
-                (() => {
-                  const h = healthTone(profile.health.health_band);
-                  return (
-                    <div className={`flex h-16 w-20 flex-col items-center justify-center rounded-xl bg-ink-800 ${h.text}`}>
-                      <span className="text-2xl font-bold leading-none">{profile.health.health_score.toFixed(0)}</span>
-                      <span className="mt-1 text-[10px] uppercase tracking-wide">{h.label}</span>
-                    </div>
-                  );
-                })()
-              ) : (
-                <div className="flex h-16 w-24 flex-col items-center justify-center rounded-xl bg-ink-800 px-2 text-center text-mist">
-                  <span className="text-xs font-semibold">No activity</span>
-                  <span className="text-[10px]">in window</span>
-                </div>
-              )}
-
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-xl font-semibold">{profile.merchant_id}</h1>
-                  {profile.is_new_in_test && <Badge tone="blue">New in test</Badge>}
-                  {profile.health && (profile.health.is_new || profile.health.benchmark === "network") && (
-                    <Badge tone="blue">Network Benchmark</Badge>
-                  )}
-                </div>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mist">
-                  <span>{profile.category || "Uncategorized"}</span>
-                  <span className="inline-flex items-center gap-1 text-xs">
-                    <Calendar className="h-3.5 w-3.5" aria-hidden />
-                    Active {fmtDay(profile.first_seen)} – {fmtDay(profile.last_seen)}
-                  </span>
-                </p>
-                {profile.health?.benchmark === "network" && (
-                  <p className="mt-1 text-xs text-mist">
-                    Limited merchant history: expected baseline is anchored to the network benchmark.
-                  </p>
-                )}
-              </div>
-
-              <div className="min-w-[220px] flex-1 sm:flex-none">
-                <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-mist">
-                  <Layers className="h-3.5 w-3.5" aria-hidden />
-                  Channel mix
-                </p>
-                {mixEntries.length === 0 ? (
-                  <p className="text-xs text-mist">No transactions in window</p>
-                ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {mixEntries.map(([code, share]) => (
-                      <Badge key={code} tone="slate">
-                        {channelLabels[code] || code}: {fmtRate(share)}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </Panel>
-
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <KpiCard
-              label="Transactions"
-              value={fmtNum(profile.kpis.tx_count)}
-              delta={fmtDeltaPct(profile.kpis.deltas?.tx_count)}
-              hint={profile.kpis.reference_label}
-            />
-            <KpiCard
-              label="Accepted volume"
-              value={fmtDzd(profile.kpis.amount_sum)}
-              delta={fmtDeltaPct(profile.kpis.deltas?.amount_sum)}
-              hint={profile.kpis.reference_label}
-            />
-            <KpiCard
-              label="Decline rate"
-              value={fmtRate(profile.kpis.reject_rate)}
-              delta={fmtDeltaPp(profile.kpis.deltas?.reject_rate)}
-              deltaTone={profile.kpis.deltas?.reject_rate > 0 ? "red" : profile.kpis.deltas?.reject_rate < 0 ? "green" : undefined}
-              hint={`Approval ${fmtRate(profile.kpis.approval_rate)} · Cancel ${fmtRate(profile.kpis.cancel_rate)}`}
-            />
-            <KpiCard
-              label="Flagged days"
-              value={fmtNum(totalAnomalies)}
-              tone={totalAnomalies > 0 ? "amber" : "green"}
-              hint={`Critical ${profile.kpis.anomalies?.Critical ?? 0} · High ${profile.kpis.anomalies?.High ?? 0}`}
-            />
-          </div>
-        </>
-      )}
-
-      <TimeseriesChart
-        title="Merchant activity trend"
-        data={seriesRes.data}
-        loading={seriesLoading}
-        error={seriesRes.error}
-        onRetry={() => setReloadTick((t) => t + 1)}
-        metric={metric}
-        onMetricChange={setMetric}
-        granularity={effectiveGranularity}
-        onGranularityChange={setGranularity}
-        windowDays={windowDays}
+      <MerchantReportModal
+        merchantId={merchantId}
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        isReplay={Boolean(asOf)}
       />
-
-      <HourlyHeatmap
-        hourlyRes={hourlyRes.data}
-        loading={hourlyLoading}
-        error={hourlyRes.error}
-        onRetry={() => setReloadTick((t) => t + 1)}
-        clamped={heatmapClamped}
-      />
-    </div>
+    </>
   );
 }

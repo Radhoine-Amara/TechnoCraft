@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, ChevronRight, CircleCheck, ShieldAlert } from "lucide-react";
 import {
+  getForecast,
   getIncidents,
   getMerchants,
   getOverviewBreakdown,
@@ -9,6 +10,7 @@ import {
   isAbortError,
 } from "../api/client";
 import FilterBar from "../components/FilterBar";
+import ForecastChart from "../components/ForecastChart";
 import IncidentDetailDrawer from "../components/IncidentDetailDrawer";
 import IncidentQueue from "../components/IncidentQueue";
 import TimeseriesChart from "../components/TimeseriesChart";
@@ -45,6 +47,7 @@ export default function CommandCenter({
   onOpenMerchant,
   onOpenExplorer,
   onOpenAnomaly,
+  asOf = "",
   refreshTick = 0,
 }) {
   const [metric, setMetric] = useState("tx_count");
@@ -69,6 +72,7 @@ export default function CommandCenter({
   });
   const [seriesRes, setSeriesRes] = useState({ key: "", data: null, error: null });
   const [incidentsRes, setIncidentsRes] = useState({ key: "", data: null, error: null });
+  const [forecastRes, setForecastRes] = useState({ key: "", data: null, error: null });
 
   const retryAll = useCallback(() => {
     onRetryMeta?.();
@@ -76,8 +80,8 @@ export default function CommandCenter({
   }, [onRetryMeta]);
 
   const windowBounds = useMemo(
-    () => resolvePeriodBounds(filters, filterState.data),
-    [filters, filterState.data]
+    () => resolvePeriodBounds(filters, filterState.data, asOf),
+    [filters, filterState.data, asOf]
   );
 
   const windowDays = useMemo(() => {
@@ -90,18 +94,20 @@ export default function CommandCenter({
   const baseParams = useMemo(
     () => ({
       ...windowBounds,
+      as_of: asOf || undefined,
       channel: filters.channel || undefined,
       category: filters.category || undefined,
       status: filters.status || undefined,
       merchant_id: filters.merchant_id ? [filters.merchant_id] : undefined,
     }),
-    [windowBounds, filters.channel, filters.category, filters.status, filters.merchant_id]
+    [windowBounds, asOf, filters.channel, filters.category, filters.status, filters.merchant_id]
   );
 
   // Do NOT send channel or transaction status to /incidents
   const incidentParams = useMemo(
     () => ({
       ...windowBounds,
+      as_of: asOf || undefined,
       category: filters.category || undefined,
       merchant_id: filters.merchant_id ? [filters.merchant_id] : undefined,
       status: showRecovered ? undefined : "Active",
@@ -110,12 +116,13 @@ export default function CommandCenter({
       page: incPage,
       page_size: INCIDENT_PAGE_SIZE,
     }),
-    [windowBounds, filters.category, filters.merchant_id, showRecovered, incCriticality, incGroupBy, incPage]
+    [windowBounds, asOf, filters.category, filters.merchant_id, showRecovered, incCriticality, incGroupBy, incPage]
   );
 
   const overviewKey = JSON.stringify({ baseParams, breakdownBy, reloadTick, refreshTick });
   const seriesKey = JSON.stringify({ baseParams, metric, effectiveGranularity, reloadTick, refreshTick });
   const incidentsKey = JSON.stringify({ incidentParams, reloadTick, refreshTick });
+  const forecastKey = JSON.stringify({ reloadTick, refreshTick });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -159,9 +166,20 @@ export default function CommandCenter({
     return () => controller.abort();
   }, [incidentParams, incidentsKey]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    getForecast({ history_days: 28 }, controller.signal)
+      .then((data) => setForecastRes({ key: forecastKey, data, error: null }))
+      .catch((err) => {
+        if (!isAbortError(err)) setForecastRes({ key: forecastKey, data: null, error: err });
+      });
+    return () => controller.abort();
+  }, [forecastKey]);
+
   const overviewLoading = overviewRes.key !== overviewKey;
   const seriesLoading = seriesRes.key !== seriesKey;
   const incidentsLoading = incidentsRes.key !== incidentsKey;
+  const forecastLoading = forecastRes.key !== forecastKey;
   const kpis = overviewRes.kpis;
   const breakdown = overviewRes.breakdown;
   const merchantPage = overviewRes.merchants;
@@ -186,6 +204,7 @@ export default function CommandCenter({
           onResetFilters();
         }}
         filterOptions={filterState.data}
+        asOf={asOf}
         loading={filterState.loading}
       />
 
@@ -296,18 +315,29 @@ export default function CommandCenter({
         onSelectIncident={setSelectedIncidentId}
       />
 
-      <TimeseriesChart
-        title="Network activity trend"
-        data={seriesRes.data}
-        loading={seriesLoading}
-        error={seriesRes.error}
-        onRetry={() => setReloadTick((t) => t + 1)}
-        metric={metric}
-        onMetricChange={setMetric}
-        granularity={effectiveGranularity}
-        onGranularityChange={setGranularity}
-        windowDays={windowDays}
-      />
+      <div className="grid gap-5 xl:grid-cols-2">
+        <TimeseriesChart
+          title="Network activity trend"
+          data={seriesRes.data}
+          loading={seriesLoading}
+          error={seriesRes.error}
+          onRetry={() => setReloadTick((t) => t + 1)}
+          metric={metric}
+          onMetricChange={setMetric}
+          granularity={effectiveGranularity}
+          onGranularityChange={setGranularity}
+          windowDays={windowDays}
+        />
+
+        <ForecastChart
+          title="Network 7-day transaction outlook"
+          data={forecastRes.data}
+          loading={forecastLoading}
+          error={forecastRes.error}
+          onRetry={() => setReloadTick((t) => t + 1)}
+          isReplay={Boolean(asOf)}
+        />
+      </div>
 
       <div className="grid gap-5 lg:grid-cols-5">
         <Panel
@@ -448,6 +478,7 @@ export default function CommandCenter({
 
       <IncidentDetailDrawer
         incidentId={selectedIncidentId}
+        asOf={asOf}
         onClose={() => setSelectedIncidentId("")}
         onActionSuccess={() => setReloadTick((t) => t + 1)}
         onOpenMerchant={onOpenMerchant}
