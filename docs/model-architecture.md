@@ -192,4 +192,4 @@ to contain more scenarios than training; we report this rather than raise S* to 
 `make reproduce` = `init → data → pipeline → verify`. The detector has no randomness; the CSV is
 written in template order with `%.6f` floats and LF endings; `outputs/y_pred_anomalies.sha256` is
 written next to it, and `make verify` re-runs into a temp dir and compares
-(current: `0f370b3d5fbc25e1…`). The PAN secret does not affect predictions.
+(current: `69c7873df23ab40e…`, DL-017). The PAN secret does not affect predictions.
