@@ -18,6 +18,7 @@ from satim.api.assistant.llm import OllamaClient
 from satim.api.calendar import CalendarStore
 from satim.api.compliance import ComplianceCache
 from satim.api.errors import install_error_handlers
+from satim.api.notifications import Notifier
 from satim.api.routers import (
     assistant,
     auth,
@@ -28,6 +29,7 @@ from satim.api.routers import (
     live,
     merchants,
     meta,
+    notifications,
     overview,
     pipeline,
     records,
@@ -53,6 +55,19 @@ def ollama_client(settings: Settings) -> OllamaClient:
     )
 
 
+def notifier(settings: Settings) -> Notifier:
+    cfg = load_config("notifications", settings)
+    smtp = dict(cfg["smtp"])
+    for key in ("host", "port", "user", "password", "sender"):
+        value = getattr(settings, f"smtp_{key}")
+        if value is not None:
+            smtp[key] = value
+    mode = settings.notify_mode or cfg["mode"]
+    if mode not in ("dry_run", "smtp"):
+        raise ValueError("notification mode must be dry_run or smtp")
+    return Notifier(settings.actions_db_path, {"mode": mode, "smtp": smtp})
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="SATIM Payment Anomaly Intelligence API",
@@ -70,7 +85,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.settings.actions_db_path,
     )
     app.state.runner = PipelineRunner(app.state.settings)
-    app.state.live = LiveService(app.state.settings)
+    app.state.notifier = notifier(app.state.settings)
+    app.state.live = LiveService(app.state.settings, app.state.notifier)
     app.state.compliance = ComplianceCache()
     app.state.llm = ollama_client(app.state.settings)
 
@@ -114,6 +130,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         assistant.router,
         auth.router,
         calendar.router,
+        notifications.router,
         live.router,
         live.alerts_router,
     ):

@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Annotated, Any, Generic, Literal, TypeVar
 
-from pydantic import AfterValidator, BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 T = TypeVar("T")
 
@@ -757,3 +757,58 @@ class SummaryReport(BaseModel):
     sections: list[SummarySection]
     incidents: list[Incident]
     anomalies: list[AnomalySummary] = Field(description="Every flagged day (detailed only).")
+
+
+Channel = Literal["email", "sms"]
+_EMAIL = r"^[^@\s]{1,64}@[^@\s]+\.[A-Za-z]{2,}$"
+_PHONE = r"^\+?[0-9 ]{8,20}$"
+
+
+class ContactIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    email: str | None = Field(None, max_length=120, pattern=_EMAIL)
+    phone: str | None = Field(None, max_length=20, pattern=_PHONE)
+    category: str | None = Field(None, max_length=100, description="null: every category.")
+    channels: list[Channel] = Field(min_length=1, max_length=2)
+    min_criticality: Literal["Critical", "High"]
+
+    @model_validator(mode="after")
+    def _addresses(self) -> ContactIn:
+        if "email" in self.channels and not self.email:
+            raise ValueError("an email channel needs an email address")
+        if "sms" in self.channels and not self.phone:
+            raise ValueError("an sms channel needs a phone number")
+        return self
+
+
+class Contact(BaseModel):
+    contact_id: int
+    name: str
+    email_masked: str | None
+    phone_masked: str | None
+    category: str | None
+    channels: list[Channel]
+    min_criticality: Literal["Critical", "High"]
+
+
+class ContactList(BaseModel):
+    items: list[Contact]
+
+
+class Notification(BaseModel):
+    id: int
+    created_at: datetime
+    channel: Channel
+    to_name: str
+    to_masked: str
+    category: str | None
+    alert_id: int | None
+    merchant_id: str | None
+    day: date | None
+    subject: str
+    body: str
+    status: Literal["simulated", "sent", "failed"]
+
+
+class NotificationPage(Page[Notification]):
+    mode: Literal["dry_run", "smtp"] = Field(description="dry_run: messages are listed, not sent.")
