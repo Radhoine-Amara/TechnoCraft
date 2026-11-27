@@ -34,6 +34,9 @@ API_SNAPSHOT_PATHS = [
     "/api/v1/export/predictions",
     "/api/v1/incidents?page_size=200",
     "/api/v1/pipeline/runs",
+    "/api/v1/forecasts",
+    "/api/v1/forecasts?merchant_id=M002",
+    "/api/v1/forecasts/backtest",
 ]
 
 

@@ -16,7 +16,7 @@ from typing import Any
 import pandas as pd
 
 from satim.config import Settings, load_config
-from satim.pipeline import clean, explain, export, features, ingest, privacy, store
+from satim.pipeline import clean, explain, export, features, forecast, ingest, privacy, store
 from satim.pipeline.detector import run_detector
 from satim.pipeline.evaluate import evaluate
 from satim.pipeline.scoring import score_from_config
@@ -75,7 +75,10 @@ class _Timer:
 
 def prepare(settings: Settings, timer: _Timer | None = None) -> Prepared:
     timer = timer or _Timer()
-    configs = {name: load_config(name, settings) for name in ("cleaning", "detection", "triage")}
+    configs = {
+        name: load_config(name, settings)
+        for name in ("cleaning", "detection", "triage", "forecast")
+    }
     rules = configs["cleaning"]
     with timer("ingest"):
         raw = ingest.load_raw(settings.raw_dir)
@@ -141,6 +144,8 @@ def run_pipeline(
         sub = export.build_submission(p.template, scored)
         export.validate_submission(sub, p.raw.template)
         sha = export.write_submission(sub, settings.submission_path)
+    with timer("forecast"):
+        outlook, backtests = forecast.build_outlook(scored, settings, p.configs["forecast"])
 
     summary = RunSummary(
         run_id=run_id,
@@ -159,7 +164,10 @@ def run_pipeline(
 
     if write_db:
         with timer("store"):
-            store.write_tables(_tables(p, scored, explained, summary), settings.db_path)
+            tables = _tables(p, scored, explained, summary)
+            tables["forecasts"] = outlook.assign(run_id=run_id)
+            tables["forecast_backtest"] = backtests.assign(run_id=run_id)
+            store.write_tables(tables, settings.db_path)
     return summary
 
 

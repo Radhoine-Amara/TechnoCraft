@@ -232,6 +232,144 @@
         "title": "AnomalySummary",
         "type": "object"
       },
+      "Backtest": {
+        "properties": {
+          "all_merchants": {
+            "$ref": "#/components/schemas/BacktestRow"
+          },
+          "network": {
+            "$ref": "#/components/schemas/BacktestRow"
+          },
+          "rows": {
+            "description": "One per merchant.",
+            "items": {
+              "$ref": "#/components/schemas/BacktestRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "network",
+          "all_merchants",
+          "rows"
+        ],
+        "title": "Backtest",
+        "type": "object"
+      },
+      "BacktestRow": {
+        "properties": {
+          "baseline_mape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Seasonal-naive on the same days.",
+            "title": "Baseline Mape"
+          },
+          "baseline_wape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Wape"
+          },
+          "coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of days inside the interval.",
+            "title": "Coverage"
+          },
+          "mape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean absolute % error over days with activity.",
+            "title": "Mape"
+          },
+          "mape_excluded_days": {
+            "description": "Zero-activity days left out of MAPE.",
+            "title": "Mape Excluded Days",
+            "type": "integer"
+          },
+          "merchant_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` for the network and pooled rows.",
+            "title": "Merchant Id"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "enum": [
+                  "holt_winters",
+                  "seasonal_naive"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "n_days": {
+            "description": "Days forecast in the rolling-origin backtest.",
+            "title": "N Days",
+            "type": "integer"
+          },
+          "wape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total absolute error / total activity, in %.",
+            "title": "Wape"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "model",
+          "n_days",
+          "mape",
+          "mape_excluded_days",
+          "wape",
+          "coverage",
+          "baseline_mape",
+          "baseline_wape"
+        ],
+        "title": "BacktestRow",
+        "type": "object"
+      },
       "Breakdown": {
         "properties": {
           "by": {
@@ -435,6 +573,121 @@
         "title": "FilterOptions",
         "type": "object"
       },
+      "Forecast": {
+        "properties": {
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why `seasonal_naive` was used: short_history, constant_series, fit_failed.",
+            "title": "Fallback Reason"
+          },
+          "forecast": {
+            "description": "The 7 days after the data ends.",
+            "items": {
+              "$ref": "#/components/schemas/ForecastDay"
+            },
+            "title": "Forecast",
+            "type": "array"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryDay"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "interval_level": {
+            "description": "0.9 = 90% prediction interval.",
+            "title": "Interval Level",
+            "type": "number"
+          },
+          "merchant_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` for the network total.",
+            "title": "Merchant Id"
+          },
+          "model": {
+            "enum": [
+              "holt_winters",
+              "seasonal_naive"
+            ],
+            "title": "Model",
+            "type": "string"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "model",
+          "fallback_reason",
+          "interval_level",
+          "history",
+          "forecast"
+        ],
+        "title": "Forecast",
+        "type": "object"
+      },
+      "ForecastDay": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "hi": {
+            "description": "Upper edge of the prediction interval.",
+            "title": "Hi",
+            "type": "number"
+          },
+          "holiday_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holiday Name"
+          },
+          "is_holiday": {
+            "title": "Is Holiday",
+            "type": "boolean"
+          },
+          "lo": {
+            "description": "Lower edge of the prediction interval.",
+            "title": "Lo",
+            "type": "number"
+          },
+          "yhat": {
+            "description": "Expected transactions.",
+            "title": "Yhat",
+            "type": "number"
+          }
+        },
+        "required": [
+          "day",
+          "yhat",
+          "lo",
+          "hi",
+          "is_holiday",
+          "holiday_name"
+        ],
+        "title": "ForecastDay",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -525,6 +778,37 @@
           "declined"
         ],
         "title": "HeatCell",
+        "type": "object"
+      },
+      "HistoryDay": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "is_anomaly": {
+            "description": "Flagged day (always false for the network total).",
+            "title": "Is Anomaly",
+            "type": "boolean"
+          },
+          "is_holiday": {
+            "title": "Is Holiday",
+            "type": "boolean"
+          },
+          "value": {
+            "description": "Observed transactions.",
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "value",
+          "is_anomaly",
+          "is_holiday"
+        ],
+        "title": "HistoryDay",
         "type": "object"
       },
       "Hourly": {
@@ -2584,6 +2868,93 @@
         "summary": "Download the submission file exactly as the pipeline wrote it",
         "tags": [
           "evaluation"
+        ]
+      }
+    },
+    "/api/v1/forecasts": {
+      "get": {
+        "operationId": "get_forecast_api_v1_forecasts_get",
+        "parameters": [
+          {
+            "description": "Omit for the network.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Omit for the network.",
+              "title": "Merchant Id"
+            }
+          },
+          {
+            "description": "Observed days to return with it.",
+            "in": "query",
+            "name": "history_days",
+            "required": false,
+            "schema": {
+              "default": 28,
+              "description": "Observed days to return with it.",
+              "maximum": 90,
+              "minimum": 1,
+              "title": "History Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forecast"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Seven-day outlook with a 90% interval (network total, or one merchant)",
+        "tags": [
+          "forecasts"
+        ]
+      }
+    },
+    "/api/v1/forecasts/backtest": {
+      "get": {
+        "operationId": "get_backtest_api_v1_forecasts_backtest_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Backtest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rolling-origin accuracy against the seasonal-naive baseline",
+        "tags": [
+          "forecasts"
         ]
       }
     },

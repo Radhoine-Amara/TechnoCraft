@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 import numpy as np
+import pandas as pd
 from scipy.stats import poisson
 
 from satim.config import ConfigError, Settings
@@ -250,3 +251,64 @@ def score(points: Sequence[Mapping]) -> dict:
         ),
         "baseline": error_metrics(actual, [p["baseline"] for p in points]),
     }
+
+
+NETWORK = "network"  # series id of the network total
+ALL_MERCHANTS = "all_merchants"  # backtest row pooling every merchant
+
+
+def _series(frame: pd.DataFrame) -> Series:
+    frame = frame.sort_values("day")
+    return Series(
+        tuple(d.date() for d in pd.to_datetime(frame["day"])),
+        tuple(float(v) for v in frame["n_tx"]),
+        tuple(bool(v) for v in frame["is_anomaly"]),
+    )
+
+
+def _backtest_row(series_id: str, model: str | None, result: Mapping) -> dict:
+    ours, base = result["metrics"], result["baseline"]
+    return {
+        "series_id": series_id,
+        "model": model,
+        **ours,
+        "baseline_mape": base["mape"],
+        "baseline_wape": base["wape"],
+    }
+
+
+def build_outlook(
+    daily: pd.DataFrame, settings: Settings, cfg: Mapping
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The ``forecasts`` and ``forecast_backtest`` tables from the scored merchant-day grid
+    (columns ``merchant_id, day, n_tx, is_anomaly``). Network days are never marked flagged."""
+    holidays = load_holiday_dates(settings)
+    table = load_holidays(settings.config_dir / "holidays_dz_2026.csv")
+    names = {d.date(): n for d, n in zip(table["day"], table["holiday_name"], strict=True)}
+    network = _series(daily.groupby("day", as_index=False)["n_tx"].sum().assign(is_anomaly=False))
+    factor = holiday_factor(network, holidays)
+    series = {NETWORK: network}
+    series.update({mid: _series(g) for mid, g in daily.groupby("merchant_id")})
+
+    forecasts, scores, pooled = [], [], []
+    for series_id, s in series.items():
+        out = forecast(s, holidays, factor, cfg, settings.seed)
+        forecasts += [
+            {
+                "series_id": series_id,
+                **row,
+                "holiday_name": names.get(row["day"]),
+                "model": out["model"],
+                "fallback_reason": out["fallback_reason"],
+                "interval_level": float(cfg["interval_level"]),
+            }
+            for row in out["rows"]
+        ]
+        result = backtest(s, network, holidays, cfg, settings.seed)
+        scores.append(_backtest_row(series_id, out["model"], result))
+        if series_id != NETWORK:
+            pooled += result["points"]
+    scores.append(_backtest_row(ALL_MERCHANTS, None, score(pooled)))
+    frame = pd.DataFrame(forecasts)
+    frame["day"] = pd.to_datetime(frame["day"])
+    return frame, pd.DataFrame(scores)
