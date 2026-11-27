@@ -32,6 +32,8 @@ import GovernancePage from "./pages/GovernancePage";
 import LivePage from "./pages/LivePage";
 import MerchantDetail from "./pages/MerchantDetail";
 import NetworkExplorer from "./pages/NetworkExplorer";
+import NotificationsPage from "./pages/NotificationsPage";
+import ReportsPage from "./pages/ReportsPage";
 import TransactionsPage from "./pages/TransactionsPage";
 
 const VALID_VIEWS = new Set([
@@ -43,6 +45,8 @@ const VALID_VIEWS = new Set([
   "transactions",
   "explorer",
   "governance",
+  "reports",
+  "notifications",
 ]);
 
 const DEFAULT_FILTERS = {
@@ -222,7 +226,7 @@ function buildUrlSearch(state) {
 }
 
 export default function App() {
-  const { isSupervisor, openSignIn } = useAuth();
+  const { user, isSupervisor, openSignIn } = useAuth();
   const [navState, setNavState] = useState(readUrlState);
   const [askOpen, setAskOpen] = useState(false);
   const [metaTick, setMetaTick] = useState(0);
@@ -670,7 +674,7 @@ export default function App() {
         openAlertsCount={openAlertsCount}
       />
 
-      {view !== "live" && view !== "calendar" && (
+      {view !== "live" && view !== "calendar" && view !== "reports" && view !== "notifications" && (
         <div className="no-print border-b border-line/70 bg-ink-900/70">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -799,6 +803,16 @@ export default function App() {
             onRefreshPipeline={refreshPipeline}
             refreshTick={refreshTick}
           />
+        )}
+        {view === "reports" && (
+          <ReportsPage
+            key={user?.username || "operator"}
+            filterState={filterState}
+            onRetryMeta={reloadMeta}
+          />
+        )}
+        {view === "notifications" && (
+          <NotificationsPage key={user?.username || "operator"} filterState={filterState} />
         )}
       </main>
       <AskSatimDrawer open={askOpen} onClose={() => setAskOpen(false)} health={healthState.data} />

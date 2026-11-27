@@ -183,7 +183,7 @@ export default function MerchantReportModal({ merchantId, open, onClose, isRepla
                             <span>
                               {fmtDay(ev.day)} · {ev.signal_label} ({ev.criticality})
                             </span>
-                            <ExplainedByBadges item={ev} />
+                            <ExplainedByBadges item={ev} light />
                           </div>
                           <span className="text-slate-500">Owner: {ev.owner_team}</span>
                         </div>

@@ -30,6 +30,8 @@ const TABS = [
   { id: "transactions", label: "Payments" },
   { id: "explorer", label: "Network Explorer" },
   { id: "governance", label: "Governance" },
+  { id: "reports", label: "Reports" },
+  { id: "notifications", label: "Notifications", authOnly: true },
 ];
 
 const CHECK_LABELS = {
@@ -255,7 +257,7 @@ export default function Header({
           </div>
 
           <nav aria-label="Main" className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto lg:order-none lg:w-auto">
-            {TABS.map((t) => (
+            {TABS.filter((t) => !t.authOnly || Boolean(user)).map((t) => (
               <button
                 key={t.id}
                 type="button"

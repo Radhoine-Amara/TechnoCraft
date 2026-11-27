@@ -15,6 +15,14 @@ import {
   mockResetLive,
   mockUploadLiveCsv,
 } from "./liveMock";
+import {
+  mockCreateContact,
+  mockDeleteContact,
+  mockDownloadReportCsv,
+  mockGetContacts,
+  mockGetNotifications,
+  mockGetReportSummary,
+} from "./reportsAndNotifyMock";
 
 const TOKEN_STORAGE_KEY = "satim_auth_token";
 const MOCK_CATEGORIES = new Set([
@@ -591,6 +599,106 @@ export async function deleteCalendarEvent(eventId, signal) {
       mockDeleteCalendarEvent(eventId, getAuthToken(), ApiError);
       return;
     }
+    toApiError(err);
+  }
+}
+
+// Summary Reports (calls live /api/v1/reports/summary* first, falls back cleanly on 404/network error)
+export async function getReportSummary(params = {}, signal) {
+  try {
+    const { data } = await http.get("/api/v1/reports/summary", {
+      params: cleanParams(params),
+      signal,
+    });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) return mockGetReportSummary(params);
+    toApiError(err);
+  }
+}
+
+export async function downloadReportSummaryCsv(params = {}, signal) {
+  try {
+    const res = await http.get("/api/v1/reports/summary.csv", {
+      params: cleanParams(params),
+      responseType: "blob",
+      timeout: 20000,
+      signal,
+    });
+    const cd = res.headers?.["content-disposition"] || "";
+    const match = cd.match(/filename="?([^"]+)"?/i);
+    const filename = match?.[1] || `satim-summary-${params.scope || "network"}.csv`;
+    const url = URL.createObjectURL(res.data);
+    const a = Object.assign(document.createElement("a"), { href: url, download: filename });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    return { filename };
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) {
+      return mockDownloadReportCsv(params);
+    }
+    if (err?.response?.data instanceof Blob) {
+      try {
+        const text = await err.response.data.text();
+        err.response.data = JSON.parse(text);
+      } catch {
+        // ignore JSON parse failure
+      }
+    }
+    toApiError(err);
+  }
+}
+
+// Email & SMS Contacts + Notification Log
+export async function getContacts(signal) {
+  try {
+    const { data } = await http.get("/api/v1/contacts", { signal });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) return mockGetContacts(getAuthToken(), ApiError);
+    toApiError(err);
+  }
+}
+
+export async function createContact(payload, signal) {
+  try {
+    const { data } = await http.post("/api/v1/contacts", payload, { signal });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) return mockCreateContact(payload, getAuthToken(), ApiError);
+    toApiError(err);
+  }
+}
+
+export async function deleteContact(contactId, signal) {
+  try {
+    await http.delete(`/api/v1/contacts/${encodeURIComponent(contactId)}`, { signal });
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) {
+      mockDeleteContact(contactId, getAuthToken(), ApiError);
+      return;
+    }
+    toApiError(err);
+  }
+}
+
+export async function getNotifications(params = {}, signal) {
+  try {
+    const { data } = await http.get("/api/v1/notifications", {
+      params: cleanParams(params),
+      signal,
+    });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) return mockGetNotifications(params, getAuthToken(), ApiError);
     toApiError(err);
   }
 }
