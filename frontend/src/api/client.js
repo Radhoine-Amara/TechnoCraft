@@ -178,6 +178,16 @@ export async function downloadPredictionsCsv() {
   }
 }
 
+// Ask SATIM: a local model answers; allow it time (the default client timeout is 10 s)
+export async function askSatim(question, signal) {
+  try {
+    const { data } = await http.post("/api/v1/assistant/ask", { question }, { signal, timeout: 120000 });
+    return data;
+  } catch (err) {
+    toApiError(err);
+  }
+}
+
 // Pipeline Runs
 export const getPipelineRuns = (signal) => getJson("/api/v1/pipeline/runs", undefined, signal);
 export const startPipelineRun = (signal) => postJson("/api/v1/pipeline/runs", {}, signal);

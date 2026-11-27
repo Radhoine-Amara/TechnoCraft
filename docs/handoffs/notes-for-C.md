@@ -23,6 +23,10 @@ See `docs/api-changelog.md`, "Fixes after the first dashboard run".
   drive it from real checks.
 - **Scores** show `1.00` for many rows, so sorting by score says little. Consider showing the rarity text
   from the evidence instead.
-- **Ask SATIM** shows a placeholder until the assistant endpoint exists.
+- **Ask SATIM** is now connected (B changed `AskSatimDrawer.jsx` and added `askSatim` in `api/client.js`):
+  - it shows a busy indicator, the answer and its evidence;
+  - it uses a 2-minute timeout;
+  - a 503 shows "model not running".
+  Restyle it freely, but keep the timeout.
 - `package.json` uses `^` version ranges; the project rule is fixed versions.
 - The bundle is over 500 kB (a build warning only).

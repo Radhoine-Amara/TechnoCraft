@@ -46,6 +46,21 @@ docker compose up --build -d          # or: make up
 
 Ports are bound to 127.0.0.1 only. See `docs/architecture.md`.
 
+## Ask SATIM (local assistant)
+
+The assistant runs a local model with [Ollama](https://ollama.com). No data leaves the machine.
+
+```bash
+# once: install Ollama, then download the model (about 4.7 GB)
+ollama pull qwen2.5:7b-instruct
+```
+
+- Ollama must be running: it starts with Windows or macOS, or run `ollama serve`.
+- The API finds it at `http://127.0.0.1:11434`. In Docker it uses `host.docker.internal`.
+- Override the address with `SATIM_LLM_URL`.
+- Without the model, the rest of the dashboard works, and the assistant shows "not running".
+- A GPU with 6 GB or more keeps answers at a few seconds.
+
 ## Run the dashboard without Docker
 
 ```bash

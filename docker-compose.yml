@@ -10,6 +10,11 @@ x-backend: &backend
     dockerfile: backend/Dockerfile
   image: satim-backend:local
   env_file: .env
+  environment:
+    # Ask SATIM: the Ollama server running on this machine (see README).
+    SATIM_LLM_URL: ${SATIM_LLM_URL:-http://host.docker.internal:11434}
+  extra_hosts:
+    - "host.docker.internal:host-gateway"   # makes the name work on Linux too
   volumes:
     - ./data/raw:/data/raw:ro          # official inputs, never written
     - outputs:/data/outputs            # submission CSV written by the container run

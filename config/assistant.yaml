@@ -1,0 +1,43 @@
+# Ask SATIM (feature #8, ADR-010): local model through Ollama, read-only tools, checked answers.
+model: qwen2.5:7b-instruct
+url: http://127.0.0.1:11434        # override with SATIM_LLM_URL (Docker: http://host.docker.internal:11434)
+timeout_seconds: 90                # one model call (the first one also loads the model: ~30-60 s)
+keep_alive: 30m                    # keep the model in GPU memory between questions
+health_timeout_seconds: 1.0
+health_cache_seconds: 30
+max_question_chars: 500
+max_tool_rounds: 4                 # model -> tools -> model, at most this many times
+max_rows_per_tool: 10
+retries_on_ungrounded: 1           # ask the model once more if its answer uses numbers it was not given
+options:                           # sent to Ollama: deterministic, short answers
+  temperature: 0
+  seed: 42
+  num_ctx: 8192
+  num_predict: 400
+
+# Questions refused before the model sees them. Matched case- and accent-insensitively.
+refuse:
+  cardholder:                      # individual cards or customers (EN / FR / Darija / Arabic)
+    - card ?numbers?
+    - \bpan\b
+    - card ?holders?
+    - porteurs?
+    - numeros? (de )?cartes?
+    - nom du client
+    - (track|identify|find|who is) (a |the )?(customer|client|person|cardholder)
+    - (suivre|identifier|retrouver) (le |un |les )?(client|porteur)
+    - raqm (el |al )?carte
+    - رقم البطاقة
+    - صاحب البطاقة
+  off_topic:
+    - weather
+    - meteo
+    - recipe
+    - recette
+    - football
+    - politi
+    - election
+    - joke
+    - blague
+    - horoscope
+    - crypto

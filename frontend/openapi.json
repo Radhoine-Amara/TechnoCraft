@@ -232,6 +232,101 @@
         "title": "AnomalySummary",
         "type": "object"
       },
+      "AssistantAnswer": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "engine": {
+            "const": "llm",
+            "title": "Engine",
+            "type": "string"
+          },
+          "evidence": {
+            "description": "Figures the answer is based on, with links.",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cardholder",
+                  "off_topic",
+                  "vocabulary",
+                  "ungrounded",
+                  "too_many_steps",
+                  "model_error"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the question or the model's answer was refused.",
+            "title": "Reason"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "boolean"
+          },
+          "tools_used": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools Used",
+            "type": "array"
+          }
+        },
+        "required": [
+          "answer",
+          "refused",
+          "reason",
+          "evidence",
+          "tools_used",
+          "engine",
+          "model"
+        ],
+        "title": "AssistantAnswer",
+        "type": "object"
+      },
+      "AssistantQuestion": {
+        "properties": {
+          "lang": {
+            "default": "auto",
+            "description": "Language of refusal messages; the model replies in the question's.",
+            "enum": [
+              "auto",
+              "en",
+              "fr",
+              "ar",
+              "dz"
+            ],
+            "title": "Lang",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "AssistantQuestion",
+        "type": "object"
+      },
       "Backtest": {
         "properties": {
           "all_merchants": {
@@ -661,6 +756,37 @@
           "date_to"
         ],
         "title": "Drilldown",
+        "type": "object"
+      },
+      "EvidenceItem": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "API path with the underlying data.",
+            "title": "Link"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "link"
+        ],
+        "title": "EvidenceItem",
         "type": "object"
       },
       "FilterOptions": {
@@ -3189,6 +3315,51 @@
         "summary": "Full explanation, evidence and drill-down for one flagged merchant-day",
         "tags": [
           "records"
+        ]
+      }
+    },
+    "/api/v1/assistant/ask": {
+      "post": {
+        "description": "Runs a local model (Ollama) that can only call read-only tools. Card and cardholder questions are refused before the model runs; every answer is checked for numbers not found in the tool results, card data and forbidden wording. 503 when the model is not running.",
+        "operationId": "ask_api_v1_assistant_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "The local model is not available."
+          }
+        },
+        "summary": "Ask SATIM: questions about merchant activity, answered from the data",
+        "tags": [
+          "assistant"
         ]
       }
     },

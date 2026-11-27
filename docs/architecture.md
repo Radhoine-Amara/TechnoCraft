@@ -67,6 +67,7 @@ flowchart LR
 | Outlook and reports | `/forecasts`, `/forecasts/backtest`, `/reports/merchant-brief/{id}` |
 | Evaluation | `/model/report`, `/data-quality`, `/export/predictions` |
 | Runs | `GET /pipeline/runs`, `POST /pipeline/runs` |
+| Assistant | `POST /assistant/ask` (local model, read-only tools, checked answers) |
 
 Contract changes for the dashboard are listed in `docs/api-changelog.md`.
 
@@ -96,4 +97,6 @@ flowchart LR
 - Single machine and localhost only. There is no authentication, so it must not be exposed on a
   network without TLS and login.
 - Forecasts and the merchant brief always reflect the latest run, not `as_of`.
-- The "Ask SATIM" assistant has no backend endpoint yet; the dashboard shows a placeholder.
+- Ask SATIM needs Ollama with `qwen2.5:7b-instruct` on the same machine. Its answers are checked
+  for numbers, card data, wording and language, but not for every possible reasoning error
+  (DL-015).

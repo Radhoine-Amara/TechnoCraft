@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Info, Send, ShieldAlert, X } from "lucide-react";
+import { Info, Loader2, Send, ShieldAlert, X } from "lucide-react";
+import { askSatim } from "../api/client";
 import { checkGuardrail } from "../lib/guardrail";
 
 const SAMPLE_PROMPTS = [
+  "What should I handle first today?",
   "Which merchants have the lowest health score?",
-  "Why did the network decline rate change?",
-  "How does a merchant compare to the network benchmark?",
+  "Quels commerçants ont une activité inhabituelle cette semaine ?",
+  "What is expected for the network next week?",
 ];
 
 export default function AskSatimDrawer({ open, onClose, health }) {
@@ -31,25 +33,37 @@ export default function AskSatimDrawer({ open, onClose, health }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  function handleSubmit(text) {
+  const [busy, setBusy] = useState(false);
+
+  async function handleSubmit(text) {
     const question = text.trim();
-    if (!question) return;
+    if (!question || busy) return;
     setInput("");
     setMessages((m) => [...m, { role: "user", text: question }]);
 
+    // instant feedback for obvious cases; the backend applies the same rules and more
     const refusal = checkGuardrail(question);
     if (refusal) {
       setMessages((m) => [...m, { role: "assistant", text: refusal, refused: true }]);
       return;
     }
 
-    setMessages((m) => [
-      ...m,
-      {
-        role: "assistant",
-        text: `The Ask SATIM assistant endpoint is currently ${llmStatus} in this API release (/api/v1/health reports llm="${llmStatus}"). Use Command Center, Merchant Detail, and Network Explorer to inspect live metrics.`,
-      },
-    ]);
+    setBusy(true);
+    try {
+      const res = await askSatim(question);
+      setMessages((m) => [
+        ...m,
+        { role: "assistant", text: res.answer, refused: res.refused, evidence: res.evidence ?? [] },
+      ]);
+    } catch (err) {
+      const text =
+        err?.status === 503
+          ? "The assistant's local model is not running right now. Start Ollama, then ask again."
+          : err?.message || "The assistant could not answer. Please try again.";
+      setMessages((m) => [...m, { role: "assistant", text, refused: true }]);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -96,10 +110,24 @@ export default function AskSatimDrawer({ open, onClose, health }) {
                 }`}
               >
                 {m.refused && <ShieldAlert className="mb-1 h-4 w-4" aria-hidden />}
-                <p>{m.text}</p>
+                <p className="whitespace-pre-line">{m.text}</p>
+                {m.evidence?.length > 0 && (
+                  <ul className="mt-2 space-y-1 border-t border-line/60 pt-2 text-xs text-mist">
+                    {m.evidence.slice(0, 6).map((e) => (
+                      <li key={`${e.label}-${e.value}`}>
+                        <span className="text-slate-300">{e.label}:</span> {e.value}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </div>
           ))}
+          {busy && (
+            <div className="flex items-center gap-2 text-xs text-mist">
+              <Loader2 className="h-4 w-4 animate-spin text-brass" aria-hidden /> Looking at the data…
+            </div>
+          )}
           <div ref={endRef} />
         </div>
 
@@ -110,6 +138,7 @@ export default function AskSatimDrawer({ open, onClose, health }) {
                 key={s}
                 type="button"
                 onClick={() => handleSubmit(s)}
+                disabled={busy}
                 className="rounded-full border border-line px-2.5 py-1 text-xs text-mist hover:bg-ink-800"
               >
                 {s}
@@ -126,13 +155,13 @@ export default function AskSatimDrawer({ open, onClose, health }) {
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={isAvailable ? "Type your question" : "Test policy guardrail or ask when LLM is enabled"}
+              placeholder={isAvailable ? "Ask in English, French or Darija" : "Assistant model is not running"}
               aria-label="Your question"
               className="flex-1 rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm placeholder:text-slate-500"
             />
             <button
               type="submit"
-              disabled={!input.trim()}
+              disabled={!input.trim() || busy}
               aria-label="Send"
               className="rounded-lg bg-brass px-3 text-ink-950 disabled:opacity-40"
             >

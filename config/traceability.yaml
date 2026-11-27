@@ -145,6 +145,14 @@ requirements:
     tests:
       - tests/api/test_merchant_brief.py::test_brief_numbers_come_from_the_data
       - tests/api/test_merchant_brief.py::test_every_brief_is_clean
+  - id: F8
+    title: Ask SATIM, read-only and checked (EN/FR/Darija/Arabic)
+    endpoints: [POST /api/v1/assistant/ask]
+    tests:
+      - tests/api/test_assistant.py::test_card_questions_are_refused_without_calling_the_model
+      - tests/api/test_assistant.py::test_invented_numbers_are_never_served
+      - tests/api/test_assistant.py::test_tool_list_is_the_whitelist
+      - tests/api/test_assistant.py::test_assistant_never_writes_the_database
   - id: F11
     title: Operator actions and automatic recovery
     endpoints: ["POST /api/v1/incidents/{incident_id}/actions"]
