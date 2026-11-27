@@ -106,6 +106,16 @@ def test_ongoing_when_no_next_day_or_flagged_again(cfg):
     assert incs["M1"]["phase"] == "ongoing"
 
 
+def test_episode_continues_when_its_grouping_changes(cfg):
+    # day 1: M1+M2 share a category; day 2: M1 alone (different grouping) -> same incident
+    d2 = D + timedelta(days=1)
+    ms = [_member("M1"), _member("M2", channel="ecommerce"), _member("M1", day=d2)]
+    days = {**_normal_next(ms[2:]), ("M2", d2): DayState(20, 20.0, False)}
+    (inc,) = _build(ms, cfg, days=days)
+    assert inc["group_by"] == "merchant_category" and inc["end_day"] == d2
+    assert len(inc["members"]) == 3 and inc["status"] == "Recovered"
+
+
 def test_priority_is_the_product_of_components(cfg):
     (inc,) = _build([_member()], cfg)
     c = inc["priority_components"]
