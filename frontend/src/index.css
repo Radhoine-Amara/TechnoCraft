@@ -3,8 +3,8 @@
 
 /* SATIM theme. Components use semantic tokens (bg-surface, text-fg, text-critical-fg, bg-brand...);
    each token points at a variable whose value depends on <html data-theme="light|dark">.
-   Brand: SATIM red #d54341 (sampled from the logo). `brand` is a slightly deeper red so white text
-   on buttons meets 4.5:1; `brand-logo` is the exact logo red, used where it must match the logo.
+   Brand UI red: #c3291c (approved swatch). It meets 4.5:1 for white text on buttons; `brand-logo`
+   keeps the logo's own red (#d54341, sampled from the logo PNG) for anywhere it must match the logo.
    Alerts use a cooler crimson (`critical`) so a brand element is never read as an alert. */
 @theme {
   --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
@@ -45,8 +45,8 @@
   --t-muted: #515864;
   --t-subtle: #5d6470;
   --t-neutral: #64748b;
-  --t-brand: #c23a37;
-  --t-brand-fg: #b8322f;
+  --t-brand: #c3291c;
+  --t-brand-fg: #c3291c;
   --t-critical: #d92d5c;
   --t-critical-fg: #a8123e;
   --t-warning: #d97706;
@@ -70,7 +70,7 @@
   --t-muted: #9aa1ac;
   --t-subtle: #8f96a2;
   --t-neutral: #94a3b8;
-  --t-brand: #c23a37;
+  --t-brand: #c3291c;
   --t-brand-fg: #f08a84;
   --t-critical: #f43f5e;
   --t-critical-fg: #fda4af;
