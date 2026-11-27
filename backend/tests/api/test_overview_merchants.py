@@ -3,7 +3,8 @@ from datetime import date, timedelta
 import duckdb
 import pytest
 
-from satim.api.repositories.merchants import health_score
+from satim.api.repositories.merchants import _health_fields, health_score
+from satim.api.schemas import MerchantHealth
 from satim.config import load_config
 
 TEST = "from=2026-10-25&to=2026-11-13"
@@ -122,6 +123,23 @@ def test_new_merchant_badge(client, api_settings):  # feature #9
     assert new["is_new"] and new["benchmark"] == "network"
     old = next(m for m in items if m["merchant_id"] != merchant_id)
     assert not old["is_new"] and old["benchmark"] == "own_history"
+
+
+@pytest.mark.parametrize(
+    "source, age_days, benchmark, is_new",
+    [
+        ("own", 30, "own_history", False),
+        ("own", 2, "own_history", True),
+        ("none", 30, "own_history", False),
+        ("network", 30, "network", True),
+        ("peer_category_channel", 30, "peer_category_channel", True),
+        ("peer_category", 30, "peer_category", True),
+    ],
+)
+def test_benchmark_names_the_reference_used(source, age_days, benchmark, is_new):  # feature #9
+    out = _health_fields(age_days, source, 90.0, "healthy", {"new_merchant_days": 7})
+    assert (out["benchmark"], out["is_new"]) == (benchmark, is_new)
+    MerchantHealth.model_validate(out)  # the API contract accepts every value the engine writes
 
 
 def test_merchant_profile(client):

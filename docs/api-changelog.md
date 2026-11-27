@@ -108,8 +108,9 @@ gained `merchant` for single-merchant incidents, and `phase` was added to tell "
   `test_no_look_ahead`), but its threshold S* was calibrated once on the labelled training period.
 
 ### Merchant fields (cold start, spec #9)
-`MerchantHealth.benchmark` is `own_history` or `network`, taken from the engine's `baseline_source`. If A adds
-peer groups, the enum gains `peer_category_channel` and `peer_category`. This is an additive change.
+`MerchantHealth.benchmark` is `own_history`, `peer_category_channel`, `peer_category` or `network`, taken
+from the engine's `baseline_source` (peer groups added by A, MD-08; additive change). `is_new` is true for
+every value except `own_history`, and also during the first `health.new_merchant_days` days.
 
 ---
 

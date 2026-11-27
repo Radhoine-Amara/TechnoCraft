@@ -71,7 +71,7 @@
                 "type": "null"
               }
             ],
-            "description": "Reference used: `own` history or `network` benchmark (cold start).",
+            "description": "Reference used: `own` history; on cold start `peer_category_channel`, `peer_category` or `network`.",
             "title": "Baseline Source"
           },
           "category": {
@@ -175,7 +175,7 @@
                 "type": "null"
               }
             ],
-            "description": "Reference used: `own` history or `network` benchmark (cold start).",
+            "description": "Reference used: `own` history; on cold start `peer_category_channel`, `peer_category` or `network`.",
             "title": "Baseline Source"
           },
           "category": {
@@ -1748,9 +1748,11 @@
       "MerchantHealth": {
         "properties": {
           "benchmark": {
-            "description": "`network`: scored against the network benchmark (limited own history).",
+            "description": "Limited own history: compared with `peer_category_channel`, `peer_category` or the whole `network`.",
             "enum": [
               "own_history",
+              "peer_category_channel",
+              "peer_category",
               "network"
             ],
             "title": "Benchmark",
@@ -1885,9 +1887,11 @@
             "type": "integer"
           },
           "benchmark": {
-            "description": "`network`: scored against the network benchmark (limited own history).",
+            "description": "Limited own history: compared with `peer_category_channel`, `peer_category` or the whole `network`.",
             "enum": [
               "own_history",
+              "peer_category_channel",
+              "peer_category",
               "network"
             ],
             "title": "Benchmark",

@@ -180,7 +180,7 @@ class Breakdown(BaseModel):
 
 
 HealthBand = Literal["critical", "watch", "healthy"]
-Benchmark = Literal["own_history", "network"]
+Benchmark = Literal["own_history", "peer_category_channel", "peer_category", "network"]
 
 
 class MerchantHealth(BaseModel):
@@ -188,7 +188,8 @@ class MerchantHealth(BaseModel):
     health_band: HealthBand
     is_new: bool = Field(description="Fewer own days than `health.new_merchant_days`.")
     benchmark: Benchmark = Field(
-        description="`network`: scored against the network benchmark (limited own history)."
+        description="Limited own history: compared with `peer_category_channel`, `peer_category` "
+        "or the whole `network`."
     )
 
 
@@ -263,7 +264,8 @@ class AnomalySummary(BaseModel):
     criticality: Criticality
     anomaly_score: Ratio = Field(description="0-1, from the detector's surprise score.")
     baseline_source: str | None = Field(
-        description="Reference used: `own` history or `network` benchmark (cold start)."
+        description="Reference used: `own` history; on cold start `peer_category_channel`, "
+        "`peer_category` or `network`."
     )
 
 
