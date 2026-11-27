@@ -1,5 +1,7 @@
 PY        ?= backend/.venv/bin/python
 PIP       ?= backend/.venv/bin/pip
+# recipes cd into backend/, so resolve PY once; also works when PY is an absolute path
+PYBIN     := $(abspath $(PY))
 RAW_FILES := X_train_transactions.csv X_test_transactions.csv y_train_labels.csv y_pred_template.csv
 
 API_HOST  ?= 127.0.0.1
@@ -37,30 +39,30 @@ data:
 	@echo "data/raw ready"
 
 pipeline:
-	cd backend && ../$(PY) -m satim.pipeline run
+	cd backend && "$(PYBIN)" -m satim.pipeline run
 
 calibrate:
-	cd backend && ../$(PY) -m satim.pipeline calibrate
+	cd backend && "$(PYBIN)" -m satim.pipeline calibrate
 
 experiments:
-	cd backend && ../$(PY) -m satim.pipeline experiments
+	cd backend && "$(PYBIN)" -m satim.pipeline experiments
 
 stress:
-	cd backend && ../$(PY) -m satim.pipeline stress
+	cd backend && "$(PYBIN)" -m satim.pipeline stress
 
 verify:
-	cd backend && ../$(PY) -m satim.pipeline verify
+	cd backend && "$(PYBIN)" -m satim.pipeline verify
 
 reproduce: init data pipeline verify
 
 api:
-	cd backend && ../$(PY) -m uvicorn --factory satim.api.main:create_app --host $(API_HOST) --port $(API_PORT)
+	cd backend && "$(PYBIN)" -m uvicorn --factory satim.api.main:create_app --host $(API_HOST) --port $(API_PORT)
 
 openapi:
-	cd backend && ../$(PY) -m satim.api.openapi ../frontend/openapi.json
+	cd backend && "$(PYBIN)" -m satim.api.openapi ../frontend/openapi.json
 
 test:
-	cd backend && ../$(PY) -m pytest
+	cd backend && "$(PYBIN)" -m pytest
 
 lint:
-	cd backend && ../$(PY) -m ruff check satim tests && ../$(PY) -m ruff format --check satim tests
+	cd backend && "$(PYBIN)" -m ruff check satim tests && "$(PYBIN)" -m ruff format --check satim tests
