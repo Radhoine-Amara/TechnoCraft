@@ -35,3 +35,9 @@ Modeling decisions use the `MD-` prefix from the modeling plan.
 ## MD-06 — Expanding reference, contamination exclusion, hysteresis kept (2026-11-26 22:25)
 **Evidence:** E3 trailing-28 (0.64 episode precision), E4 no exclusion (0.67, lower DROP recall), E5 no hysteresis (0.67) are all worse than B1 (0.70). E2 Negative Binomial had no effect (dispersion 1.02).
 **What would change our mind:** drift in a longer history (EDA shows flat weekly means, 12.4–13.4).
+
+## MD-07 — LightGBM evaluated as challenger E9, rejected (2026-11-27 03:20)
+**Options:** LightGBM as primary detector (the superseded §6.1 design) · LightGBM as a challenger · not evaluated.
+**Decision:** LightGBM implemented as challenger E9 under the MD-01 protocol and rejected. B1 stays primary.
+**Evidence:** fixed small, regularised hyper-parameters (no tuning, since 7 episodes would only tune to the folds). E9 finds 3/7 episodes, day recall 0.42, PR-AUC 0.625 at 5 FP days, vs B1 7/7, 0.94, 0.944 at 4 FP days. It does no better than E6 logistic (4/7, 0.621). It flags 0 of 4 SPIKE_AMOUNT and 0 of 4 ATYPICAL_SURGE days: each type is a single episode, so its held-out fold contains no training example of that signature.
+**What would change our mind:** several labelled episodes per anomaly type, and E9 beating B1 on LOEO PR-AUC *and* FPR.
