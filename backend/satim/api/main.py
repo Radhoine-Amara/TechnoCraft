@@ -12,15 +12,20 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from satim.api import API_PREFIX, API_VERSION
+from satim.api.accounts import Accounts
 from satim.api.actions import ActionStore
 from satim.api.assistant.llm import OllamaClient
+from satim.api.calendar import CalendarStore
 from satim.api.compliance import ComplianceCache
 from satim.api.errors import install_error_handlers
 from satim.api.routers import (
     assistant,
+    auth,
+    calendar,
     evaluation,
     forecasts,
     incidents,
+    live,
     merchants,
     meta,
     overview,
@@ -30,6 +35,7 @@ from satim.api.routers import (
 )
 from satim.api.runner import PipelineRunner
 from satim.config import Settings, get_settings, load_config
+from satim.live.service import LiveService
 
 log = logging.getLogger("satim.api")
 _REQUEST_ID = re.compile(r"^[A-Za-z0-9-]{1,64}$")
@@ -57,7 +63,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings or get_settings()
     app.state.actions = ActionStore(app.state.settings.actions_db_path)
+    app.state.calendar = CalendarStore(app.state.settings.actions_db_path)
+    app.state.accounts = Accounts(
+        load_config("users", app.state.settings),
+        app.state.settings.passwords,
+        app.state.settings.actions_db_path,
+    )
     app.state.runner = PipelineRunner(app.state.settings)
+    app.state.live = LiveService(app.state.settings)
     app.state.compliance = ComplianceCache()
     app.state.llm = ollama_client(app.state.settings)
 
@@ -82,8 +95,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=app.state.settings.cors_origins,
-        allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type", "X-Request-ID"],
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_headers=["Content-Type", "X-Request-ID", "Authorization", "X-API-Key"],
         expose_headers=["X-Request-ID"],
     )
     install_error_handlers(app)
@@ -99,6 +112,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         forecasts.router,
         reports.router,
         assistant.router,
+        auth.router,
+        calendar.router,
+        live.router,
+        live.alerts_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

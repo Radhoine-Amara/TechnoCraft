@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 from satim.pipeline.detector import SIGNAL_LABELS, SIGNALS
+from satim.pipeline.impact import add_criticality
 from satim.wording import assert_clean
 
 NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*")
@@ -93,6 +94,14 @@ def build_evidence(
         "expected_tx": fmt_int(expected),
         "tx_delta": fmt_delta(n, expected),
     }
+    reference = row.get("value_reference_dzd")
+    if reference is not None and pd.notna(reference):  # the money behind the criticality
+        ev.update(
+            value_observed_dzd=fmt_int(row["amt_sum"]),
+            value_reference_dzd=fmt_int(reference),
+        )
+        if pd.notna(row.get("impact_dzd")):
+            ev["impact_dzd"] = fmt_int(row["impact_dzd"])
     if sig == "S1_sustained_drop":
         wn, wl = float(row["window_n"]), float(row["window_lambda"])
         ev.update(
@@ -175,17 +184,6 @@ def render_explanation(ev: dict[str, Any], action: str, cause: str) -> str:
     return assert_clean(" ".join(parts))
 
 
-def criticality(row: pd.Series, cfg: dict[str, Any]) -> str:
-    c = cfg["criticality"]
-    if not row["is_anomaly"]:
-        return "None"
-    if row["signal_type"] in c["critical_signals"] or row["surprise"] >= c["critical_surprise"]:
-        return "Critical"
-    if row["surprise"] >= c["high_surprise"]:
-        return "High"
-    return "Medium" if not row.get("continued", False) else "Low"
-
-
 def explain_anomalies(
     scored: pd.DataFrame,
     actions: dict[str, dict[str, str]],
@@ -198,6 +196,8 @@ def explain_anomalies(
     if missing:
         raise ValueError(f"triage.yaml actions need owner/action/cause for {sorted(missing)}")
     window_days = int(detection_cfg["signals"]["sustained_window_days"])
+    if "criticality" not in scored.columns:  # needs the full history: add it before filtering
+        scored = add_criticality(scored, detection_cfg)
     flagged = scored[scored["is_anomaly"]].copy()
     records = []
     for _, row in flagged.iterrows():
@@ -210,7 +210,7 @@ def explain_anomalies(
                 "day": row["day"],
                 "signal_type": row["signal_type"],
                 "signal_label": ev["signal_label"],
-                "criticality": criticality(row, detection_cfg),
+                "criticality": row["criticality"],
                 "anomaly_score": float(row["anomaly_score"]),
                 "explanation": render_explanation(ev, act["action"], act["cause"]),
                 "recommended_action": act["action"],

@@ -76,6 +76,64 @@ ollama pull qwen2.5:7b-instruct
 - Score a model on the 51 benchmark questions (English, French, safety) with the stack running:
   `docker compose exec api python -m satim.api.assistant.benchmark --model qwen2.5:7b-instruct`.
 
+## Accounts
+
+Viewing the dashboard needs no account. Changing things does.
+
+| Username | Password | Can do |
+|---|---|---|
+| `supervisor` | `supervisor` | Everything, including re-running the pipeline |
+| `manager.telecom` | `telecom` | Changes limited to Digital Services & Telecom |
+| `manager.electronics` | `electronics` | Changes limited to Electronics & Tech |
+| `manager.food` | `food` | Changes limited to Food & Dining |
+| `manager.groceries` | `groceries` | Changes limited to Groceries & Supermarkets |
+| `manager.health` | `health` | Changes limited to Healthcare & Pharmacy |
+| `manager.retail` | `retail` | Changes limited to Retail & Apparel |
+| `manager.travel` | `travel` | Changes limited to Travel & Hospitality |
+
+These are public demo passwords. The ports are bound to 127.0.0.1; before opening them to a network,
+replace them in `.env` and restart:
+
+```
+SATIM_PASSWORDS={"supervisor": "a-long-password", "manager.food": "another-one"}
+```
+
+Accounts that are not listed keep their demo password. A restart signs everyone out. Users and session
+length are in `config/users.yaml`.
+
+## Live payments
+
+Besides the official files, payments can arrive through the API. They are checked with the same
+cleaning rules, card values are replaced on arrival, and they are stored in their own file
+(`data/processed/live.sqlite`), so the official results never change.
+
+```bash
+curl -X POST http://localhost:8000/api/v1/live/transactions   -H "X-API-Key: live-demo-key" -H "Content-Type: application/json"   -d '{"transactions": [{"merchant_id": "MER-1000", "masked_pan": "5054 35** **** 1666",
+       "transaction_date": "2026-10-25 09:15:00", "amount": "1500.00",
+       "payment_channel": "TPE / POS Terminal", "transaction_status": "Accepted",
+       "merchant_category": "Electronics & Tech"}]}'
+```
+
+The supervisor can also upload a CSV with the same columns (`POST /api/v1/live/upload`, at most 5 MB);
+it goes through the same checks into the same live file. Live days start after the official training
+period (25 Oct 2026) and must arrive in order. The key is a
+demo value; set `SATIM_LIVE_API_KEY` in `.env` to replace it. Settings: `config/live.yaml`.
+
+### Live demo
+
+Play official test days through the live API, one simulated hour at a time, as a payment system would:
+
+```bash
+docker compose run --rm --no-deps api python -m satim.live.replay --url http://api:8000   --file /data/raw/X_test_transactions.csv --from 2026-10-25 --to 2026-10-27 --speed 720
+# without Docker: make demo-live FROM=2026-10-25 TO=2026-10-27 SPEED=720
+```
+
+At `--speed 720` one hour lasts 5 seconds, so a day takes about 2 minutes. Each batch is judged on arrival
+(about 0.8 s), which sets the fastest pace. Surges are confirmed and declines or cancellations raise early
+warnings while the day is open; the full result of a day appears when the next day starts (or the
+supervisor closes it). Start again from empty with `POST /api/v1/live/reset` (supervisor). On Git Bash,
+prefix the Docker command with `MSYS_NO_PATHCONV=1`.
+
 ## Run the dashboard without Docker
 
 ```bash

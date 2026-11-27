@@ -18,8 +18,82 @@ Conventions used by every endpoint:
 ---
 
 ## 0.3.0 — planned (live data, roles, calendar, reports, messages)
-Shapes are in `docs/handoffs/guide-C.md` §5 until each endpoint is live; each is then listed here. One
-coming change to an existing endpoint: `POST /pipeline/runs` will require the supervisor.
+Shapes are in `docs/handoffs/guide-C.md` §5 until each endpoint is live; each is then listed here.
+
+### Accounts — **live**
+| Endpoint | Notes |
+|---|---|
+| `POST /auth/login` | `{username, password}` → `{token, expires_at, user: {username, role, category}}`. 401 wrong name or password, 429 after 5 failures (wait 60 s). |
+| `GET /auth/me` | the signed-in user, 401 otherwise |
+| `POST /auth/logout` | 204 |
+
+Protected calls send `Authorization: Bearer <token>`. Tokens last 8 hours and end when the API restarts.
+
+**Breaking change:** `POST /pipeline/runs` now needs the supervisor (401 signed out, 403 manager).
+
+### Report page — **live**
+| Endpoint | Notes |
+|---|---|
+| `GET /reports/summary?scope=network\|category\|merchant&value=&from=&to=&detail=summary\|detailed` | `{scope, value, window, generated_at, detail, kpis, sections: [{id: overview\|merchants\|anomalies\|incidents\|outlook\|notes, title, items[]}], incidents[], anomalies[]}`. `anomalies` (every flagged day) only when `detail=detailed`. Default period: the last 30 data days; at most 366 days. Open to everyone. |
+| `GET /reports/summary.csv?<same, without detail>` | `text/csv` attachment, one row per flagged day: `anomaly_id, day, merchant_id, category, signal_label, criticality, original_criticality, explained_by, anomaly_score, owner_team, recommended_action` |
+
+422: unknown category, a network report with a value, a category or merchant report without one, or a bad
+period; 404: unknown merchant. A category report has no outlook (none is computed per category).
+Calendar explanations appear in the anomalies and in the CSV. `merchant-brief` is unchanged.
+
+### Calendar — **live**
+| Endpoint | Notes |
+|---|---|
+| `GET /calendar?from=&to=` | `{items: [{event_id, name, kind: fixed_holiday\|holiday\|event, start_day, end_day, scope: network\|category\|merchant, scope_value, expected_effect: higher\|lower\|none, created_by, created_at, editable}]}`. Open to everyone; `editable` reflects the caller's token. Default period: the year of the data; at most 732 days. |
+| `POST /calendar` | signed in; body `{name, kind: holiday\|event, start_day, end_day, scope, scope_value, expected_effect}` → 201 entry |
+| `PUT /calendar/{event_id}`, `DELETE /calendar/{event_id}` | same limits; fixed holidays (`fx-…`) cannot be changed (404) |
+
+Limits: holidays and network-wide events are for the supervisor; a manager changes only events of their own
+category, or of a merchant in it (403 otherwise). An entry lasts at most 31 days. Fixed holidays (1 Jan,
+12 Jan, 1 May, 5 Jul, 1 Nov) repeat every year; moving holidays are entered by the supervisor.
+
+**Effect on results (additive fields).** Anomalies (list and detail), incidents, live anomalies and alerts
+gain `explained_by: [{event_id, name}]` and `original_criticality` (null when nothing applies). A matching
+entry lowers the criticality one level (Critical → High → Medium → Low). Matching: same day, scope (network,
+category or merchant), and effect: `higher` explains a payment-count surge (`S2_volume`), `lower` explains
+drops (`S1_drop`, `S1_sustained_drop`); fixed holidays count as `lower`. Silence (`S4_interruption`),
+declines, cancellations and amounts are never explained. Scores, flags and the submission never change;
+nothing is hidden. The anomaly `criticality` filter uses the level shown. Incidents are ranked with the
+lowered member levels. With `as_of`, entries are applied as they stand now.
+
+### Live payments and alerts — **live**
+| Endpoint | Notes |
+|---|---|
+| `POST /live/transactions` | `X-API-Key` header. Body `{transactions: [{merchant_id, masked_pan, transaction_date, amount, payment_channel, transaction_status, merchant_category}]}`, at most 1,000 → `202 {accepted, rejected: [{row, reason}], current_day}`. 401 without the key. |
+| `GET /live/status` | `{current_day, last_received_at, payments_today, payments_total, closed_through, open_alerts}` |
+| `GET /live/merchants` | `{day, items: [{merchant_id, category, payments_today, expected_today, declined_rate, state: normal\|warning\|confirmed}]}` for the latest live day; `expected_today` is for the whole day |
+| `GET /alerts?since_id=&status=open\|all&page_size=` | `{items: [Alert], last_id}`, oldest change first. Poll with `since_id=last_id` to get only changes. |
+| `POST /alerts/{alert_id}/ack` | no sign-in → `201 {alert_id, at}`; 404 unknown |
+| `GET /live/anomalies` | `{closed_through, items: [{anomaly_id, merchant_id, day, signal_type, signal_label, criticality, anomaly_score, explanation, recommended_action, owner_team}]}`, newest first. Only days that have ended: a later day's payment arrived, or the supervisor closed it. Same engine as the official run. |
+| `POST /live/days/close` | supervisor: ends the latest day → `{closed_through}`; 409 if none is open |
+| `GET /live/transactions?page=&page_size=` | page of `{ts, merchant_id, card_ref, amount, amount_valid, channel, status, category}`, newest first |
+| `POST /live/upload` | supervisor; body is the CSV file (`Content-Type: text/csv`, official columns, at most 5 MB) → `202 {accepted, rejected: [{row, reason}], current_day, new_alerts}`; `row` counts data lines from 0. 413 too large, 422 not UTF-8, empty or missing columns. |
+| `POST /live/reset` | supervisor; 204 |
+
+Rejected rows give only a position and a reason, never their content. Exact duplicates are stored once.
+Streaming the 20 official test days through this API flags the same 37 merchant-days as the submission.
+
+`Alert`: `{alert_id, seq, created_at, updated_at, merchant_id, category, day, level, signal_type, signal_label,
+criticality, message, explanation, recommended_action, owner_team, acked}`. **One alert per merchant-day**,
+updated in place; `seq` grows each time it changes level, so a poller sees each change once.
+| `level` | When |
+|---|---|
+| `early_warning` | day in progress: declines, cancellations or amounts; may return to normal |
+| `confirmed` | day in progress: payment-count surge; the day will be flagged |
+| `day_result` | the day has ended and is flagged (includes drops and silence) |
+| `cleared` | an earlier warning whose day ended without a flag |
+
+A new level is shown again even if the earlier one was acknowledged. Late payments re-judge their day.
+
+## Criticality rule (B1, DL-021)
+`criticality` now follows the money at risk (`config/detection.yaml` → `criticality`). Same field and values.
+Anomaly `evidence` gains `value_observed_dzd`, `value_reference_dzd` and `impact_dzd` (text, absent without
+history). Rerun the pipeline to apply it to stored results.
 
 ## 0.2.0 — planned (milestones a–e)
 

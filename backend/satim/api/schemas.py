@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Annotated, Any, Generic, Literal, TypeVar
 
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, field_validator
 
 T = TypeVar("T")
 
@@ -254,6 +254,11 @@ def _round_evidence(ev: dict[str, Any]) -> dict[str, Any]:
     return {k: round(v, 6) if isinstance(v, float) else v for k, v in ev.items()}
 
 
+class ExplainedBy(BaseModel):
+    event_id: str
+    name: str
+
+
 class AnomalySummary(BaseModel):
     anomaly_id: str = Field(description="`<merchant_id>-<YYYY-MM-DD>`.")
     merchant_id: str
@@ -266,6 +271,12 @@ class AnomalySummary(BaseModel):
     baseline_source: str | None = Field(
         description="Reference used: `own` history; on cold start `peer_category_channel`, "
         "`peer_category` or `network`."
+    )
+    explained_by: list[ExplainedBy] = Field(
+        default_factory=list, description="Holidays or events that explain it (calendar)."
+    )
+    original_criticality: Criticality | None = Field(
+        None, description="Criticality before the calendar lowered it one level; null if not."
     )
 
 
@@ -320,6 +331,12 @@ class Incident(BaseModel):
     n_merchants: int
     n_member_days: int
     merchants: list[str]
+    explained_by: list[ExplainedBy] = Field(
+        default_factory=list, description="Holidays or events that explain it (calendar)."
+    )
+    original_criticality: Criticality | None = Field(
+        None, description="Criticality before the calendar lowered it one level; null if not."
+    )
     categories: list[str]
     acked: bool = Field(description="An operator acknowledged it (POST .../actions).")
 
@@ -526,3 +543,217 @@ class AnomalyDetail(AnomalySummary):
         description="Every number quoted in `explanation`, as computed by the pipeline."
     )
     drilldown: Drilldown
+
+
+Role = Literal["supervisor", "manager"]
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=50)
+    password: str = Field(min_length=1, max_length=200)
+
+
+class UserInfo(BaseModel):
+    username: str
+    role: Role
+    category: str | None = Field(description="The only category a manager may change.")
+
+
+class LoginResponse(BaseModel):
+    token: str = Field(description="Send as `Authorization: Bearer <token>`.")
+    expires_at: datetime
+    user: UserInfo
+
+
+LiveText = Annotated[str, Field(max_length=100)]
+
+
+class LivePayment(BaseModel):
+    """One payment, with the same seven columns as the official files."""
+
+    merchant_id: LiveText
+    masked_pan: LiveText = Field(description="Replaced by `card_ref` on arrival; never stored.")
+    transaction_date: LiveText = Field(description="`YYYY-MM-DD HH:MM:SS`")
+    amount: LiveText
+    payment_channel: LiveText
+    transaction_status: LiveText
+    merchant_category: LiveText
+
+    @field_validator("amount", mode="before")
+    @classmethod
+    def _number_as_text(cls, v: object) -> object:
+        return str(v) if isinstance(v, int | float) and not isinstance(v, bool) else v
+
+
+class LiveBatch(BaseModel):
+    transactions: list[LivePayment] = Field(min_length=1)
+
+
+class LiveRejected(BaseModel):
+    row: int = Field(description="Position in the request, from 0.")
+    reason: str
+
+
+class LiveIngestResult(BaseModel):
+    accepted: int
+    rejected: list[LiveRejected]
+    current_day: date | None = Field(description="Latest live day received.")
+
+
+class LiveStatus(BaseModel):
+    current_day: date | None
+    last_received_at: datetime | None
+    payments_today: int
+    payments_total: int
+    closed_through: date | None = Field(description="Last live day that has ended and is judged.")
+    open_alerts: int = Field(description="Alerts not acknowledged and not cleared.")
+
+
+class LiveTransaction(BaseModel):
+    ts: datetime
+    merchant_id: str
+    card_ref: str = Field(description="Pseudonymous card token (HMAC), not reversible.")
+    amount: Money | None
+    amount_valid: bool
+    channel: str
+    status: str
+    category: str
+
+
+class LiveAnomaly(BaseModel):
+    anomaly_id: str
+    merchant_id: str
+    day: date
+    signal_type: str
+    signal_label: str
+    criticality: Criticality
+    anomaly_score: Ratio
+    explanation: str
+    recommended_action: str
+    owner_team: str
+    explained_by: list[ExplainedBy] = Field(
+        default_factory=list, description="Holidays or events that explain it (calendar)."
+    )
+    original_criticality: Criticality | None = Field(
+        None, description="Criticality before the calendar lowered it one level; null if not."
+    )
+
+
+class LiveAnomalies(BaseModel):
+    closed_through: date | None = Field(
+        description="Days up to this one have ended (a later day arrived, or it was closed)."
+    )
+    items: list[LiveAnomaly]
+
+
+class LiveClosed(BaseModel):
+    closed_through: date
+
+
+AlertLevel = Literal["early_warning", "confirmed", "day_result", "cleared"]
+
+
+class Alert(BaseModel):
+    alert_id: int = Field(description="Stable for a merchant-day; updated in place.")
+    seq: int = Field(description="Change number: grows each time this alert changes level.")
+    created_at: datetime
+    updated_at: datetime
+    merchant_id: str
+    category: str | None
+    day: date
+    level: AlertLevel = Field(
+        description="`early_warning` may still return to normal; `confirmed` will be flagged; "
+        "`day_result` is the final result of an ended day; `cleared` ended without a flag."
+    )
+    signal_type: str
+    signal_label: str
+    criticality: Criticality
+    message: str
+    explanation: str
+    recommended_action: str
+    owner_team: str
+    acked: bool
+    explained_by: list[ExplainedBy] = Field(
+        default_factory=list, description="Holidays or events that explain it (calendar)."
+    )
+    original_criticality: Criticality | None = Field(
+        None, description="Criticality before the calendar lowered it one level; null if not."
+    )
+
+
+class Alerts(BaseModel):
+    items: list[Alert] = Field(description="Oldest change first.")
+    last_id: int = Field(description="Pass as `since_id` next time to get only newer changes.")
+
+
+class AlertAck(BaseModel):
+    alert_id: int
+    at: datetime
+
+
+class LiveMerchant(BaseModel):
+    merchant_id: str
+    category: str | None
+    payments_today: int
+    expected_today: Num = Field(description="Expected for the whole day, not for the time so far.")
+    declined_rate: Ratio
+    state: Literal["normal", "warning", "confirmed"]
+
+
+class LiveMerchants(BaseModel):
+    day: date | None
+    items: list[LiveMerchant]
+
+
+class LiveUploadResult(LiveIngestResult):
+    new_alerts: int = Field(description="Alerts created or changed by this upload.")
+
+
+CalendarScope = Literal["network", "category", "merchant"]
+Effect = Literal["higher", "lower", "none"]
+
+
+class CalendarEntryIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    kind: Literal["holiday", "event"] = Field(description="Holidays are network-wide (supervisor).")
+    start_day: date
+    end_day: date
+    scope: CalendarScope
+    scope_value: str | None = Field(None, max_length=100, description="Category or merchant id.")
+    expected_effect: Effect = Field(description="Expected change in payments on these days.")
+
+
+class CalendarEntry(BaseModel):
+    event_id: str = Field(description="`fx-<day>` for fixed holidays, `ev-<n>` for entries.")
+    name: str
+    kind: Literal["fixed_holiday", "holiday", "event"]
+    start_day: date
+    end_day: date
+    scope: CalendarScope
+    scope_value: str | None
+    expected_effect: Effect
+    created_by: str
+    created_at: datetime | None
+    editable: bool = Field(description="Whether the caller may change or delete it.")
+
+
+class CalendarList(BaseModel):
+    items: list[CalendarEntry]
+
+
+class SummarySection(BaseModel):
+    id: Literal["overview", "merchants", "anomalies", "incidents", "outlook", "notes"]
+    title: str
+    items: list[str] = Field(description="Ready-to-print sentences.")
+
+
+class SummaryReport(BaseModel):
+    scope: Literal["network", "category", "merchant"]
+    value: str | None
+    window: Window
+    generated_at: str = Field(description="UTC timestamp, ISO 8601.")
+    detail: Literal["summary", "detailed"]
+    kpis: Kpis
+    sections: list[SummarySection]
+    incidents: list[Incident]
+    anomalies: list[AnomalySummary] = Field(description="Every flagged day (detailed only).")

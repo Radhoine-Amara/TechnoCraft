@@ -7,10 +7,12 @@ the live view are the same function on different inputs.
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import replace
 from datetime import date
 
 import duckdb
 
+from satim.api.calendar import SEVERITY_ORDER, Explainer
 from satim.api.filters import FilterParams
 from satim.pipeline.incidents import DayState, MemberDay, build_incidents
 
@@ -101,13 +103,40 @@ def queue(
     actions: dict,
     as_of: date | None = None,
     channel_labels: dict[str, str] | None = None,
+    explainer: Explainer | None = None,
 ) -> list[dict]:
-    """The full ranked queue (ranks 1..N) as of a date."""
+    """The full ranked queue (ranks 1..N) as of a date. Calendar entries lower the criticality of
+    the members they explain before ranking, so an explained incident ranks lower."""
     members, days, last = _inputs(con, as_of)
     if last is None:
         return []
+    explained: dict[tuple[str, date], dict] = {}
+    if explainer is not None:
+        shown = []
+        for m in members:
+            item = explainer.apply(
+                {
+                    "merchant_id": m.merchant_id,
+                    "category": m.category,
+                    "day": m.day,
+                    "signal_type": m.signal_type,
+                    "criticality": m.criticality,
+                }
+            )
+            explained[(m.merchant_id, m.day)] = item
+            shown.append(replace(m, criticality=item["criticality"]))
+        members = shown
     out = build_incidents(members, days, last, cfg, actions, channel_labels)
     for inc in out:
+        notes = [explained.get((x["merchant_id"], x["day"])) for x in inc["members"]]
+        notes = [n for n in notes if n and n["explained_by"]]
+        events = {e["event_id"]: e for n in notes for e in n["explained_by"]}
+        inc["explained_by"] = list(events.values())
+        originals = [n["original_criticality"] for n in notes]
+        top = min(
+            [*originals, *(x["criticality"] for x in inc["members"])], key=SEVERITY_ORDER.index
+        )
+        inc["original_criticality"] = top if events and top != inc["criticality"] else None
         inc["n_member_days"] = len(inc["members"])
         inc["categories"] = sorted({m["category"] for m in inc["members"] if m["category"]})
     return out

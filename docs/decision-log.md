@@ -258,3 +258,24 @@ Fine-tuning was rejected:
 **Decision:** use the confidence column, keeping the 0.1 floor. This replaces the `confidence` line of DL-010.
 **Evidence:** on the official data, 1 of 15 incidents changes score (MER-6928, 4 Sep, network reference: confidence 0.507 → 0.304); no rank moves. Tests change the column in a database copy and check the queue follows it.
 **What would change our mind:** calibrated cold-start weights from labelled incidents.
+
+## DL-019 — Accounts: open reading, a supervisor and seven category managers (2026-11-27 17:41)
+**Options:** no sign-in (original plan) · one shared admin token · named accounts with roles · SATIM single sign-on.
+**Decision:** named accounts with two roles; reading stays open. This replaces the "no login" assumption of the plan, because events, uploads and live controls change what operators see. One password per account (project owner's decision): demo default `supervisor`, and each manager's is the word after the dot (`manager.food` / `food`), replaceable with `SATIM_PASSWORDS` in `.env`; scrypt hashes and sessions are kept in memory; five failures lock a name for 60 s; admin actions are written to the operator SQLite file.
+**Evidence:** tests cover the lockout, expiry, restart, role checks on `POST /pipeline/runs` and that no password or token reaches disk.
+**Limits:** the demo passwords are public and follow from the username, so anyone who can reach the app can sign in as any account; acceptable only while the ports are bound to 127.0.0.1. No HTTPS, password change screen or single sign-on.
+**What would change our mind:** any deployment reachable from a network (then strong passwords or SATIM sign-in, over HTTPS).
+
+## DL-020 — Calendar entries lower criticality one level; they never hide or rescore (2026-11-27 19:33)
+**Options:** suppress explained anomalies · lower criticality and label them · label only.
+**Decision:** lower one level and show "Explained by event", applied when results are read. `higher` explains a payment-count surge only; `lower` explains drops only; fixed holidays count as `lower`. Silence, declines, cancellations and unusual amounts are never explained, because they point at a problem rather than a busy or quiet day. Moving holidays with approximate dates left the pipeline holiday file; the supervisor enters them (project owner's decision).
+**Evidence:** tests cover each matching rule, the never-softened signals, incidents, live alerts, and that the database and the submission are unchanged (`make verify`: MATCH). On the real data, an event on MER-7916's surge day (29 Oct) shows Critical → High with the score unchanged.
+**Limits:** an entry is trusted as entered (who and when are recorded). With `as_of`, entries are applied as they stand now. An event cannot teach the detector anything: it only changes how a flag is presented.
+**What would change our mind:** labelled event days showing that events should also change the expected level (then a forecast input, not a label).
+
+## DL-021 — Criticality from money at risk (business rule B1) (2026-11-27 20:02)
+**Options:** keep the provisional rule (interruptions always Critical, then two surprise cut-offs) · apply the business pack's money-at-risk matrix.
+**Decision:** apply B1. Impact per day = missing accepted value for drops, interruptions and declines, or 10 % of the extra value for upward types, against the median of the previous four usual same weekdays. Level = the higher of the impact band (200,000 / 50,000 / 15,000 DZD) and the type minimum (interruption High; drop and decline Medium; upward types Low), one level higher at most for a loss lasting three days or a second episode within 14 days. Every constant is in `config/detection.yaml` → `criticality`; past days only. The band values are the business pack's proposal, not official SATIM thresholds.
+**Evidence:** flags, scores and the submission are unchanged (`make verify`: MATCH). On the official data 44 of 70 flagged days change level (Critical 32 → 21, High 10 → 27, Medium 24 → 17, Low 4 → 5); 15 incidents remain and 7 change rank. Training episodes match the business pack's table closely: MER-3964 Critical, MER-5940 rising to Critical, MER-3470 High, MER-9151 Medium then High, MER-1741 and MER-4705 mostly Medium; MER-8410 differs (one day flagged, Medium).
+**Limits:** one level per merchant-day, so an episode's first days can show a lower level than its later ones. A live day in progress gets the type minimum only. Without history the impact is unknown and the type minimum applies.
+**What would change our mind:** SATIM's own severity thresholds or cost ratio.

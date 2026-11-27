@@ -50,6 +50,187 @@
         "title": "ActionIn",
         "type": "object"
       },
+      "Alert": {
+        "properties": {
+          "acked": {
+            "title": "Acked",
+            "type": "boolean"
+          },
+          "alert_id": {
+            "description": "Stable for a merchant-day; updated in place.",
+            "title": "Alert Id",
+            "type": "integer"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "criticality": {
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Criticality",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "explained_by": {
+            "description": "Holidays or events that explain it (calendar).",
+            "items": {
+              "$ref": "#/components/schemas/ExplainedBy"
+            },
+            "title": "Explained By",
+            "type": "array"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "level": {
+            "description": "`early_warning` may still return to normal; `confirmed` will be flagged; `day_result` is the final result of an ended day; `cleared` ended without a flag.",
+            "enum": [
+              "early_warning",
+              "confirmed",
+              "day_result",
+              "cleared"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "original_criticality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Critical",
+                  "High",
+                  "Medium",
+                  "Low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Criticality before the calendar lowered it one level; null if not.",
+            "title": "Original Criticality"
+          },
+          "owner_team": {
+            "title": "Owner Team",
+            "type": "string"
+          },
+          "recommended_action": {
+            "title": "Recommended Action",
+            "type": "string"
+          },
+          "seq": {
+            "description": "Change number: grows each time this alert changes level.",
+            "title": "Seq",
+            "type": "integer"
+          },
+          "signal_label": {
+            "title": "Signal Label",
+            "type": "string"
+          },
+          "signal_type": {
+            "title": "Signal Type",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alert_id",
+          "seq",
+          "created_at",
+          "updated_at",
+          "merchant_id",
+          "category",
+          "day",
+          "level",
+          "signal_type",
+          "signal_label",
+          "criticality",
+          "message",
+          "explanation",
+          "recommended_action",
+          "owner_team",
+          "acked"
+        ],
+        "title": "Alert",
+        "type": "object"
+      },
+      "AlertAck": {
+        "properties": {
+          "alert_id": {
+            "title": "Alert Id",
+            "type": "integer"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alert_id",
+          "at"
+        ],
+        "title": "AlertAck",
+        "type": "object"
+      },
+      "Alerts": {
+        "properties": {
+          "items": {
+            "description": "Oldest change first.",
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "last_id": {
+            "description": "Pass as `since_id` next time to get only newer changes.",
+            "title": "Last Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "last_id"
+        ],
+        "title": "Alerts",
+        "type": "object"
+      },
       "AnomalyDetail": {
         "properties": {
           "anomaly_id": {
@@ -109,6 +290,14 @@
             "title": "Evidence",
             "type": "object"
           },
+          "explained_by": {
+            "description": "Holidays or events that explain it (calendar).",
+            "items": {
+              "$ref": "#/components/schemas/ExplainedBy"
+            },
+            "title": "Explained By",
+            "type": "array"
+          },
           "explanation": {
             "title": "Explanation",
             "type": "string"
@@ -116,6 +305,24 @@
           "merchant_id": {
             "title": "Merchant Id",
             "type": "string"
+          },
+          "original_criticality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Critical",
+                  "High",
+                  "Medium",
+                  "Low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Criticality before the calendar lowered it one level; null if not.",
+            "title": "Original Criticality"
           },
           "owner_team": {
             "title": "Owner Team",
@@ -204,9 +411,35 @@
             "title": "Day",
             "type": "string"
           },
+          "explained_by": {
+            "description": "Holidays or events that explain it (calendar).",
+            "items": {
+              "$ref": "#/components/schemas/ExplainedBy"
+            },
+            "title": "Explained By",
+            "type": "array"
+          },
           "merchant_id": {
             "title": "Merchant Id",
             "type": "string"
+          },
+          "original_criticality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Critical",
+                  "High",
+                  "Medium",
+                  "Low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Criticality before the calendar lowered it one level; null if not.",
+            "title": "Original Criticality"
           },
           "signal_label": {
             "title": "Signal Label",
@@ -628,6 +861,190 @@
         "title": "BriefSection",
         "type": "object"
       },
+      "CalendarEntry": {
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "editable": {
+            "description": "Whether the caller may change or delete it.",
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "end_day": {
+            "format": "date",
+            "title": "End Day",
+            "type": "string"
+          },
+          "event_id": {
+            "description": "`fx-<day>` for fixed holidays, `ev-<n>` for entries.",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "expected_effect": {
+            "enum": [
+              "higher",
+              "lower",
+              "none"
+            ],
+            "title": "Expected Effect",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "fixed_holiday",
+              "holiday",
+              "event"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "network",
+              "category",
+              "merchant"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "scope_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Value"
+          },
+          "start_day": {
+            "format": "date",
+            "title": "Start Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "name",
+          "kind",
+          "start_day",
+          "end_day",
+          "scope",
+          "scope_value",
+          "expected_effect",
+          "created_by",
+          "created_at",
+          "editable"
+        ],
+        "title": "CalendarEntry",
+        "type": "object"
+      },
+      "CalendarEntryIn": {
+        "properties": {
+          "end_day": {
+            "format": "date",
+            "title": "End Day",
+            "type": "string"
+          },
+          "expected_effect": {
+            "description": "Expected change in payments on these days.",
+            "enum": [
+              "higher",
+              "lower",
+              "none"
+            ],
+            "title": "Expected Effect",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Holidays are network-wide (supervisor).",
+            "enum": [
+              "holiday",
+              "event"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "network",
+              "category",
+              "merchant"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "scope_value": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Category or merchant id.",
+            "title": "Scope Value"
+          },
+          "start_day": {
+            "format": "date",
+            "title": "Start Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "start_day",
+          "end_day",
+          "scope",
+          "expected_effect"
+        ],
+        "title": "CalendarEntryIn",
+        "type": "object"
+      },
+      "CalendarList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarEntry"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CalendarList",
+        "type": "object"
+      },
       "Compliance": {
         "properties": {
           "checks": {
@@ -785,6 +1202,24 @@
           "link"
         ],
         "title": "EvidenceItem",
+        "type": "object"
+      },
+      "ExplainedBy": {
+        "properties": {
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "name"
+        ],
+        "title": "ExplainedBy",
         "type": "object"
       },
       "FilterOptions": {
@@ -1145,6 +1580,14 @@
             "title": "End Day",
             "type": "string"
           },
+          "explained_by": {
+            "description": "Holidays or events that explain it (calendar).",
+            "items": {
+              "$ref": "#/components/schemas/ExplainedBy"
+            },
+            "title": "Explained By",
+            "type": "array"
+          },
           "first_action": {
             "anyOf": [
               {
@@ -1193,6 +1636,24 @@
           "n_merchants": {
             "title": "N Merchants",
             "type": "integer"
+          },
+          "original_criticality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Critical",
+                  "High",
+                  "Medium",
+                  "Low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Criticality before the calendar lowered it one level; null if not.",
+            "title": "Original Criticality"
           },
           "owner_team": {
             "anyOf": [
@@ -1352,6 +1813,14 @@
             "title": "End Day",
             "type": "string"
           },
+          "explained_by": {
+            "description": "Holidays or events that explain it (calendar).",
+            "items": {
+              "$ref": "#/components/schemas/ExplainedBy"
+            },
+            "title": "Explained By",
+            "type": "array"
+          },
           "first_action": {
             "anyOf": [
               {
@@ -1407,6 +1876,24 @@
           "n_merchants": {
             "title": "N Merchants",
             "type": "integer"
+          },
+          "original_criticality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Critical",
+                  "High",
+                  "Medium",
+                  "Low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Criticality before the calendar lowered it one level; null if not.",
+            "title": "Original Criticality"
           },
           "owner_team": {
             "anyOf": [
@@ -1674,6 +2161,553 @@
           "anomalies"
         ],
         "title": "Kpis",
+        "type": "object"
+      },
+      "LiveAnomalies": {
+        "properties": {
+          "closed_through": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Days up to this one have ended (a later day arrived, or it was closed).",
+            "title": "Closed Through"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiveAnomaly"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "closed_through",
+          "items"
+        ],
+        "title": "LiveAnomalies",
+        "type": "object"
+      },
+      "LiveAnomaly": {
+        "properties": {
+          "anomaly_id": {
+            "title": "Anomaly Id",
+            "type": "string"
+          },
+          "anomaly_score": {
+            "title": "Anomaly Score",
+            "type": "number"
+          },
+          "criticality": {
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Criticality",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "explained_by": {
+            "description": "Holidays or events that explain it (calendar).",
+            "items": {
+              "$ref": "#/components/schemas/ExplainedBy"
+            },
+            "title": "Explained By",
+            "type": "array"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "original_criticality": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Critical",
+                  "High",
+                  "Medium",
+                  "Low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Criticality before the calendar lowered it one level; null if not.",
+            "title": "Original Criticality"
+          },
+          "owner_team": {
+            "title": "Owner Team",
+            "type": "string"
+          },
+          "recommended_action": {
+            "title": "Recommended Action",
+            "type": "string"
+          },
+          "signal_label": {
+            "title": "Signal Label",
+            "type": "string"
+          },
+          "signal_type": {
+            "title": "Signal Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "anomaly_id",
+          "merchant_id",
+          "day",
+          "signal_type",
+          "signal_label",
+          "criticality",
+          "anomaly_score",
+          "explanation",
+          "recommended_action",
+          "owner_team"
+        ],
+        "title": "LiveAnomaly",
+        "type": "object"
+      },
+      "LiveBatch": {
+        "properties": {
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/LivePayment"
+            },
+            "minItems": 1,
+            "title": "Transactions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "transactions"
+        ],
+        "title": "LiveBatch",
+        "type": "object"
+      },
+      "LiveClosed": {
+        "properties": {
+          "closed_through": {
+            "format": "date",
+            "title": "Closed Through",
+            "type": "string"
+          }
+        },
+        "required": [
+          "closed_through"
+        ],
+        "title": "LiveClosed",
+        "type": "object"
+      },
+      "LiveIngestResult": {
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "current_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest live day received.",
+            "title": "Current Day"
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/LiveRejected"
+            },
+            "title": "Rejected",
+            "type": "array"
+          }
+        },
+        "required": [
+          "accepted",
+          "rejected",
+          "current_day"
+        ],
+        "title": "LiveIngestResult",
+        "type": "object"
+      },
+      "LiveMerchant": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "declined_rate": {
+            "title": "Declined Rate",
+            "type": "number"
+          },
+          "expected_today": {
+            "description": "Expected for the whole day, not for the time so far.",
+            "title": "Expected Today",
+            "type": "number"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "payments_today": {
+            "title": "Payments Today",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "normal",
+              "warning",
+              "confirmed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "category",
+          "payments_today",
+          "expected_today",
+          "declined_rate",
+          "state"
+        ],
+        "title": "LiveMerchant",
+        "type": "object"
+      },
+      "LiveMerchants": {
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiveMerchant"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "day",
+          "items"
+        ],
+        "title": "LiveMerchants",
+        "type": "object"
+      },
+      "LivePayment": {
+        "description": "One payment, with the same seven columns as the official files.",
+        "properties": {
+          "amount": {
+            "maxLength": 100,
+            "title": "Amount",
+            "type": "string"
+          },
+          "masked_pan": {
+            "description": "Replaced by `card_ref` on arrival; never stored.",
+            "maxLength": 100,
+            "title": "Masked Pan",
+            "type": "string"
+          },
+          "merchant_category": {
+            "maxLength": 100,
+            "title": "Merchant Category",
+            "type": "string"
+          },
+          "merchant_id": {
+            "maxLength": 100,
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "payment_channel": {
+            "maxLength": 100,
+            "title": "Payment Channel",
+            "type": "string"
+          },
+          "transaction_date": {
+            "description": "`YYYY-MM-DD HH:MM:SS`",
+            "maxLength": 100,
+            "title": "Transaction Date",
+            "type": "string"
+          },
+          "transaction_status": {
+            "maxLength": 100,
+            "title": "Transaction Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "masked_pan",
+          "transaction_date",
+          "amount",
+          "payment_channel",
+          "transaction_status",
+          "merchant_category"
+        ],
+        "title": "LivePayment",
+        "type": "object"
+      },
+      "LiveRejected": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "row": {
+            "description": "Position in the request, from 0.",
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "reason"
+        ],
+        "title": "LiveRejected",
+        "type": "object"
+      },
+      "LiveStatus": {
+        "properties": {
+          "closed_through": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last live day that has ended and is judged.",
+            "title": "Closed Through"
+          },
+          "current_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Day"
+          },
+          "last_received_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Received At"
+          },
+          "open_alerts": {
+            "description": "Alerts not acknowledged and not cleared.",
+            "title": "Open Alerts",
+            "type": "integer"
+          },
+          "payments_today": {
+            "title": "Payments Today",
+            "type": "integer"
+          },
+          "payments_total": {
+            "title": "Payments Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current_day",
+          "last_received_at",
+          "payments_today",
+          "payments_total",
+          "closed_through",
+          "open_alerts"
+        ],
+        "title": "LiveStatus",
+        "type": "object"
+      },
+      "LiveTransaction": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "amount_valid": {
+            "title": "Amount Valid",
+            "type": "boolean"
+          },
+          "card_ref": {
+            "description": "Pseudonymous card token (HMAC), not reversible.",
+            "title": "Card Ref",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ts",
+          "merchant_id",
+          "card_ref",
+          "amount",
+          "amount_valid",
+          "channel",
+          "status",
+          "category"
+        ],
+        "title": "LiveTransaction",
+        "type": "object"
+      },
+      "LiveUploadResult": {
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "current_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest live day received.",
+            "title": "Current Day"
+          },
+          "new_alerts": {
+            "description": "Alerts created or changed by this upload.",
+            "title": "New Alerts",
+            "type": "integer"
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/LiveRejected"
+            },
+            "title": "Rejected",
+            "type": "array"
+          }
+        },
+        "required": [
+          "accepted",
+          "rejected",
+          "current_day",
+          "new_alerts"
+        ],
+        "title": "LiveUploadResult",
+        "type": "object"
+      },
+      "LoginRequest": {
+        "properties": {
+          "password": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "LoginRequest",
+        "type": "object"
+      },
+      "LoginResponse": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "token": {
+            "description": "Send as `Authorization: Bearer <token>`.",
+            "title": "Token",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserInfo"
+          }
+        },
+        "required": [
+          "token",
+          "expires_at",
+          "user"
+        ],
+        "title": "LoginResponse",
         "type": "object"
       },
       "MerchantBrief": {
@@ -2322,6 +3356,37 @@
         "title": "Page[Incident]",
         "type": "object"
       },
+      "Page_LiveTransaction_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiveTransaction"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[LiveTransaction]",
+        "type": "object"
+      },
       "Page_MerchantSummary_": {
         "properties": {
           "items": {
@@ -2565,6 +3630,119 @@
           "finished_at"
         ],
         "title": "RunState",
+        "type": "object"
+      },
+      "SummaryReport": {
+        "properties": {
+          "anomalies": {
+            "description": "Every flagged day (detailed only).",
+            "items": {
+              "$ref": "#/components/schemas/AnomalySummary"
+            },
+            "title": "Anomalies",
+            "type": "array"
+          },
+          "detail": {
+            "enum": [
+              "summary",
+              "detailed"
+            ],
+            "title": "Detail",
+            "type": "string"
+          },
+          "generated_at": {
+            "description": "UTC timestamp, ISO 8601.",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "incidents": {
+            "items": {
+              "$ref": "#/components/schemas/Incident"
+            },
+            "title": "Incidents",
+            "type": "array"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/Kpis"
+          },
+          "scope": {
+            "enum": [
+              "network",
+              "category",
+              "merchant"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SummarySection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window"
+          }
+        },
+        "required": [
+          "scope",
+          "value",
+          "window",
+          "generated_at",
+          "detail",
+          "kpis",
+          "sections",
+          "incidents",
+          "anomalies"
+        ],
+        "title": "SummaryReport",
+        "type": "object"
+      },
+      "SummarySection": {
+        "properties": {
+          "id": {
+            "enum": [
+              "overview",
+              "merchants",
+              "anomalies",
+              "incidents",
+              "outlook",
+              "notes"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "description": "Ready-to-print sentences.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "items"
+        ],
+        "title": "SummarySection",
         "type": "object"
       },
       "TimePoint": {
@@ -2913,6 +4091,41 @@
         "title": "Transaction",
         "type": "object"
       },
+      "UserInfo": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The only category a manager may change.",
+            "title": "Category"
+          },
+          "role": {
+            "enum": [
+              "supervisor",
+              "manager"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "role",
+          "category"
+        ],
+        "title": "UserInfo",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -2973,6 +4186,19 @@
         "title": "Window",
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "description": "Key of the sending system.",
+        "in": "header",
+        "name": "X-API-Key",
+        "type": "apiKey"
+      },
+      "HTTPBearer": {
+        "description": "Token returned by POST /auth/login.",
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
@@ -2981,6 +4207,122 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/alerts": {
+      "get": {
+        "operationId": "list_alerts_api_v1_alerts_get",
+        "parameters": [
+          {
+            "description": "`last_id` of the previous call; 0 = from the start.",
+            "in": "query",
+            "name": "since_id",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "`last_id` of the previous call; 0 = from the start.",
+              "minimum": 0,
+              "title": "Since Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "open",
+                "all"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alerts"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Live alerts changed after `since_id` (poll with the returned `last_id`)",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/alerts/{alert_id}/ack": {
+      "post": {
+        "operationId": "ack_alert_api_v1_alerts__alert_id__ack_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "maximum": 1000000000000,
+              "minimum": 1,
+              "title": "Alert Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertAck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark an alert as seen (no sign-in needed)",
+        "tags": [
+          "live"
+        ]
+      }
+    },
     "/api/v1/anomalies": {
       "get": {
         "description": "`channel` and `status` filters do not apply: an anomaly is a merchant-day.",
@@ -3362,6 +4704,309 @@
         "summary": "Ask SATIM: questions about merchant activity, answered from the data",
         "tags": [
           "assistant"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "login_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Wrong username or password."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many failed attempts; wait before trying again."
+          }
+        },
+        "summary": "Sign in as the supervisor or a category manager",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout_api_v1_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "End the session",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "The signed-in user",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/api/v1/calendar": {
+      "get": {
+        "operationId": "list_entries_api_v1_calendar_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Holidays and events in a period",
+        "tags": [
+          "calendar"
+        ]
+      },
+      "post": {
+        "operationId": "add_entry_api_v1_calendar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarEntryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEntry"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add a holiday or event",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/api/v1/calendar/{event_id}": {
+      "delete": {
+        "operationId": "delete_entry_api_v1_calendar__event_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete a holiday or event",
+        "tags": [
+          "calendar"
+        ]
+      },
+      "put": {
+        "operationId": "change_entry_api_v1_calendar__event_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarEntryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEntry"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change a holiday or event",
+        "tags": [
+          "calendar"
         ]
       }
     },
@@ -3854,6 +5499,264 @@
         "summary": "Acknowledge an incident or add a note (stored in SQLite, never in DuckDB)",
         "tags": [
           "incidents"
+        ]
+      }
+    },
+    "/api/v1/live/anomalies": {
+      "get": {
+        "operationId": "anomalies_api_v1_live_anomalies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveAnomalies"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Flags of live days that have ended, newest first",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/live/days/close": {
+      "post": {
+        "operationId": "close_day_api_v1_live_days_close_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveClosed"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "No open live day."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "End the latest live day now, so it is judged (supervisor)",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/live/merchants": {
+      "get": {
+        "operationId": "merchants_api_v1_live_merchants_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveMerchants"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Merchants on the latest live day",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/live/reset": {
+      "post": {
+        "operationId": "reset_api_v1_live_reset_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete every live payment (supervisor)",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/live/status": {
+      "get": {
+        "operationId": "status_api_v1_live_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Latest live day and counts",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/live/transactions": {
+      "get": {
+        "operationId": "transactions_api_v1_live_transactions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 100000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_LiveTransaction_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Live payments, newest first",
+        "tags": [
+          "live"
+        ]
+      },
+      "post": {
+        "operationId": "receive_api_v1_live_transactions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveIngestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing or wrong X-API-Key."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Receive live payments (the sending system's key)",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/live/upload": {
+      "post": {
+        "operationId": "upload_api_v1_live_upload_post",
+        "requestBody": {
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "The seven official columns; `row` counts data lines from 0.",
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveUploadResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "413": {
+            "description": "File larger than `max_upload_bytes`."
+          },
+          "422": {
+            "description": "Not UTF-8, no rows, or missing official columns."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload a CSV of payments as live data (supervisor)",
+        "tags": [
+          "live"
         ]
       }
     },
@@ -5245,11 +7148,22 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "description": "Not signed in."
+          },
+          "403": {
+            "description": "Not the supervisor."
+          },
           "409": {
             "description": "A run is already in progress."
           }
         },
-        "summary": "Start a pipeline run in the background (one at a time)",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start a pipeline run in the background (supervisor; one at a time)",
         "tags": [
           "pipeline"
         ]
@@ -5295,6 +7209,216 @@
           }
         },
         "summary": "30-day merchant report as structured data (for the PDF export)",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/summary": {
+      "get": {
+        "operationId": "summary_report_api_v1_reports_summary_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": true,
+            "schema": {
+              "enum": [
+                "network",
+                "category",
+                "merchant"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Category name or merchant id.",
+            "in": "query",
+            "name": "value",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Category name or merchant id.",
+              "title": "Value"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "detail",
+            "required": false,
+            "schema": {
+              "default": "summary",
+              "enum": [
+                "summary",
+                "detailed"
+              ],
+              "title": "Detail",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report for the network, a category or a merchant over a period",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/summary.csv": {
+      "get": {
+        "operationId": "summary_csv_api_v1_reports_summary_csv_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": true,
+            "schema": {
+              "enum": [
+                "network",
+                "category",
+                "merchant"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Category name or merchant id.",
+            "in": "query",
+            "name": "value",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Category name or merchant id.",
+              "title": "Value"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Flagged days of a report as a CSV file",
         "tags": [
           "reports"
         ]

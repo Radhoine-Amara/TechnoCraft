@@ -7,7 +7,7 @@ RAW_FILES := X_train_transactions.csv X_test_transactions.csv y_train_labels.csv
 API_HOST  ?= 127.0.0.1
 API_PORT  ?= 8000
 
-.PHONY: help venv init data pipeline calibrate experiments stress notebook verify reproduce api openapi test lint up down docker-verify
+.PHONY: help venv init data pipeline calibrate experiments stress notebook verify reproduce api openapi test lint up down docker-verify demo-live
 
 help:
 	@echo "venv        create backend/.venv and install pinned deps"
@@ -25,6 +25,7 @@ help:
 	@echo "up          docker compose: pipeline, API and dashboard on http://localhost:8080"
 	@echo "down        stop the containers (data volumes are kept)"
 	@echo "docker-verify  re-run the pipeline inside Docker and compare the CSV SHA-256"
+	@echo "demo-live   play test days through the live API (FROM=, TO=, SPEED=; API must be running)"
 	@echo "test / lint"
 
 venv:
@@ -86,3 +87,9 @@ down:
 
 docker-verify:
 	docker compose run --rm verify
+
+FROM  ?= 2026-10-25
+TO    ?= 2026-10-27
+SPEED ?= 720
+demo-live:
+	cd backend && "$(PYBIN)" -m satim.live.replay --file ../data/raw/X_test_transactions.csv --from $(FROM) --to $(TO) --speed $(SPEED)

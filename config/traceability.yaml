@@ -207,3 +207,67 @@ requirements:
       - tests/api/test_overview_merchants.py::test_sort_injection_rejected
       - tests/api/test_overview_merchants.py::test_page_size_capped
       - tests/api/test_compliance.py::test_scan_leaves_the_database_untouched
+  - id: ADM-1
+    title: Sign-in with a supervisor and category managers; viewing stays open
+    endpoints: [POST /api/v1/auth/login, GET /api/v1/auth/me, POST /api/v1/auth/logout]
+    tests:
+      - tests/api/test_auth_api.py::test_only_the_supervisor_can_rerun_the_pipeline
+      - tests/api/test_auth_api.py::test_reading_stays_open
+      - tests/api/test_accounts.py::test_five_failures_lock_the_name_for_a_minute
+      - tests/api/test_accounts.py::test_passwords_and_tokens_are_never_written_to_disk
+  - id: LIVE-1
+    title: Live payments through the API, checked and kept apart from the official data
+    endpoints: [POST /api/v1/live/transactions, GET /api/v1/live/status, GET /api/v1/live/transactions]
+    tests:
+      - tests/api/test_live_ingest.py::test_payments_are_stored_with_a_card_token_only
+      - tests/api/test_live_ingest.py::test_the_official_database_is_never_written
+      - tests/api/test_live_ingest.py::test_days_must_arrive_in_order
+  - id: LIVE-2
+    title: Live days judged at day end with the official engine
+    endpoints: [GET /api/v1/live/anomalies, POST /api/v1/live/days/close]
+    tests:
+      - tests/api/test_live_detect.py::test_streamed_test_days_match_the_official_results
+      - tests/api/test_live_detect.py::test_an_open_day_is_not_judged_until_it_ends
+  - id: LIVE-3
+    title: Live alerts during the day and at day end, polled for pop-ups
+    endpoints: [GET /api/v1/alerts, "POST /api/v1/alerts/{alert_id}/ack", GET /api/v1/live/merchants]
+    tests:
+      - tests/api/test_live_alerts.py::test_a_surge_is_confirmed_while_the_day_is_open
+      - tests/api/test_live_alerts.py::test_the_day_result_updates_the_same_alert_once
+      - tests/api/test_live_alerts.py::test_a_warning_that_ends_unflagged_is_cleared
+  - id: LIVE-4
+    title: CSV upload by the supervisor into the live data
+    endpoints: [POST /api/v1/live/upload]
+    tests:
+      - tests/api/test_live_upload.py::test_the_supervisor_uploads_days_and_gets_alerts
+      - tests/api/test_live_upload.py::test_only_the_supervisor_can_upload
+      - tests/api/test_live_upload.py::test_a_file_too_large_is_refused
+  - id: CAL-1
+    title: Calendar of fixed holidays and of holidays and events added within each role
+    endpoints: [GET /api/v1/calendar, POST /api/v1/calendar, "PUT /api/v1/calendar/{event_id}", "DELETE /api/v1/calendar/{event_id}"]
+    tests:
+      - tests/api/test_calendar.py::test_fixed_holidays_repeat_every_year
+      - tests/api/test_calendar.py::test_a_manager_adds_an_event_for_their_category
+      - tests/api/test_calendar.py::test_edit_and_delete_follow_the_same_limits
+  - id: CAL-2
+    title: Holidays and events explain matching anomalies (one level lower, never hidden)
+    endpoints: [GET /api/v1/anomalies, GET /api/v1/incidents, GET /api/v1/alerts]
+    tests:
+      - tests/api/test_calendar_effect.py::test_a_matching_event_explains_and_softens_the_surge
+      - tests/api/test_calendar_effect.py::test_a_silent_terminal_and_large_amounts_are_never_softened
+      - tests/api/test_calendar_effect.py::test_the_official_results_are_untouched
+      - tests/api/test_calendar_effect.py::test_live_alerts_follow_the_calendar
+  - id: REP-1
+    title: Report page for the network, a category or a merchant over a period, with a CSV
+    endpoints: [GET /api/v1/reports/summary, GET /api/v1/reports/summary.csv]
+    tests:
+      - tests/api/test_report_page.py::test_network_report_matches_the_dashboard_figures
+      - tests/api/test_report_page.py::test_a_category_report_covers_only_that_category
+      - tests/api/test_report_page.py::test_the_csv_lists_every_flagged_day
+  - id: B1
+    title: Criticality from money at risk with a minimum level per type
+    endpoints: [GET /api/v1/anomalies, GET /api/v1/incidents]
+    tests:
+      - tests/pipeline/test_impact.py::test_a_loss_is_ranked_by_the_money_missing
+      - tests/pipeline/test_impact.py::test_each_type_has_a_minimum_level
+      - tests/pipeline/test_impact.py::test_later_days_never_change_an_earlier_level

@@ -6,7 +6,8 @@ from typing import Literal
 import duckdb
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
-from satim.api.deps import get_db
+from satim.api.calendar import Explainer
+from satim.api.deps import get_db, get_explainer
 from satim.api.filters import FilterParams, as_of_param, filter_params
 from satim.api.repositories import records as repo
 from satim.api.schemas import AnomalyDetail, AnomalySummary, Criticality, Page, Transaction
@@ -54,9 +55,12 @@ def list_anomalies(
     page_size: int = PageSize,
     f: FilterParams = Depends(filter_params),
     con: duckdb.DuckDBPyConnection = Depends(get_db),
+    explainer: Explainer = Depends(get_explainer),
 ) -> Page[AnomalySummary]:
     return Page[AnomalySummary].model_validate(
-        repo.anomalies(con, f, criticality, signal, min_score, sort, order, page, page_size)
+        repo.anomalies(
+            con, f, criticality, signal, min_score, sort, order, page, page_size, explainer
+        )
     )
 
 
@@ -69,8 +73,9 @@ def get_anomaly(
     anomaly_id: str = Path(..., max_length=60, pattern=r"^[A-Za-z0-9_-]+$"),
     as_of: date | None = Depends(as_of_param),
     con: duckdb.DuckDBPyConnection = Depends(get_db),
+    explainer: Explainer = Depends(get_explainer),
 ) -> AnomalyDetail:
-    row = repo.anomaly(con, anomaly_id)
+    row = repo.anomaly(con, anomaly_id, explainer)
     if row is None or (as_of is not None and row["day"] > as_of):
         raise HTTPException(404, f"Anomaly {anomaly_id} not found.")
     return AnomalyDetail.model_validate(row)

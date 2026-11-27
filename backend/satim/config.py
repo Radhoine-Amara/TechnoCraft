@@ -32,15 +32,27 @@ class Settings(BaseSettings):
     config_dir: Path = REPO_ROOT / "config"
     # Operator acknowledgements and notes: SQLite, separate from the read-only DuckDB.
     actions_db_path: Path = REPO_ROOT / "data" / "processed" / "operator_actions.sqlite"
+    # Live payments (config/live.yaml): their own SQLite file, never the official DuckDB.
+    live_db_path: Path = REPO_ROOT / "data" / "processed" / "live.sqlite"
+    # Key of the system that sends live payments (X-API-Key). Demo default; replace in .env.
+    live_api_key: str = Field(default="live-demo-key", min_length=1)
     # Local model server for Ask SATIM; None = the url in config/assistant.yaml.
     llm_url: str | None = None
     pan_secret: str = Field(min_length=1)
     seed: int = 42
+    # Replaces demo passwords of config/users.yaml: JSON {"username": "password"}.
+    passwords: dict[str, str] = Field(default_factory=dict)
     # API (NFR-10): CORS limited to the UI origins (Vite dev server, nginx in Docker).
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:8080"]
 
     @field_validator(
-        "raw_dir", "outputs_dir", "db_path", "config_dir", "actions_db_path", mode="after"
+        "raw_dir",
+        "outputs_dir",
+        "db_path",
+        "config_dir",
+        "actions_db_path",
+        "live_db_path",
+        mode="after",
     )
     @classmethod
     def _absolute(cls, p: Path) -> Path:

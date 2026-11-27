@@ -1,6 +1,6 @@
 # Design: live data, roles, calendar, report page and alerts
 
-Date: 2026-11-27. Status: **waiting for the project owner's approval.**
+Date: 2026-11-27. Status: **approved by the project owner** (passwords changed at approval, see Design 1).
 API shapes: `docs/handoffs/guide-C.md` §5 (single source until each endpoint is live).
 
 ## Intent
@@ -27,8 +27,10 @@ Settings in `config/*.yaml`, secrets in `.env`. No new dependency unless justifi
 
 ## Design
 1. **Accounts** (built first, because upload and live controls need it). Eight users from `config/users.yaml`
-   (name, role, category); passwords from `.env`, stored only as `scrypt` hashes (standard library) in
-   SQLite. Random session tokens, stored hashed, 8 hours. Five failed logins lock the name for a minute.
+   (name, role, category). One password per account (owner's decision): demo default `supervisor`, and for
+   each manager the word after the dot; replaceable with `SATIM_PASSWORDS` in `.env`; compared as `scrypt`
+   hashes in memory. Random session tokens in
+   memory, 8 hours, ended by a restart. Five failed logins lock the name for a minute.
    The server checks role and category on every write (401 / 403) and records who did what. CORS gains
    `PUT`, `DELETE`, `Authorization` and `X-API-Key`.
 2. **Live store.** A separate writable database (`live.sqlite`). The official DuckDB stays read-only and is
@@ -42,11 +44,11 @@ Settings in `config/*.yaml`, secrets in `.env`. No new dependency unless justifi
      score cannot fall below it); `early_warning` for declines, cancellations and amounts.
    - A day closes when a later day's payment arrives or the supervisor closes it: every signal is then
      judged (`day_result`). A late payment re-scores its day and updates its alerts.
-5. **Alerts.** One per merchant, day and signal, updated in place; read by polling `since_id`.
+5. **Alerts.** One per merchant-day (changed at build time from one per signal: an anomaly is a merchant-day), updated in place with a change number; read by polling `since_id`. Warnings of an ended day without a flag become `cleared`.
 6. **Calendar.** Fixed holidays as month-day rules in config; other entries in SQLite. Applied when results
    are read: an event with a matching effect lowers criticality one level and adds "Explained by event".
-   `higher` matches surges only, `lower` matches drops only; silence, declines and cancellations are never
-   softened. Scores, flags and ranking inputs in the official database are untouched.
+   `higher` matches payment-count surges only (not amounts, decided at build time), `lower` matches drops
+   only; silence, declines, cancellations and amounts are never softened. Scores, flags and ranking inputs in the official database are untouched.
 7. **Report page.** The merchant report logic generalised to network, category or merchant and any period.
 8. **Messages.** Outbox in SQLite; `dry_run` by default, SMTP optional; SMS always simulated. Critical and
    High only; managers receive their category; aggregates only.

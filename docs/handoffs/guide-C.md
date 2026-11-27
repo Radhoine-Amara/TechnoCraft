@@ -56,7 +56,7 @@ and `docs/api-changelog.md`. Any change to a shape will be told to you first.
 
 If time runs short, N1–N3 come first and N6 is dropped first.
 
-### N1. Login and roles
+### N1. Login and roles — **backend live**
 | Role | Who | Can do |
 |---|---|---|
 | operator | nobody signed in | Read everything, acknowledge incidents and alerts, Ask SATIM |
@@ -73,28 +73,37 @@ POST /api/v1/auth/logout    204
 - Send `Authorization: Bearer <token>` on protected calls.
 - Keep the token in `sessionStorage`. On any 401, sign out and show the sign-in box.
 - Hide or disable what the role cannot do. The server refuses it anyway (403).
-- **`POST /pipeline/runs` will require the supervisor.** Update the "Re-run Pipeline" button in the same
-  pull request, otherwise it stops working. B will tell you before merging this.
+- **`POST /pipeline/runs` now requires the supervisor.** The "Re-run Pipeline" button fails with 401
+  until you send the token, so do this first.
 - Usernames: `supervisor`, and `manager.telecom`, `manager.electronics`, `manager.food`,
-  `manager.groceries`, `manager.health`, `manager.retail`, `manager.travel`. Passwords are set in `.env`.
+  `manager.groceries`, `manager.health`, `manager.retail`, `manager.travel`. Demo passwords: `supervisor`
+  for the supervisor; each manager's is the word after the dot (`manager.food` → `food`). Do not write
+  them into the frontend code.
 
 **Done when** each role sees only its own controls and an expired session signs out cleanly.
 
-### N2. Live data and alerts
+### N2. Live data and alerts — **backend live**
 A new **Live** tab, clearly labelled "Live". Official screens do not change.
 
 ```
 GET /api/v1/live/status
-  {current_day: "2026-10-25"|null, last_received_at, payments_today, closed_days: n, open_alerts: n}
-GET /api/v1/live/merchants
-  {items: [{merchant_id, category, payments_today, expected_today, declined_rate,
+  {current_day: "2026-10-25"|null, last_received_at, payments_today, payments_total, closed_through,
+   open_alerts}
+GET /api/v1/live/anomalies        (live now: results of the days that have ended)
+  {closed_through, items: [{anomaly_id, merchant_id, day, signal_type, signal_label, criticality,
+                            anomaly_score, explanation, recommended_action, owner_team}]}
+GET /api/v1/live/merchants        (latest live day; expected_today is for the whole day)
+  {day, items: [{merchant_id, category, payments_today, expected_today, declined_rate,
             state: "normal"|"warning"|"confirmed"}]}
 GET /api/v1/live/transactions?page=&page_size=
-  {items: [{ts, merchant_id, card_ref, amount, channel, status, category}], total, page, page_size}
+  {items: [{ts, merchant_id, card_ref, amount, amount_valid, channel, status, category}], total, page,
+   page_size}
 GET /api/v1/alerts?since_id=0&status=open|all&page_size=50
-  {items: [{alert_id, created_at, merchant_id, category, day, signal_type, signal_label,
-            level: "confirmed"|"early_warning"|"day_result", criticality, message, explanation,
-            recommended_action, owner_team, acked}], last_id}
+  {items: [{alert_id, seq, created_at, updated_at, merchant_id, category, day, signal_type,
+            signal_label, level: "confirmed"|"early_warning"|"day_result"|"cleared", criticality,
+            message, explanation, recommended_action, owner_team, acked}], last_id}
+  One alert per merchant-day, updated in place: pop up again when the same alert_id comes back with a
+  new level. Do not pop up `cleared`; show it as "back to normal".
 POST /api/v1/alerts/{alert_id}/ack        201 {alert_id, at}          (no sign-in needed)
 POST /api/v1/live/days/close              supervisor: ends the current day
 POST /api/v1/live/reset                   supervisor: empties the live data
@@ -104,6 +113,7 @@ POST /api/v1/live/reset                   supervisor: empties the live data
 | `confirmed` | red | Surge in payment numbers: the day will be flagged |
 | `early_warning` | amber | Declines, cancellations or amounts: may return to normal |
 | `day_result` | by criticality | Final result when the day ends, including drops and silence |
+| `cleared` | grey | A warning whose day ended without a flag |
 
 - Live screen: status strip, current alerts, merchants of today (observed against expected), latest
   payments. Poll every 3 seconds, and stop when the tab is hidden.
@@ -115,18 +125,19 @@ POST /api/v1/live/reset                   supervisor: empties the live data
 
 **Done when** a new alert pops up within a few seconds and reloading does not show it again.
 
-### N3. CSV upload (supervisor)
+### N3. CSV upload (supervisor) — **backend live**
 ```
 POST /api/v1/live/upload      Content-Type: text/csv      body = the file text
   202 {accepted: n, rejected: [{row, reason}], current_day, new_alerts: n}
-  413 file too large        422 wrong columns
+  401 not signed in   403 not the supervisor   413 file too large   422 not UTF-8, empty or wrong columns
+  `row` is the data line number from 0 (header excluded). Send the file text as the request body.
 ```
 Columns: `merchant_id, masked_pan, transaction_date, amount, payment_channel, transaction_status,
 merchant_category` (same as the official files). Maximum 5 MB.
 - File picker, progress, summary, and the first 20 rejected rows with reasons.
 - **Never preview the file contents on screen**: it contains card values.
 
-### N4. Calendar
+### N4. Calendar — **backend live**
 ```
 GET    /api/v1/calendar?from=&to=
   {items: [{event_id, name, kind: "fixed_holiday"|"holiday"|"event", start_day, end_day,
@@ -143,12 +154,14 @@ DELETE /api/v1/calendar/{event_id}      204
 - Anomalies and incidents will gain `explained_by: [{event_id, name}]` and `original_criticality`.
   Show the badge "Explained by event: <name>" and, when different, "was High". Never hide the item.
 
-### N5. Report page (new tab next to Governance)
+### N5. Report page (new tab next to Governance) — **backend live**
 ```
 GET /api/v1/reports/summary?scope=network|category|merchant&value=&from=&to=&detail=summary|detailed
-  {scope, value, window: {start, end}, generated_at, kpis, sections: [{id, title, items: [string]}],
+  {scope, value, window: {start, end}, generated_at, detail, kpis,
+   sections: [{id: overview|merchants|anomalies|incidents|outlook|notes, title, items: [string]}],
    incidents: [...], anomalies: [...]}            // anomalies only when detail=detailed
-GET /api/v1/reports/summary.csv?<same parameters>        file download
+GET /api/v1/reports/summary.csv?scope=&value=&from=&to=     file download (one row per flagged day)
+  Default period: the last 30 data days. 422 / 404 errors carry a readable `detail`.
 ```
 - Choose scope, value, period and detail → preview → "Save as PDF" (reuse the print view of
   `MerchantReportModal`) and "Download CSV". Open to everyone; a manager's category is preselected.
@@ -170,6 +183,9 @@ GET    /api/v1/notifications?page=
 - Never show a full email address or phone number after saving.
 
 ## 6. Demo and questions
+To feed the Live screen while you build it, run the replay (README, "Live demo"): it sends test days hour by
+hour through the API, so alerts appear as in the demo.
+
 Rehearse: sign in as supervisor → Live → payments arrive → pop-up → open it → add an event → the badge
 appears → create a report. Be ready to explain why live results are separate from the official ones, and
 why a drop is only confirmed at the end of a day.
