@@ -30,7 +30,23 @@ make reproduce   # init (.env + PAN secret) → data (checks data/raw/) → pipe
 Output: `outputs/y_pred_anomalies.csv` (711 rows, template order) and `outputs/y_pred_anomalies.sha256`.
 `make verify` re-runs the pipeline in a temp directory and must print `MATCH`.
 
-## Run the dashboard
+## Run everything with Docker
+
+Requirements: Docker with Compose v2, the four official files in `data/raw/`, and a `.env` file with a
+secret (`make init`, or copy `.env.example` to `.env` and set `SATIM_PAN_SECRET` to a long random value).
+
+```bash
+docker compose up --build -d          # or: make up
+```
+
+- Dashboard: http://localhost:8080 · API docs: http://localhost:8000/api/v1/docs
+- The `pipeline` container runs once, then the API and the dashboard start.
+- `docker compose run --rm verify` (or `make docker-verify`) re-runs the pipeline and must print `MATCH`.
+- `docker compose down` stops everything; data volumes are kept (`down -v` removes them).
+
+Ports are bound to 127.0.0.1 only. See `docs/architecture.md`.
+
+## Run the dashboard without Docker
 
 ```bash
 make pipeline    # once, and after every update: builds data/processed/satim.duckdb
@@ -69,10 +85,11 @@ backend/tests/     unit + end-to-end tests on a synthetic fixture (tests/fixture
 data/raw/          official inputs (git-ignored, see above)
 data/processed/    generated DuckDB file and operator actions SQLite file (git-ignored)
 notebooks/         model report; imports satim.pipeline only, committed without outputs, read-only
-docs/              model-architecture.md, decision-log.md, api-changelog.md,
+docs/              architecture.md, model-architecture.md, decision-log.md, api-changelog.md,
                    satim-modeling-report.pdf, handoffs/
 docs/design/       design documents and the modeling / work plans
 outputs/           y_pred_anomalies.csv + .sha256 (committed), generated reports (git-ignored)
+docker-compose.yml pipeline, api, web (nginx) and verify services; Dockerfiles in backend/ and frontend/
 ```
 
 ## Data and privacy rules
