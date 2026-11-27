@@ -1,0 +1,17 @@
+# Accounts (design 2026-11-27). Reading the dashboard needs no account.
+# Passwords are not in this file: one per role, from SATIM_SUPERVISOR_PASSWORD and
+# SATIM_MANAGER_PASSWORD (demo defaults "supervisor" and "manager"; all managers share one).
+session_hours: 8
+max_failed_attempts: 5     # then the name is locked
+lockout_seconds: 60
+
+users:
+  - {username: supervisor, role: supervisor}
+  # one manager per merchant category (names must match the data exactly)
+  - {username: manager.telecom, role: manager, category: "Digital Services & Telecom"}
+  - {username: manager.electronics, role: manager, category: "Electronics & Tech"}
+  - {username: manager.food, role: manager, category: "Food & Dining"}
+  - {username: manager.groceries, role: manager, category: "Groceries & Supermarkets"}
+  - {username: manager.health, role: manager, category: "Healthcare & Pharmacy"}
+  - {username: manager.retail, role: manager, category: "Retail & Apparel"}
+  - {username: manager.travel, role: manager, category: "Travel & Hospitality"}

@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     llm_url: str | None = None
     pan_secret: str = Field(min_length=1)
     seed: int = 42
+    # Dashboard accounts (config/users.yaml). Demo defaults; override in .env.
+    supervisor_password: str = Field(default="supervisor", min_length=1)
+    manager_password: str = Field(default="manager", min_length=1)
     # API (NFR-10): CORS limited to the UI origins (Vite dev server, nginx in Docker).
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:8080"]
 
