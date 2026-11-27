@@ -114,7 +114,9 @@ curl -X POST http://localhost:8000/api/v1/live/transactions   -H "X-API-Key: liv
        "merchant_category": "Electronics & Tech"}]}'
 ```
 
-Live days start after the official training period (25 Oct 2026) and must arrive in order. The key is a
+The supervisor can also upload a CSV with the same columns (`POST /api/v1/live/upload`, at most 5 MB);
+it goes through the same checks into the same live file. Live days start after the official training
+period (25 Oct 2026) and must arrive in order. The key is a
 demo value; set `SATIM_LIVE_API_KEY` in `.env` to replace it. Settings: `config/live.yaml`.
 
 ## Run the dashboard without Docker

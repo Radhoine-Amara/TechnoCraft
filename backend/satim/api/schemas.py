@@ -674,3 +674,7 @@ class LiveMerchant(BaseModel):
 class LiveMerchants(BaseModel):
     day: date | None
     items: list[LiveMerchant]
+
+
+class LiveUploadResult(LiveIngestResult):
+    new_alerts: int = Field(description="Alerts created or changed by this upload.")

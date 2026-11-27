@@ -125,11 +125,12 @@ POST /api/v1/live/reset                   supervisor: empties the live data
 
 **Done when** a new alert pops up within a few seconds and reloading does not show it again.
 
-### N3. CSV upload (supervisor)
+### N3. CSV upload (supervisor) — **backend live**
 ```
 POST /api/v1/live/upload      Content-Type: text/csv      body = the file text
   202 {accepted: n, rejected: [{row, reason}], current_day, new_alerts: n}
-  413 file too large        422 wrong columns
+  401 not signed in   403 not the supervisor   413 file too large   422 not UTF-8, empty or wrong columns
+  `row` is the data line number from 0 (header excluded). Send the file text as the request body.
 ```
 Columns: `merchant_id, masked_pan, transaction_date, amount, payment_channel, transaction_status,
 merchant_category` (same as the official files). Maximum 5 MB.
