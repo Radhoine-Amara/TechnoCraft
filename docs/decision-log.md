@@ -261,7 +261,7 @@ Fine-tuning was rejected:
 
 ## DL-019 — Accounts: open reading, a supervisor and seven category managers (2026-11-27 17:41)
 **Options:** no sign-in (original plan) · one shared admin token · named accounts with roles · SATIM single sign-on.
-**Decision:** named accounts with two roles; reading stays open. This replaces the "no login" assumption of the plan, because events, uploads and live controls change what operators see. Demo passwords `supervisor` and `manager` (project owner's decision), replaceable with `SATIM_SUPERVISOR_PASSWORD` / `SATIM_MANAGER_PASSWORD`; scrypt hashes and sessions are kept in memory; five failures lock a name for 60 s; admin actions are written to the operator SQLite file.
+**Decision:** named accounts with two roles; reading stays open. This replaces the "no login" assumption of the plan, because events, uploads and live controls change what operators see. One password per account (project owner's decision): demo default `supervisor`, and each manager's is the word after the dot (`manager.food` / `food`), replaceable with `SATIM_PASSWORDS` in `.env`; scrypt hashes and sessions are kept in memory; five failures lock a name for 60 s; admin actions are written to the operator SQLite file.
 **Evidence:** tests cover the lockout, expiry, restart, role checks on `POST /pipeline/runs` and that no password or token reaches disk.
-**Limits:** the default passwords are guessable and all managers share one, so any manager can sign in as another; acceptable only while the ports are bound to 127.0.0.1. No HTTPS, password change screen or single sign-on.
-**What would change our mind:** any deployment reachable from a network (then unique passwords per account or SATIM sign-in, over HTTPS).
+**Limits:** the demo passwords are public and follow from the username, so anyone who can reach the app can sign in as any account; acceptable only while the ports are bound to 127.0.0.1. No HTTPS, password change screen or single sign-on.
+**What would change our mind:** any deployment reachable from a network (then strong passwords or SATIM sign-in, over HTTPS).
