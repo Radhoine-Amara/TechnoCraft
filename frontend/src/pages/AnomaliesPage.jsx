@@ -26,22 +26,24 @@ const PAGE_SIZE = 20;
 const BASELINE_LABELS = { own: "Own history", network: "Network benchmark" };
 
 const SORT_OPTIONS = [
-  { value: "anomaly_score", label: "Surprise score" },
   { value: "day", label: "Day" },
   { value: "merchant_id", label: "Merchant ID" },
+  { value: "anomaly_score", label: "Surprise score" },
 ];
 
 export default function AnomaliesPage({
   filterState,
   onRetryMeta,
-  initialAnomalyId = "",
-  onClearInitialAnomaly,
+  anomalyId = "",
+  onSelectAnomaly,
   onOpenMerchant,
   onDrilldownPayments,
+  asOf = "",
   refreshTick = 0,
 }) {
   const meta = filterState.data;
-  const defaultPeriod = meta?.test_start ? "test" : "30";
+  const canShowTest = Boolean(meta?.test_start) && (!asOf || asOf >= meta.test_start);
+  const defaultPeriod = canShowTest ? "test" : "30";
 
   const [periodChoice, setPeriodChoice] = useState("");
   const [customFrom, setCustomFrom] = useState("");
@@ -51,33 +53,29 @@ export default function AnomaliesPage({
   const [criticality, setCriticality] = useState("");
   const [signal, setSignal] = useState("");
   const [minScore, setMinScore] = useState("");
-  const [sort, setSort] = useState("anomaly_score");
+  const [sort, setSort] = useState("day");
   const [order, setOrder] = useState("desc");
   const [page, setPage] = useState(1);
-  const [selectedId, setSelectedId] = useState(initialAnomalyId);
   const [reloadTick, setReloadTick] = useState(0);
 
   const [listRes, setListRes] = useState({ key: "", data: null, error: null });
   const [detailRes, setDetailRes] = useState({ key: "", data: null, error: null });
 
-  const activeAnomalyId = initialAnomalyId || selectedId;
-  const activePeriod = periodChoice || defaultPeriod;
+  const activePeriod =
+    periodChoice === "test" && !canShowTest ? "30" : periodChoice || defaultPeriod;
 
-  const windowBounds = useMemo(() => {
-    const bounds = resolvePeriodBounds({ period: activePeriod, customFrom, customTo }, meta);
-    // Guarantee test-period default even while meta resolves cleanly
-    if (activePeriod === "test" && meta?.test_start && meta?.date_max) {
-      return { from: meta.test_start, to: meta.date_max };
-    }
-    return bounds;
-  }, [activePeriod, customFrom, customTo, meta]);
+  const windowBounds = useMemo(
+    () => resolvePeriodBounds({ period: activePeriod, customFrom, customTo }, meta, asOf),
+    [activePeriod, customFrom, customTo, meta, asOf]
+  );
 
   // Do NOT send channel or status to /anomalies.
-  // Wait for meta when period is "test" so we never leak training-period rows before test_start is known.
+  // Wait for meta when period is "test" so training-period days do not appear before test_start is known.
   const canFetch = Boolean(meta || activePeriod !== "test");
   const queryParams = useMemo(
     () => ({
       ...windowBounds,
+      as_of: asOf || undefined,
       category: category || undefined,
       merchant_id: merchantId ? [merchantId] : undefined,
       criticality: criticality || undefined,
@@ -88,11 +86,11 @@ export default function AnomaliesPage({
       page,
       page_size: PAGE_SIZE,
     }),
-    [windowBounds, category, merchantId, criticality, signal, minScore, sort, order, page]
+    [windowBounds, asOf, category, merchantId, criticality, signal, minScore, sort, order, page]
   );
 
   const listKey = JSON.stringify({ queryParams, reloadTick, refreshTick, canFetch });
-  const detailKey = activeAnomalyId ? `${activeAnomalyId}|${reloadTick}|${refreshTick}` : "";
+  const detailKey = anomalyId ? `${anomalyId}|${asOf}|${reloadTick}|${refreshTick}` : "";
 
   useEffect(() => {
     if (!canFetch) return;
@@ -106,15 +104,15 @@ export default function AnomaliesPage({
   }, [canFetch, queryParams, listKey]);
 
   useEffect(() => {
-    if (!activeAnomalyId) return;
+    if (!anomalyId) return;
     const controller = new AbortController();
-    getAnomalyDetail(activeAnomalyId, controller.signal)
+    getAnomalyDetail(anomalyId, asOf ? { as_of: asOf } : undefined, controller.signal)
       .then((data) => setDetailRes({ key: detailKey, data, error: null }))
       .catch((err) => {
         if (!isAbortError(err)) setDetailRes({ key: detailKey, data: null, error: err });
       });
     return () => controller.abort();
-  }, [activeAnomalyId, detailKey]);
+  }, [anomalyId, asOf, detailKey]);
 
   const retryAll = useCallback(() => {
     onRetryMeta?.();
@@ -125,11 +123,13 @@ export default function AnomaliesPage({
   const pageData = listRes.data;
   const pages = pageData ? Math.max(1, Math.ceil(pageData.total / PAGE_SIZE)) : 1;
 
-  const detailLoading = Boolean(activeAnomalyId) && detailRes.key !== detailKey;
+  const detailLoading = Boolean(anomalyId) && detailRes.key !== detailKey;
   const detail = detailRes.data;
 
+  const maxDate = asOf && (!meta?.date_max || asOf < meta.date_max) ? asOf : meta?.date_max;
+
   const periodOptions = [
-    ...(meta?.test_start ? [{ value: "test", label: `Test period (${meta.test_start} – ${meta.date_max})` }] : []),
+    ...(canShowTest ? [{ value: "test", label: `Test period (${meta.test_start} – ${maxDate})` }] : []),
     { value: "7", label: "Last 7 days" },
     { value: "14", label: "Last 14 days" },
     { value: "30", label: "Last 30 days" },
@@ -138,8 +138,7 @@ export default function AnomaliesPage({
   ];
 
   const closeDetail = () => {
-    setSelectedId("");
-    onClearInitialAnomaly?.();
+    onSelectAnomaly?.("");
   };
 
   return (
@@ -167,7 +166,7 @@ export default function AnomaliesPage({
                   type="date"
                   value={customFrom || meta?.test_start || meta?.date_min || ""}
                   min={meta?.date_min || undefined}
-                  max={customTo || meta?.date_max || undefined}
+                  max={customTo && maxDate && customTo < maxDate ? customTo : maxDate || undefined}
                   onChange={(e) => {
                     setCustomFrom(e.target.value);
                     setPage(1);
@@ -179,9 +178,9 @@ export default function AnomaliesPage({
                 To
                 <input
                   type="date"
-                  value={customTo || meta?.date_max || ""}
+                  value={customTo && maxDate && customTo > maxDate ? maxDate : customTo || maxDate || ""}
                   min={customFrom || meta?.date_min || undefined}
-                  max={meta?.date_max || undefined}
+                  max={maxDate || undefined}
                   onChange={(e) => {
                     setCustomTo(e.target.value);
                     setPage(1);
@@ -266,8 +265,8 @@ export default function AnomaliesPage({
       <div className="grid gap-5 lg:grid-cols-5">
         <Panel
           title="Flagged merchant-days"
-          subtitle={pageData ? `${fmtNum(pageData.total)} anomalies match` : "Loading anomalies…"}
-          className={activeAnomalyId ? "lg:col-span-3" : "lg:col-span-5"}
+          subtitle={pageData ? `${fmtNum(pageData.total)} flagged days match` : "Loading flagged days…"}
+          className={anomalyId ? "lg:col-span-3" : "lg:col-span-5"}
           action={
             <div className="flex items-end gap-2">
               <Select
@@ -295,53 +294,46 @@ export default function AnomaliesPage({
           }
         >
           {listRes.error ? (
-            <ErrorBanner title="Failed to load anomalies" error={listRes.error} onRetry={retryAll} />
+            <ErrorBanner title="Failed to load flagged days" error={listRes.error} onRetry={retryAll} />
           ) : listLoading || !pageData ? (
             <Skeleton className="h-80" />
           ) : pageData.items.length === 0 ? (
-            <p className="text-sm text-mist">No anomalies match these filters.</p>
+            <p className="text-sm text-mist">No flagged days match these filters.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[600px] text-left text-sm">
                 <thead className="text-xs text-mist">
                   <tr className="border-b border-line">
-                    <th className="py-2 pr-3 font-medium">Day</th>
-                    <th className="py-2 pr-3 font-medium">Merchant</th>
-                    <th className="py-2 pr-3 font-medium">Signal</th>
                     <th className="py-2 pr-3 font-medium">Criticality</th>
-                    <th className="py-2 pr-3 text-right font-medium">Score</th>
+                    <th className="py-2 pr-3 font-medium">Observed signal</th>
+                    <th className="py-2 pr-3 font-medium">Merchant</th>
+                    <th className="py-2 pr-3 font-medium">Day</th>
                     <th className="py-2 font-medium">Baseline</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {pageData.items.map((a) => {
-                    const isSelected = a.anomaly_id === activeAnomalyId;
+                    const isSelected = a.anomaly_id === anomalyId;
                     return (
                       <tr
                         key={a.anomaly_id}
-                        onClick={() => {
-                          onClearInitialAnomaly?.();
-                          setSelectedId(a.anomaly_id);
-                        }}
+                        onClick={() => onSelectAnomaly?.(a.anomaly_id)}
                         className={`cursor-pointer ${
                           isSelected ? "bg-ink-700/70" : "hover:bg-ink-800/60"
                         }`}
                       >
-                        <td className="py-2.5 pr-3 whitespace-nowrap">{fmtDay(a.day)}</td>
+                        <td className="py-2.5 pr-3">
+                          <Badge tone={CRITICALITY_TONES[a.criticality] ?? "slate"}>{a.criticality}</Badge>
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <span className="font-medium text-slate-100">{a.signal_label}</span>
+                          <span className="block text-[11px] text-mist">{a.signal_type}</span>
+                        </td>
                         <td className="py-2.5 pr-3">
                           <span className="font-medium text-slate-100">{a.merchant_id}</span>
                           {a.category && <span className="block text-xs text-mist">{a.category}</span>}
                         </td>
-                        <td className="py-2.5 pr-3">
-                          <span className="text-slate-200">{a.signal_label}</span>
-                          <span className="block text-[11px] text-mist">{a.signal_type}</span>
-                        </td>
-                        <td className="py-2.5 pr-3">
-                          <Badge tone={CRITICALITY_TONES[a.criticality] ?? "slate"}>{a.criticality}</Badge>
-                        </td>
-                        <td className="py-2.5 pr-3 text-right font-semibold text-brass">
-                          {fmtMetric(a.anomaly_score, 2)}
-                        </td>
+                        <td className="py-2.5 pr-3 whitespace-nowrap">{fmtDay(a.day)}</td>
                         <td className="py-2.5">
                           {a.baseline_source === "network" ? (
                             <Badge tone="blue">Network</Badge>
@@ -384,16 +376,16 @@ export default function AnomaliesPage({
           </div>
         </Panel>
 
-        {activeAnomalyId && (
+        {anomalyId && (
           <Panel
-            title="Anomaly evidence & drill-down"
-            subtitle={activeAnomalyId}
+            title="Observed vs usual & drill-down"
+            subtitle={anomalyId}
             className="lg:col-span-2"
             action={
               <button
                 type="button"
                 onClick={closeDetail}
-                aria-label="Close anomaly detail"
+                aria-label="Close detail"
                 className="rounded-lg p-1 text-mist hover:bg-ink-800 hover:text-slate-100"
               >
                 <X className="h-4 w-4" />
@@ -401,18 +393,15 @@ export default function AnomaliesPage({
             }
           >
             {detailRes.error ? (
-              <ErrorBanner title="Failed to load anomaly detail" error={detailRes.error} onRetry={retryAll} />
+              <ErrorBanner title="Failed to load detail" error={detailRes.error} onRetry={retryAll} />
             ) : detailLoading || !detail ? (
               <Skeleton className="h-72" />
             ) : (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={CRITICALITY_TONES[detail.criticality] ?? "slate"}>{detail.criticality}</Badge>
-                  <Badge tone="slate">{detail.signal_type}</Badge>
+                  <Badge tone="slate">{detail.signal_label}</Badge>
                   {detail.baseline_source === "network" && <Badge tone="blue">Network Benchmark</Badge>}
-                  <span className="ml-auto text-xs font-semibold text-brass">
-                    Score {fmtMetric(detail.anomaly_score, 2)}
-                  </span>
                 </div>
 
                 <div>
@@ -429,7 +418,12 @@ export default function AnomaliesPage({
                       {fmtDay(detail.day)} · {detail.category || "Uncategorized"}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-200">{detail.explanation}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-100">{detail.explanation}</p>
+                  {detail.evidence?.rarity && (
+                    <p className="mt-1.5 text-xs font-medium text-amber-200">
+                      Rarity: {String(detail.evidence.rarity)}
+                    </p>
+                  )}
                 </div>
 
                 <dl className="space-y-2 rounded-lg bg-ink-950/60 p-3 text-xs">
@@ -458,23 +452,27 @@ export default function AnomaliesPage({
                 {detail.evidence && Object.keys(detail.evidence).length > 0 && (
                   <div>
                     <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-mist">
-                      Supporting evidence
+                      Observed vs expected figures
                     </h3>
                     <dl className="grid grid-cols-2 gap-2 text-xs">
                       {Object.entries(EVIDENCE_LABELS)
                         .filter(([k]) => detail.evidence[k] != null && detail.evidence[k] !== "")
                         .map(([k, label]) => [k, label, detail.evidence[k]])
                         .map(([k, label, v]) => (
-                        <div key={k} className="rounded-lg border border-line/60 bg-ink-800/60 px-2.5 py-2">
-                          <dt className="truncate text-[11px] text-mist">{label}</dt>
-                          <dd className="mt-0.5 font-semibold text-slate-100">
-                            {k === "baseline_source" ? (BASELINE_LABELS[v] ?? String(v)) : String(v)}
-                          </dd>
-                        </div>
-                      ))}
+                          <div key={k} className="rounded-lg border border-line/60 bg-ink-800/60 px-2.5 py-2">
+                            <dt className="truncate text-[11px] text-mist">{label}</dt>
+                            <dd className="mt-0.5 font-semibold text-slate-100">
+                              {k === "baseline_source" ? (BASELINE_LABELS[v] ?? String(v)) : String(v)}
+                            </dd>
+                          </div>
+                        ))}
                     </dl>
                   </div>
                 )}
+
+                <p className="text-[11px] text-mist">
+                  Signal code: {detail.signal_type} · Surprise index: {fmtMetric(detail.anomaly_score, 2)}
+                </p>
 
                 {detail.drilldown?.transactions_query && (
                   <button

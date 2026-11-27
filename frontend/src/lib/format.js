@@ -36,26 +36,37 @@ export function daysBetween(fromIso, toIso) {
   return Math.floor((b - a) / 86400000) + 1;
 }
 
-export function resolvePeriodBounds({ period, customFrom, customTo }, meta) {
+export function resolvePeriodBounds({ period, customFrom, customTo }, meta, asOf = "") {
   if (period === "all_dates") return {};
-  if (!meta?.date_max) return {};
+  if (!meta?.date_max) {
+    if (period === "custom" && customFrom && customTo) {
+      const to = asOf && customTo > asOf ? asOf : customTo;
+      const from = customFrom > to ? to : customFrom;
+      return { from, to };
+    }
+    return {};
+  }
   const min = meta.date_min || meta.date_max;
-  const max = meta.date_max;
+  const max = asOf && asOf < meta.date_max ? asOf : meta.date_max;
+  const effectiveMin = min > max ? max : min;
 
   if (period === "custom") {
-    const from = customFrom && customFrom >= min ? customFrom : min;
-    const to = customTo && customTo <= max ? customTo : max;
+    let from = customFrom && customFrom >= effectiveMin ? customFrom : effectiveMin;
+    let to = customTo && customTo <= max ? customTo : max;
+    if (from > max) from = max;
+    if (to > max) to = max;
     return from <= to ? { from, to } : { from: to, to: from };
   }
   if (period === "all") {
-    return { from: min, to: max };
+    return { from: effectiveMin, to: max };
   }
   if (period === "test" && meta.test_start) {
-    return { from: meta.test_start, to: max };
+    const testStart = meta.test_start <= max ? meta.test_start : effectiveMin;
+    return { from: testStart, to: max };
   }
   const days = Math.max(1, parseInt(period || "7", 10) || 7);
   const candidate = addDays(max, -(days - 1));
-  return { from: candidate < min ? min : candidate, to: max };
+  return { from: candidate < effectiveMin ? effectiveMin : candidate, to: max };
 }
 
 export const fmtNum = (n) => Math.round(n ?? 0).toLocaleString("fr-FR");
@@ -67,9 +78,13 @@ export const fmtDzd = (n) => {
   return `${fmtNum(v)} DZD`;
 };
 
-// Backend rates (approval_rate, reject_rate, cancel_rate, decline_rate, channel_mix) are 0..1 ratios.
+// Backend rates (approval_rate, reject_rate, cancel_rate, decline_rate, channel_mix, coverage) are 0..1 ratios.
 export const fmtRate = (ratio, decimals = 1) =>
   ratio == null ? "—" : `${(ratio * 100).toFixed(decimals)} %`;
+
+// Backend forecast errors (mape, wape, baseline_mape, baseline_wape) are already percentages.
+export const fmtPctValue = (pct, decimals = 1) =>
+  pct == null ? "—" : `${Number(pct).toFixed(decimals)} %`;
 
 export const fmtMetric = (val, decimals = 3) => (val == null ? "—" : Number(val).toFixed(decimals));
 
@@ -102,19 +117,21 @@ export const fmtTimestamp = (t) => {
 };
 
 // Payment times are local wall-clock values without a timezone: shown as stored, never converted.
-// Use fmtIsoDateTime only for timestamps that carry an offset (runs, operator actions).
+// Use fmtIsoDateTime only for timestamps that carry an offset (runs, operator actions, compliance, briefs).
 export const fmtIsoDateTime = (iso) => {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "UTC",
-    hour12: false,
-  }) + " UTC";
+  return (
+    d.toLocaleString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "UTC",
+      hour12: false,
+    }) + " UTC"
+  );
 };
 
 export function sumAnomalies(anomalies = {}) {

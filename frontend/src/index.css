@@ -16,3 +16,29 @@ html, body, #root { min-height: 100%; }
 body { @apply bg-ink-950 text-slate-100 font-sans antialiased; font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--color-brass); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body,
+  #root {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    min-height: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

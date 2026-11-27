@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Info, Loader2, Send, ShieldAlert, X } from "lucide-react";
 import { askSatim } from "../api/client";
-import { checkGuardrail } from "../lib/guardrail";
 
 const SAMPLE_PROMPTS = [
   "What should I handle first today?",
@@ -14,7 +13,7 @@ export default function AskSatimDrawer({ open, onClose, health }) {
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      text: "Ask about payment volumes, decline rates, anomalies or merchant health. Individual cardholder questions are blocked by policy.",
+      text: "Ask about payment volumes, decline rates, anomalies or merchant health in English or French. Individual cardholder questions are blocked by policy.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -41,13 +40,6 @@ export default function AskSatimDrawer({ open, onClose, health }) {
     setInput("");
     setMessages((m) => [...m, { role: "user", text: question }]);
 
-    // instant feedback for obvious cases; the backend applies the same rules and more
-    const refusal = checkGuardrail(question);
-    if (refusal) {
-      setMessages((m) => [...m, { role: "assistant", text: refusal, refused: true }]);
-      return;
-    }
-
     setBusy(true);
     try {
       const res = await askSatim(question);
@@ -56,11 +48,11 @@ export default function AskSatimDrawer({ open, onClose, health }) {
         { role: "assistant", text: res.answer, refused: res.refused, evidence: res.evidence ?? [] },
       ]);
     } catch (err) {
-      const text =
+      const reply =
         err?.status === 503
           ? "The assistant's local model is not running right now. Start Ollama, then ask again."
           : err?.message || "The assistant could not answer. Please try again.";
-      setMessages((m) => [...m, { role: "assistant", text, refused: true }]);
+      setMessages((m) => [...m, { role: "assistant", text: reply, refused: true }]);
     } finally {
       setBusy(false);
     }
@@ -68,13 +60,13 @@ export default function AskSatimDrawer({ open, onClose, health }) {
 
   return (
     <>
-      {open && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={onClose} aria-hidden />}
+      {open && <div className="no-print fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={onClose} aria-hidden />}
       <aside
         role="dialog"
         aria-label="Ask SATIM"
         aria-hidden={!open}
         inert={!open}
-        className={`fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-line bg-ink-900 shadow-2xl transition-transform duration-200 ${
+        className={`no-print fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-line bg-ink-900 shadow-2xl transition-transform duration-200 ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
       >
@@ -92,7 +84,7 @@ export default function AskSatimDrawer({ open, onClose, health }) {
           <div className="flex items-start gap-2 border-b border-line bg-amber-400/10 px-4 py-2.5 text-xs text-amber-100">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden />
             <span>
-              Assistant status is <strong>{llmStatus}</strong> (reported by <code>/api/v1/health</code>). Client-side policy checks remain active.
+              Assistant status is <strong>{llmStatus}</strong> (reported by <code>/api/v1/health</code>).
             </span>
           </div>
         )}

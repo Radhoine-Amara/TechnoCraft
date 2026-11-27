@@ -31,6 +31,7 @@ export default function NetworkExplorer({
   filterState,
   onRetryMeta,
   onOpenMerchant,
+  asOf = "",
   refreshTick = 0,
 }) {
   const [search, setSearch] = useState("");
@@ -49,19 +50,20 @@ export default function NetworkExplorer({
   }, [onRetryMeta]);
 
   const windowBounds = useMemo(
-    () => resolvePeriodBounds(filters, filterState.data),
-    [filters, filterState.data]
+    () => resolvePeriodBounds(filters, filterState.data, asOf),
+    [filters, filterState.data, asOf]
   );
 
   const baseParams = useMemo(
     () => ({
       ...windowBounds,
+      as_of: asOf || undefined,
       channel: filters.channel || undefined,
       category: filters.category || undefined,
       status: filters.status || undefined,
       merchant_id: filters.merchant_id ? [filters.merchant_id] : undefined,
     }),
-    [windowBounds, filters.channel, filters.category, filters.status, filters.merchant_id]
+    [windowBounds, asOf, filters.channel, filters.category, filters.status, filters.merchant_id]
   );
 
   const merchantsKey = JSON.stringify({ baseParams, search, sort, order, page, reloadTick, refreshTick });
@@ -127,6 +129,7 @@ export default function NetworkExplorer({
           onResetFilters();
         }}
         filterOptions={filterState.data}
+        asOf={asOf}
         loading={filterState.loading}
       />
 

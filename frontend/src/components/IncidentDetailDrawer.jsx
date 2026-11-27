@@ -29,6 +29,7 @@ const NOTE_MAX_LEN = 500;
 
 export default function IncidentDetailDrawer({
   incidentId,
+  asOf = "",
   onClose,
   onActionSuccess,
   onOpenMerchant,
@@ -42,7 +43,7 @@ export default function IncidentDetailDrawer({
   const [actionNotice, setActionNotice] = useState("");
 
   const open = Boolean(incidentId);
-  const detailKey = incidentId ? `${incidentId}|${reloadTick}` : "";
+  const detailKey = incidentId ? `${incidentId}|${asOf}|${reloadTick}` : "";
 
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && open && onClose();
@@ -53,13 +54,13 @@ export default function IncidentDetailDrawer({
   useEffect(() => {
     if (!incidentId) return;
     const controller = new AbortController();
-    getIncidentDetail(incidentId, controller.signal)
+    getIncidentDetail(incidentId, asOf ? { as_of: asOf } : undefined, controller.signal)
       .then((data) => setDetailRes({ key: detailKey, data, error: null }))
       .catch((err) => {
         if (!isAbortError(err)) setDetailRes({ key: detailKey, data: null, error: err });
       });
     return () => controller.abort();
-  }, [incidentId, detailKey]);
+  }, [incidentId, asOf, detailKey]);
 
   const reloadDetail = useCallback(() => setReloadTick((t) => t + 1), []);
 
@@ -114,19 +115,22 @@ export default function IncidentDetailDrawer({
 
   return (
     <>
-      {open && <div className="fixed inset-0 z-40 bg-black/60" onClick={onClose} aria-hidden />}
+      {open && <div className="no-print fixed inset-0 z-40 bg-black/60" onClick={onClose} aria-hidden />}
       <aside
         role="dialog"
         aria-label="Incident detail"
         aria-hidden={!open}
         inert={!open}
-        className={`fixed right-0 top-0 z-50 flex h-full w-full max-w-2xl flex-col border-l border-line bg-ink-900 shadow-2xl transition-transform duration-200 ${
+        className={`no-print fixed right-0 top-0 z-50 flex h-full w-full max-w-2xl flex-col border-l border-line bg-ink-900 shadow-2xl transition-transform duration-200 ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
       >
         <header className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
-            <p className="text-xs text-mist">Incident detail · {incidentId || "—"}</p>
+            <p className="text-xs text-mist">
+              Incident detail · {incidentId || "—"}
+              {asOf ? ` · as of ${asOf}` : ""}
+            </p>
             <h2 className="mt-0.5 truncate text-base font-semibold text-slate-50">
               {detail ? `#${detail.rank} · ${detail.title}` : "Loading incident…"}
             </h2>
@@ -252,7 +256,10 @@ export default function IncidentDetailDrawer({
               <section className="rounded-xl border border-line bg-ink-800/50 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold text-slate-100">Operator actions</h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-semibold text-slate-100">Operator actions</h3>
+                      {asOf && <Badge tone="amber">Latest run (not replayed)</Badge>}
+                    </div>
                     <p className="text-xs text-mist">
                       Recovery is detected automatically from data; acknowledge or record an operational note.
                     </p>
