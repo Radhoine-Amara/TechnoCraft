@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { CalendarClock, RotateCcw } from "lucide-react";
 import {
   getAlerts,
@@ -16,6 +16,7 @@ import AlertToastStack from "./components/AlertToastStack";
 import AskSatimDrawer from "./components/AskSatimDrawer";
 import Header from "./components/Header";
 import SignInModal from "./components/SignInModal";
+import { Skeleton } from "./components/ui";
 import { useAuth } from "./context/useAuth";
 import {
   addSeenAlertIds,
@@ -25,16 +26,32 @@ import {
   writeStoredLastAlertId,
 } from "./lib/alerts";
 import { isAsOfInRange, isValidIsoDate } from "./lib/format";
-import AnomaliesPage from "./pages/AnomaliesPage";
-import CalendarPage from "./pages/CalendarPage";
-import CommandCenter from "./pages/CommandCenter";
-import GovernancePage from "./pages/GovernancePage";
-import LivePage from "./pages/LivePage";
-import MerchantDetail from "./pages/MerchantDetail";
-import NetworkExplorer from "./pages/NetworkExplorer";
-import NotificationsPage from "./pages/NotificationsPage";
-import ReportsPage from "./pages/ReportsPage";
-import TransactionsPage from "./pages/TransactionsPage";
+
+const CommandCenter = lazy(() => import("./pages/CommandCenter"));
+const LivePage = lazy(() => import("./pages/LivePage"));
+const CalendarPage = lazy(() => import("./pages/CalendarPage"));
+const AnomaliesPage = lazy(() => import("./pages/AnomaliesPage"));
+const MerchantDetail = lazy(() => import("./pages/MerchantDetail"));
+const TransactionsPage = lazy(() => import("./pages/TransactionsPage"));
+const NetworkExplorer = lazy(() => import("./pages/NetworkExplorer"));
+const GovernancePage = lazy(() => import("./pages/GovernancePage"));
+const ReportsPage = lazy(() => import("./pages/ReportsPage"));
+const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
+
+function PageFallback() {
+  return (
+    <div className="space-y-4" aria-busy="true" aria-label="Loading view">
+      <Skeleton className="h-24" />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Skeleton className="h-24" />
+        <Skeleton className="h-24" />
+        <Skeleton className="h-24" />
+        <Skeleton className="h-24" />
+      </div>
+      <Skeleton className="h-72" />
+    </div>
+  );
+}
 
 const VALID_VIEWS = new Set([
   "command",
@@ -717,103 +734,105 @@ export default function App() {
       )}
 
       <main className="mx-auto max-w-7xl px-4 py-5">
-        {view === "live" && (
-          <LivePage
-            liveTick={liveTick}
-            onSelectAlert={setSelectedAlert}
-            onStatusSync={handleStatusSync}
-            onLiveReset={handleLiveReset}
-            onOpenMerchant={openMerchant}
-          />
-        )}
-        {view === "calendar" && <CalendarPage filterState={filterState} onRetryMeta={reloadMeta} />}
-        {view === "command" && (
-          <CommandCenter
-            filters={filters}
-            onFiltersChange={setFilters}
-            onResetFilters={resetFilters}
-            filterState={filterState}
-            onRetryMeta={reloadMeta}
-            onOpenMerchant={openMerchant}
-            onOpenExplorer={() => setView("explorer")}
-            onOpenAnomaly={openAnomaly}
-            asOf={effectiveAsOf}
-            asOfPending={asOfPending}
-            refreshTick={refreshTick}
-          />
-        )}
-        {view === "anomalies" && (
-          <AnomaliesPage
-            filterState={filterState}
-            onRetryMeta={reloadMeta}
-            anomalyId={anomalyId}
-            onSelectAnomaly={selectAnomaly}
-            anomalyFilters={anomalyFilters}
-            onAnomalyFiltersChange={setAnomalyFilters}
-            onOpenMerchant={openMerchant}
-            onDrilldownPayments={drilldownPayments}
-            asOf={effectiveAsOf}
-            asOfPending={asOfPending}
-            refreshTick={refreshTick}
-          />
-        )}
-        {view === "merchant" && (
-          <MerchantDetail
-            merchantId={merchantId}
-            onPick={openMerchant}
-            merchantFilters={merchantFilters}
-            onMerchantFiltersChange={setMerchantFilters}
-            filterState={filterState}
-            onRetryMeta={reloadMeta}
-            asOf={effectiveAsOf}
-            asOfPending={asOfPending}
-            refreshTick={refreshTick}
-          />
-        )}
-        {view === "transactions" && (
-          <TransactionsPage
-            filterState={filterState}
-            onRetryMeta={reloadMeta}
-            txFilters={txFilters}
-            onTxFiltersChange={setTxFilters}
-            onClearDrilldown={clearTxDrilldown}
-            onOpenMerchant={openMerchant}
-            asOf={effectiveAsOf}
-            asOfPending={asOfPending}
-            refreshTick={refreshTick}
-          />
-        )}
-        {view === "explorer" && (
-          <NetworkExplorer
-            filters={filters}
-            onFiltersChange={setFilters}
-            onResetFilters={resetFilters}
-            filterState={filterState}
-            onRetryMeta={reloadMeta}
-            onOpenMerchant={openMerchant}
-            asOf={effectiveAsOf}
-            asOfPending={asOfPending}
-            refreshTick={refreshTick}
-          />
-        )}
-        {view === "governance" && (
-          <GovernancePage
-            pipelineState={pipelineState}
-            onStartPipeline={handleStartPipeline}
-            onRefreshPipeline={refreshPipeline}
-            refreshTick={refreshTick}
-          />
-        )}
-        {view === "reports" && (
-          <ReportsPage
-            key={user?.username || "operator"}
-            filterState={filterState}
-            onRetryMeta={reloadMeta}
-          />
-        )}
-        {view === "notifications" && (
-          <NotificationsPage key={user?.username || "operator"} filterState={filterState} />
-        )}
+        <Suspense fallback={<PageFallback />}>
+          {view === "live" && (
+            <LivePage
+              liveTick={liveTick}
+              onSelectAlert={setSelectedAlert}
+              onStatusSync={handleStatusSync}
+              onLiveReset={handleLiveReset}
+              onOpenMerchant={openMerchant}
+            />
+          )}
+          {view === "calendar" && <CalendarPage filterState={filterState} onRetryMeta={reloadMeta} />}
+          {view === "command" && (
+            <CommandCenter
+              filters={filters}
+              onFiltersChange={setFilters}
+              onResetFilters={resetFilters}
+              filterState={filterState}
+              onRetryMeta={reloadMeta}
+              onOpenMerchant={openMerchant}
+              onOpenExplorer={() => setView("explorer")}
+              onOpenAnomaly={openAnomaly}
+              asOf={effectiveAsOf}
+              asOfPending={asOfPending}
+              refreshTick={refreshTick}
+            />
+          )}
+          {view === "anomalies" && (
+            <AnomaliesPage
+              filterState={filterState}
+              onRetryMeta={reloadMeta}
+              anomalyId={anomalyId}
+              onSelectAnomaly={selectAnomaly}
+              anomalyFilters={anomalyFilters}
+              onAnomalyFiltersChange={setAnomalyFilters}
+              onOpenMerchant={openMerchant}
+              onDrilldownPayments={drilldownPayments}
+              asOf={effectiveAsOf}
+              asOfPending={asOfPending}
+              refreshTick={refreshTick}
+            />
+          )}
+          {view === "merchant" && (
+            <MerchantDetail
+              merchantId={merchantId}
+              onPick={openMerchant}
+              merchantFilters={merchantFilters}
+              onMerchantFiltersChange={setMerchantFilters}
+              filterState={filterState}
+              onRetryMeta={reloadMeta}
+              asOf={effectiveAsOf}
+              asOfPending={asOfPending}
+              refreshTick={refreshTick}
+            />
+          )}
+          {view === "transactions" && (
+            <TransactionsPage
+              filterState={filterState}
+              onRetryMeta={reloadMeta}
+              txFilters={txFilters}
+              onTxFiltersChange={setTxFilters}
+              onClearDrilldown={clearTxDrilldown}
+              onOpenMerchant={openMerchant}
+              asOf={effectiveAsOf}
+              asOfPending={asOfPending}
+              refreshTick={refreshTick}
+            />
+          )}
+          {view === "explorer" && (
+            <NetworkExplorer
+              filters={filters}
+              onFiltersChange={setFilters}
+              onResetFilters={resetFilters}
+              filterState={filterState}
+              onRetryMeta={reloadMeta}
+              onOpenMerchant={openMerchant}
+              asOf={effectiveAsOf}
+              asOfPending={asOfPending}
+              refreshTick={refreshTick}
+            />
+          )}
+          {view === "governance" && (
+            <GovernancePage
+              pipelineState={pipelineState}
+              onStartPipeline={handleStartPipeline}
+              onRefreshPipeline={refreshPipeline}
+              refreshTick={refreshTick}
+            />
+          )}
+          {view === "reports" && (
+            <ReportsPage
+              key={user?.username || "operator"}
+              filterState={filterState}
+              onRetryMeta={reloadMeta}
+            />
+          )}
+          {view === "notifications" && (
+            <NotificationsPage key={user?.username || "operator"} filterState={filterState} />
+          )}
+        </Suspense>
       </main>
       <AskSatimDrawer open={askOpen} onClose={() => setAskOpen(false)} health={healthState.data} />
       <AlertToastStack

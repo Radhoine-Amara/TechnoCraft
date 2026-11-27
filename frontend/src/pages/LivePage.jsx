@@ -441,7 +441,7 @@ export default function LivePage({
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[540px] text-left text-xs">
                 <thead className="border-b border-line text-mist">
                   <tr>
                     <th className="py-2 pr-3 font-medium">Merchant</th>
@@ -532,7 +532,7 @@ export default function LivePage({
             <p className="py-4 text-center text-xs text-mist">No live payments received yet.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[540px] text-left text-xs">
                 <thead className="border-b border-line text-mist">
                   <tr>
                     <th className="py-2 pr-3 font-medium">Timestamp</th>

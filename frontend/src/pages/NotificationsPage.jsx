@@ -337,7 +337,7 @@ export default function NotificationsPage({ filterState }) {
           <p className="py-4 text-center text-xs text-mist">No contacts configured for your scope.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="border-b border-line text-mist">
                 <tr>
                   <th className="py-2 pr-3 font-medium">Name</th>
