@@ -1,109 +1,175 @@
-# Guide for C: dashboard
+# Frontend guide for C
 
-From: B (backend). Date: 2026-11-27. Checked against `main` at `83c41fe`.
-This adds to `notes-for-C.md`.
+From: B (backend). Date: 2026-11-27. Replaces all earlier handoff notes.
 
-## Where things stand
-Command Center, Anomalies, Merchant Detail, Payments, Network Explorer, Governance and Ask SATIM work
-against the real API. **Five backend features are finished but have no screen**, so the jury cannot see
-them. Extensions are worth 17% and dashboard clarity 10%. All APIs below are live and tested.
+**You own everything in `frontend/`. B owns the backend** and will not change your files without asking.
 
-## Setup
-1. `git checkout main && git pull` (B changed several of your files; see `notes-for-C.md`).
-2. Start the backend: `docker compose up --build -d` (API on `http://localhost:8000`).
-3. `cd frontend && npm ci && npm run dev` → `http://localhost:5173`.
-4. Before a pull request: `npm run lint`, `npm run build`, and click through every screen.
-5. To see your change in the Docker version: `docker compose up --build -d web`.
+## 1. Where things stand
+Your last work is merged: forecasts, merchant report, compliance badge, replay, traceability and URL
+state work against the real API. All six screens were checked at desktop and phone width. B also added
+readable labels for peer-group references (`BASELINE_LABELS`, `benchmarkBadge`, `benchmarkNote` in
+`lib/format.js`).
 
-Contract: `frontend/openapi.json`. Explanations of each field: `docs/api-changelog.md`.
-API errors are `{type, title, status, detail, request_id}`.
+Your next work has two parts: **small fixes** (section 4) and **screens for the new features**
+(section 5).
 
-## Rules
-- Work on a branch and open a pull request. Do not push to `main`.
-- Never use any word listed in `config/wording.yaml` in screen text.
+## 2. Setup
+1. `git checkout main && git pull`
+2. Backend: `docker compose up --build -d` → API on `http://localhost:8000`, dashboard on
+   `http://localhost:8080`.
+3. Development: `cd frontend && npm ci && npm run dev` → `http://localhost:5173`.
+4. Before every pull request: `npm run lint`, `npm run build`, click through the screens you touched on a
+   wide and a phone-sized window.
+5. Docker version of your change: `docker compose up --build -d web`.
+
+## 3. Rules
+- One branch and one small pull request per task. Never push to `main`.
+- Screen text follows the vocabulary list in `config/wording.yaml`.
 - Never display or log a card number. Show `card_ref` only.
-- Numbers come from the API. Do not hard-code results.
-- Every new panel needs loading, error and empty states.
+- Numbers come from the API. Nothing hard-coded.
+- Every panel has loading, empty and error states. API errors are
+  `{type, title, status, detail, request_id}`; show `detail`.
+- Fixed package versions, no new library without telling B why.
 
----
+## 4. Fixes on existing screens
+| # | Problem | Done when |
+|---|---|---|
+| F1 | "Show me the payments" is lost on reload: the address keeps `anomaly_id` but not the filter, so all payments appear | Reload shows the same filtered payments |
+| F2 | Merchant Detail (period, channel, status) and Anomalies filters are not kept in the address | Reload and the Back button restore them |
+| F3 | A hand-typed `?as_of=abc` shows several "Unprocessable Entity" errors; a date outside the data still says "Replaying as of …" | An invalid or out-of-range date is removed from the address and the latest data is shown |
+| F4 | Optional: the bundle is over 500 kB (warning only) | |
 
-## Task 1: 7-day outlook (priority 1)
-`GET /api/v1/forecasts?merchant_id=&history_days=` (no `merchant_id` = whole network)
+## 5. New screens
+
+The API below is the **agreed shape**. B builds it in the order listed; until an endpoint is merged,
+build against a local mock with these examples. When it is merged it appears in `frontend/openapi.json`
+and `docs/api-changelog.md`. Any change to a shape will be told to you first.
+
+| Order | Feature | Your screen | Rough hours |
+|---|---|---|---|
+| N1 | Login and roles | Sign-in box, user menu, hidden admin controls | 2–3 |
+| N2 | Live data and alerts | Live screen and pop-ups | 4–5 |
+| N3 | CSV upload | Upload panel on the Live screen | 1 |
+| N4 | Calendar | Calendar screen and "Explained by event" badge | 3–4 |
+| N5 | Report page | Report builder | 3 |
+| N6 | Email and SMS | Contacts and message log | 2 |
+
+If time runs short, N1–N3 come first and N6 is dropped first.
+
+### N1. Login and roles
+| Role | Who | Can do |
+|---|---|---|
+| operator | nobody signed in | Read everything, acknowledge incidents and alerts, Ask SATIM |
+| manager | one per merchant category | Also manage events and contacts of **their category** |
+| supervisor | one | Everything, including upload, live controls, holidays and Re-run Pipeline |
+
 ```
-{ merchant_id, model, fallback_reason, interval_level: 0.9,
-  history:  [{day, value, is_anomaly, is_holiday}],
-  forecast: [{day, yhat, lo, hi, is_holiday, holiday_name}] }   // 7 rows
+POST /api/v1/auth/login     {username, password}
+  200 {token, expires_at, user: {username, role: "supervisor"|"manager", category: string|null}}
+  401 wrong username or password        429 too many attempts, wait one minute
+GET  /api/v1/auth/me        200 user          401 not signed in or expired
+POST /api/v1/auth/logout    204
 ```
-- Chart: history line, dashed forecast line, shaded band from `lo` to `hi` labelled "90% range". Mark
-  flagged days and holidays.
-- Put it on Command Center (network) and Merchant Detail (that merchant).
-- If `model` is `seasonal_naive`, show `fallback_reason`.
-- `GET /api/v1/forecasts/backtest` returns `{network, all_merchants, rows[]}` with `mape, wape, coverage,
-  baseline_mape, baseline_wape`. Show it on Governance: "average error X%, simple baseline Y%".
-  `mape` and `wape` are already percentages; `coverage` is 0–1.
+- Send `Authorization: Bearer <token>` on protected calls.
+- Keep the token in `sessionStorage`. On any 401, sign out and show the sign-in box.
+- Hide or disable what the role cannot do. The server refuses it anyway (403).
+- **`POST /pipeline/runs` will require the supervisor.** Update the "Re-run Pipeline" button in the same
+  pull request, otherwise it stops working. B will tell you before merging this.
+- Usernames: `supervisor`, and `manager.telecom`, `manager.electronics`, `manager.food`,
+  `manager.groceries`, `manager.health`, `manager.retail`, `manager.travel`. Passwords are set in `.env`.
 
-**Done when** both charts show real data and match the API values.
+**Done when** each role sees only its own controls and an expired session signs out cleanly.
 
-## Task 2: merchant report as PDF (priority 1)
-`GET /api/v1/reports/merchant-brief/{merchant_id}`
+### N2. Live data and alerts
+A new **Live** tab, clearly labelled "Live". Official screens do not change.
+
 ```
-{ merchant_id, category, generated_at, window: {start, end},
-  sections: [{id: overview|anomalies|incidents|outlook|notes, title, items: [string]}],
-  kpis, incidents, evidence, outlook }
+GET /api/v1/live/status
+  {current_day: "2026-10-25"|null, last_received_at, payments_today, closed_days: n, open_alerts: n}
+GET /api/v1/live/merchants
+  {items: [{merchant_id, category, payments_today, expected_today, declined_rate,
+            state: "normal"|"warning"|"confirmed"}]}
+GET /api/v1/live/transactions?page=&page_size=
+  {items: [{ts, merchant_id, card_ref, amount, channel, status, category}], total, page, page_size}
+GET /api/v1/alerts?since_id=0&status=open|all&page_size=50
+  {items: [{alert_id, created_at, merchant_id, category, day, signal_type, signal_label,
+            level: "confirmed"|"early_warning"|"day_result", criticality, message, explanation,
+            recommended_action, owner_team, acked}], last_id}
+POST /api/v1/alerts/{alert_id}/ack        201 {alert_id, at}          (no sign-in needed)
+POST /api/v1/live/days/close              supervisor: ends the current day
+POST /api/v1/live/reset                   supervisor: empties the live data
 ```
-- Button "Merchant report" on Merchant Detail → a printable view that renders `sections` in order, then
-  `window.print()` ("Save as PDF"). No new library is needed.
-- Add a print stylesheet: light background, no header or buttons, no cut-off text.
+| `level` | Show as | Meaning |
+|---|---|---|
+| `confirmed` | red | Surge in payment numbers: the day will be flagged |
+| `early_warning` | amber | Declines, cancellations or amounts: may return to normal |
+| `day_result` | by criticality | Final result when the day ends, including drops and silence |
 
-**Done when** the saved PDF is readable on A4 for two different merchants.
+- Live screen: status strip, current alerts, merchants of today (observed against expected), latest
+  payments. Poll every 3 seconds, and stop when the tab is hidden.
+- Pop-ups, on every screen: poll `/alerts?since_id=<last_id>`. One pop-up per new alert, never repeated,
+  at most 3 at once then "and N more". Clicking opens the alert with explanation and action. Do not show
+  old alerts on first load.
+- Supervisor controls: "Close day" and "Reset live data" (ask for confirmation).
+- Empty state: "No live data received yet."
 
-## Task 3: compliance badge (priority 1)
-The header badge "Card Numbers Tokenized • Local-Only" is fixed text (`components/Header.jsx`).
-`GET /api/v1/meta/compliance`
+**Done when** a new alert pops up within a few seconds and reloading does not show it again.
+
+### N3. CSV upload (supervisor)
 ```
-{ timestamp, checks: [{name, passed, endpoints_scanned, hits_count}], limitations: [string] }
+POST /api/v1/live/upload      Content-Type: text/csv      body = the file text
+  202 {accepted: n, rejected: [{row, reason}], current_day, new_alerts: n}
+  413 file too large        422 wrong columns
 ```
-- Green only if every check passed; red otherwise; grey while loading or if the call fails.
-- Click opens the checks, the time of the scan and the `limitations`.
-- The first call takes a few seconds; the result is cached for 5 minutes.
-- The badge is hidden below the `xl` width; keep a small version visible.
+Columns: `merchant_id, masked_pan, transaction_date, amount, payment_channel, transaction_status,
+merchant_category` (same as the official files). Maximum 5 MB.
+- File picker, progress, summary, and the first 20 rejected rows with reasons.
+- **Never preview the file contents on screen**: it contains card values.
 
-## Task 4: historical replay (priority 2)
-- Add a "View as of" date picker (between `date_min` and `date_max` from `GET /meta/filters`).
-- Send `as_of=YYYY-MM-DD` to `/overview/*`, `/incidents`, `/incidents/{id}`, `/anomalies`,
-  `/anomalies/{id}`, `/merchants*` and `/transactions`.
-- Show a clear banner "Replaying as of …" with a "Back to latest" button.
-- The period filter must be computed back from `as_of`; `from` later than `as_of` returns 422.
-- Forecasts, the merchant report and operator actions are **not** replayed: hide them or label them
-  "latest run".
+### N4. Calendar
+```
+GET    /api/v1/calendar?from=&to=
+  {items: [{event_id, name, kind: "fixed_holiday"|"holiday"|"event", start_day, end_day,
+            scope: "network"|"category"|"merchant", scope_value: string|null,
+            expected_effect: "higher"|"lower"|"none", created_by, created_at, editable: bool}]}
+POST   /api/v1/calendar        {name, kind: "holiday"|"event", start_day, end_day, scope, scope_value,
+                                expected_effect}                                   201 item
+PUT    /api/v1/calendar/{event_id}      same body
+DELETE /api/v1/calendar/{event_id}      204
+```
+- Month view; click a day or a range to add. Fixed holidays are shown and cannot be edited.
+- Managers can only choose their category or a merchant in it. Moving holidays (Eid and others) are added
+  by the supervisor. Show who created each entry.
+- Anomalies and incidents will gain `explained_by: [{event_id, name}]` and `original_criticality`.
+  Show the badge "Explained by event: <name>" and, when different, "was High". Never hide the item.
 
-**Demo idea:** pick a date when an incident was Active, then return to latest to show it Recovered.
+### N5. Report page (new tab next to Governance)
+```
+GET /api/v1/reports/summary?scope=network|category|merchant&value=&from=&to=&detail=summary|detailed
+  {scope, value, window: {start, end}, generated_at, kpis, sections: [{id, title, items: [string]}],
+   incidents: [...], anomalies: [...]}            // anomalies only when detail=detailed
+GET /api/v1/reports/summary.csv?<same parameters>        file download
+```
+- Choose scope, value, period and detail → preview → "Save as PDF" (reuse the print view of
+  `MerchantReportModal`) and "Download CSV". Open to everyone; a manager's category is preselected.
 
-## Task 5: traceability view (priority 2)
-`GET /api/v1/meta/traceability` →
-`{run_id, submission_sha256, submission_file_sha256, submission_matches_run,
-requirements: [{id, title, endpoints[], tests[]}]}`
-- On Governance: a "submission matches this run" indicator and a requirement table.
+### N6. Email and SMS (signed in)
+```
+GET    /api/v1/contacts
+  {items: [{contact_id, name, email_masked, phone_masked, category: string|null,
+            channels: ["email","sms"], min_criticality: "Critical"|"High"}]}
+POST   /api/v1/contacts   {name, email, phone, category, channels, min_criticality}     201
+DELETE /api/v1/contacts/{contact_id}      204
+GET    /api/v1/notifications?page=
+  {mode: "dry_run"|"smtp", items: [{id, created_at, channel, to_masked, subject, body,
+            status: "simulated"|"sent"|"failed"}], total, page, page_size}
+```
+- A manager sees and edits only their category; the supervisor sees all.
+- Show a clear note when `mode` is `dry_run`: "Test mode: messages are listed, not sent." SMS is always
+  simulated.
+- Never show a full email address or phone number after saving.
 
-## Task 6: filters in the URL (priority 2)
-Filters and the current screen live only in React state, so a reload returns to Command Center. The
-requirements say filters persist in the URL. Put `view`, `merchant_id`, `anomaly_id` and the filters in
-the query string, and restore them on load and on the browser Back button.
-
-## Task 7: polish (priority 3)
-- Anomaly scores show `1.00` on many rows. Show the criticality and the observed-against-usual text first.
-- `src/lib/guardrail.js` answers some Ask SATIM questions in the browser and still has Arabic/Darija
-  patterns. The API already refuses these, and the assistant is now English and French only, so remove the
-  file and its use, then test the refusals.
-- `package.json` uses `^` ranges; the project rule is fixed versions (use the versions in
-  `package-lock.json`).
-- Bundle over 500 kB: a warning only.
-- Later, if A adds peer groups: `benchmark` gains `peer_category_channel` and `peer_category`.
-
-## Ask SATIM
-It is connected (`AskSatimDrawer.jsx`). Restyle freely, but keep the 2-minute timeout and the
-"model not running" message (503).
-
-## Be ready to explain in Q&A
-What an operator sees in the first 10 seconds and why it is ordered that way (D's B2 document), the path
-from an incident to its payments, and what the compliance badge does and does not check.
+## 6. Demo and questions
+Rehearse: sign in as supervisor → Live → payments arrive → pop-up → open it → add an event → the badge
+appears → create a report. Be ready to explain why live results are separate from the official ones, and
+why a drop is only confirmed at the end of a day.

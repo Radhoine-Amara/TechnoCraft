@@ -17,6 +17,10 @@ Conventions used by every endpoint:
 
 ---
 
+## 0.3.0 — planned (live data, roles, calendar, reports, messages)
+Shapes are in `docs/handoffs/guide-C.md` §5 until each endpoint is live; each is then listed here. One
+coming change to an existing endpoint: `POST /pipeline/runs` will require the supervisor.
+
 ## 0.2.0 — planned (milestones a–e)
 
 ### Breaking changes
