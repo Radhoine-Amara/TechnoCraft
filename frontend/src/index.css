@@ -1,0 +1,18 @@
+@import url("https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --color-ink-950: #090e1a;
+  --color-ink-900: #0e1525;
+  --color-ink-800: #151f35;
+  --color-ink-700: #1e2b47;
+  --color-line: #2a3856;
+  --color-mist: #9fb0cf;
+  --color-brass: #e3b45c;
+}
+
+html, body, #root { min-height: 100%; }
+body { @apply bg-ink-950 text-slate-100 font-sans antialiased; font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--color-brass); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
