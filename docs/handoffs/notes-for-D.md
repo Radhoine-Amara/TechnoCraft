@@ -8,14 +8,15 @@ the wording. Change texts in the files listed below only, and tell B so the test
 | What | Where |
 |---|---|
 | Instructions given to the model | `backend/satim/api/assistant/engine.py` → `SYSTEM_PROMPT` |
-| Fixed refusal messages, EN / FR / Arabic / Darija | `engine.py` → `REFUSALS` (please check the Darija) |
+| Fixed refusal messages, EN / FR | `engine.py` → `REFUSALS` |
 | Words that trigger a refusal before the model runs | `config/assistant.yaml` → `refuse` |
 | Sample questions in the dashboard | `frontend/src/components/AskSatimDrawer.jsx` → `SAMPLE_PROMPTS` |
 | Merchant brief sentences | `backend/satim/api/repositories/reports.py` |
 
 ## Behaviour to know
-- Darija questions are understood, but answered in French. The model loops or switches to Chinese when
-  asked to write Darija (DL-015).
+- English and French only (project owner's decision, 2026-11-27).
+- Benchmark questions you can extend: `config/assistant_benchmark.yaml`. Expected values are computed
+  from the data, so add a question, the tool and the field. Do not type numbers.
 - Every answer is checked before it is shown:
   - numbers must come from the data;
   - no card data and no forbidden words;
