@@ -74,7 +74,7 @@ def test_pipeline_runs_list_the_stored_run(client, api_settings):
     assert [r["run_id"] for r in body["runs"]] == [run_id]
 
 
-def test_second_pipeline_run_conflict_409(client):  # Review Focus
+def test_second_pipeline_run_conflict_409(client, supervisor_headers):  # Review Focus
     release, started = threading.Event(), threading.Event()
 
     def slow_run(settings):
@@ -82,10 +82,10 @@ def test_second_pipeline_run_conflict_409(client):  # Review Focus
         release.wait(5)
 
     client.app.state.runner.target = slow_run
-    first = client.post("/api/v1/pipeline/runs")
+    first = client.post("/api/v1/pipeline/runs", headers=supervisor_headers)
     assert first.status_code == 202 and first.json()["state"] == "running"
     assert started.wait(5)
-    second = client.post("/api/v1/pipeline/runs")
+    second = client.post("/api/v1/pipeline/runs", headers=supervisor_headers)
     assert second.status_code == 409
     assert second.headers["content-type"] == "application/problem+json"
     release.set()
@@ -93,12 +93,13 @@ def test_second_pipeline_run_conflict_409(client):  # Review Focus
     assert client.get("/api/v1/pipeline/runs").json()["current"]["state"] == "succeeded"
 
 
-def test_failed_run_is_reported_without_internals(client):
+def test_failed_run_is_reported_without_internals(client, supervisor_headers):
     def broken(settings):
         raise RuntimeError("/secret/path exploded")
 
     client.app.state.runner.target = broken
-    assert client.post("/api/v1/pipeline/runs").status_code == 202
+    started = client.post("/api/v1/pipeline/runs", headers=supervisor_headers)
+    assert started.status_code == 202
     client.app.state.runner.join(5)
     current = client.get("/api/v1/pipeline/runs").json()["current"]
     assert current["state"] == "failed" and "/secret/path" not in str(current)

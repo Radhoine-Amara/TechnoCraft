@@ -526,3 +526,24 @@ class AnomalyDetail(AnomalySummary):
         description="Every number quoted in `explanation`, as computed by the pipeline."
     )
     drilldown: Drilldown
+
+
+Role = Literal["supervisor", "manager"]
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=50)
+    password: str = Field(min_length=1, max_length=200)
+
+
+class UserInfo(BaseModel):
+    username: str
+    role: Role
+    category: str | None = Field(description="The only category a manager may change.")
+
+
+class LoginResponse(BaseModel):
+    token: str = Field(description="Send as `Authorization: Bearer <token>`.")
+    expires_at: datetime
+    user: UserInfo
+
