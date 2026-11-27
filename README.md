@@ -35,6 +35,8 @@ Output: `outputs/y_pred_anomalies.csv` (711 rows, template order) and `outputs/y
 | `make experiments` | Experiment table E2–E8 + challengers B0, E6, E7, E9 (LightGBM) → `outputs/reports/experiments.md` |
 | `make stress` | Stress tests (holiday, new merchant, drift, injected drops/surges) → `outputs/reports/stress.md` |
 | `make notebook` | Executes `notebooks/01-anomaly-model-report.ipynb` (EDA → detection → model comparison) into `outputs/reports/` |
+| `make api` | REST API on `http://127.0.0.1:8000/api/v1` (interactive docs: `/api/v1/docs`); needs `make pipeline` first |
+| `make openapi` | Regenerates `frontend/openapi.json` (a test fails if it is stale) |
 | `make test` / `make lint` | pytest (synthetic fixtures only) / ruff |
 
 ## Layout

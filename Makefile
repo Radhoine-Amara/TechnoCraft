@@ -1,8 +1,13 @@
 PY        ?= backend/.venv/bin/python
 PIP       ?= backend/.venv/bin/pip
+# recipes cd into backend/, so resolve PY once; also works when PY is an absolute path
+PYBIN     := $(abspath $(PY))
 RAW_FILES := X_train_transactions.csv X_test_transactions.csv y_train_labels.csv y_pred_template.csv
 
-.PHONY: help venv init data pipeline calibrate experiments stress notebook verify reproduce test lint
+API_HOST  ?= 127.0.0.1
+API_PORT  ?= 8000
+
+.PHONY: help venv init data pipeline calibrate experiments stress notebook verify reproduce api openapi test lint
 
 help:
 	@echo "venv        create backend/.venv and install pinned deps"
@@ -15,6 +20,8 @@ help:
 	@echo "notebook    execute the model report notebook -> outputs/reports/ (committed copy stays output-free)"
 	@echo "verify      re-run into a temp dir and compare the CSV SHA-256"
 	@echo "reproduce   init + data + pipeline + verify"
+	@echo "api         serve the REST API on http://$(API_HOST):$(API_PORT)/api/v1 (docs: /api/v1/docs)"
+	@echo "openapi     regenerate frontend/openapi.json from the API schemas"
 	@echo "test / lint"
 
 venv:
@@ -33,30 +40,36 @@ data:
 	@echo "data/raw ready"
 
 pipeline:
-	cd backend && ../$(PY) -m satim.pipeline run
+	cd backend && "$(PYBIN)" -m satim.pipeline run
 
 calibrate:
-	cd backend && ../$(PY) -m satim.pipeline calibrate
+	cd backend && "$(PYBIN)" -m satim.pipeline calibrate
 
 experiments:
-	cd backend && ../$(PY) -m satim.pipeline experiments
+	cd backend && "$(PYBIN)" -m satim.pipeline experiments
 
 stress:
-	cd backend && ../$(PY) -m satim.pipeline stress
+	cd backend && "$(PYBIN)" -m satim.pipeline stress
 
 verify:
-	cd backend && ../$(PY) -m satim.pipeline verify
+	cd backend && "$(PYBIN)" -m satim.pipeline verify
 
 reproduce: init data pipeline verify
 
 # The python3 kernel launches a bare `python`: put the venv first on PATH so it is the one used.
 notebook:
-	PATH="$(CURDIR)/backend/.venv/bin:$$PATH" $(PY) -m jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=900 \
+	PATH="$(CURDIR)/backend/.venv/bin:$$PATH" "$(PYBIN)" -m jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=900 \
 	  --output-dir outputs/reports notebooks/01-anomaly-model-report.ipynb
 
+api:
+	cd backend && "$(PYBIN)" -m uvicorn --factory satim.api.main:create_app --host $(API_HOST) --port $(API_PORT)
+
+openapi:
+	cd backend && "$(PYBIN)" -m satim.api.openapi ../frontend/openapi.json
+
 test:
-	cd backend && ../$(PY) -m pytest
+	cd backend && "$(PYBIN)" -m pytest
 
 lint:
-	cd backend && ../$(PY) -m ruff check satim tests && ../$(PY) -m ruff format --check satim tests
-	cd backend && ../$(PY) -m ruff check --extend-ignore E501 ../notebooks
+	cd backend && "$(PYBIN)" -m ruff check satim tests && "$(PYBIN)" -m ruff format --check satim tests
+	cd backend && "$(PYBIN)" -m ruff check --extend-ignore E501 ../notebooks
