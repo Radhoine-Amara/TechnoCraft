@@ -4,10 +4,18 @@ OpenAPI document these produce (``make openapi`` -> ``frontend/openapi.json``)."
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Generic, Literal, TypeVar
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
+T = TypeVar("T")
+
+# Numbers are rounded at the API boundary: clients never need float noise such as
+# 0.9367293964957819, and long digit runs would also trip the PAN-pattern scan (NFR-3).
+Ratio = Annotated[float, AfterValidator(lambda v: round(v, 6))]  # rates and shares, 0-1
+Num = Annotated[float, AfterValidator(lambda v: round(v, 6))]  # counts, expected values
+Money = Annotated[float, AfterValidator(lambda v: round(v, 2))]  # DZD
+Pct = Annotated[float, AfterValidator(lambda v: round(v, 2))]  # percent or percentage points
 Criticality = Literal["Critical", "High", "Medium", "Low"]
 CRITICALITY_LEVELS: tuple[str, ...] = ("Critical", "High", "Medium", "Low")
 
@@ -49,12 +57,12 @@ class Kpis(BaseModel):
     reference: Window = Field(description="Equal-length period immediately before `window`.")
     reference_label: str
     tx_count: int = Field(description="Transactions, all statuses.")
-    amount_sum: float = Field(description="Value of accepted, valid-amount transactions (DZD).")
-    approval_rate: float = Field(description="Accepted / all transactions, 0-1.")
-    reject_rate: float = Field(description="Declined / all transactions, 0-1.")
-    cancel_rate: float = Field(description="(Cancelled + refunded) / all transactions, 0-1.")
+    amount_sum: Money = Field(description="Value of accepted, valid-amount transactions (DZD).")
+    approval_rate: Ratio = Field(description="Accepted / all transactions, 0-1.")
+    reject_rate: Ratio = Field(description="Declined / all transactions, 0-1.")
+    cancel_rate: Ratio = Field(description="(Cancelled + refunded) / all transactions, 0-1.")
     active_merchants: int = Field(description="Merchants with at least one transaction.")
-    deltas: dict[str, float | None] = Field(
+    deltas: dict[str, Pct | None] = Field(
         description=(
             "Change vs `reference`: tx_count, amount_sum, active_merchants in % (relative); "
             "approval_rate, reject_rate, cancel_rate in percentage points. "
@@ -64,3 +72,103 @@ class Kpis(BaseModel):
     anomalies: dict[Criticality, int] = Field(
         description="Flagged merchant-days in `window` by criticality (merchant/category filters)."
     )
+
+
+Metric = Literal["tx_count", "amount_sum", "reject_rate", "cancel_rate"]
+Granularity = Literal["day", "hour"]
+
+
+class TimePoint(BaseModel):
+    t: str = Field(description="`YYYY-MM-DD` (day) or `YYYY-MM-DDTHH:00` (hour).")
+    value: Num | None = Field(description="Metric value; `null` for a rate with no transactions.")
+    baseline: Num | None = Field(
+        description="Expected value from the detector's normal reference (tx_count, by day, "
+        "without channel/status filters); `null` otherwise."
+    )
+    lo: Num | None = Field(description="Lower edge of the normal band (95%).")
+    hi: Num | None = Field(description="Upper edge of the normal band (95%).")
+    anomaly_count: int | None = Field(description="Flagged merchant-days (day points only).")
+    is_holiday: bool
+    holiday_name: str | None
+    is_weekend: bool = Field(description="Algerian weekend: Friday and Saturday.")
+
+
+class Timeseries(BaseModel):
+    metric: Metric
+    granularity: Granularity
+    window: Window
+    points: list[TimePoint]
+
+
+BreakdownBy = Literal["channel", "category", "merchant"]
+
+
+class BreakdownRow(BaseModel):
+    key: str
+    label: str
+    tx_count: int
+    amount_sum: Money
+    reject_rate: Ratio
+    anomalies: int | None = Field(description="Flagged merchant-days; `null` for channels.")
+
+
+class Breakdown(BaseModel):
+    by: BreakdownBy
+    window: Window
+    rows: list[BreakdownRow]
+
+
+HealthBand = Literal["critical", "watch", "healthy"]
+Benchmark = Literal["own_history", "network"]
+
+
+class MerchantHealth(BaseModel):
+    health_score: float = Field(description="0-100, see config/triage.yaml `health`.")
+    health_band: HealthBand
+    is_new: bool = Field(description="Fewer own days than `health.new_merchant_days`.")
+    benchmark: Benchmark = Field(
+        description="`network`: scored against the network benchmark (limited own history)."
+    )
+
+
+class MerchantSummary(MerchantHealth):
+    merchant_id: str
+    category: str | None
+    tx_count: int
+    delta_tx_pct: Pct | None = Field(description="vs the previous equal period, in %.")
+    decline_rate: Ratio
+    anomalies: int = Field(description="Flagged days in the window.")
+    last_anomaly_day: date | None = Field(description="Most recent flagged day up to window end.")
+
+
+class Page(BaseModel, Generic[T]):  # noqa: UP046 (project targets Python 3.11)
+    items: list[T]
+    total: int
+    page: int
+    page_size: int
+
+
+class MerchantProfile(BaseModel):
+    merchant_id: str
+    category: str | None
+    first_seen: date
+    last_seen: date
+    is_new_in_test: bool
+    health: MerchantHealth | None = Field(
+        description="`null` when the merchant has no days in the window (not yet onboarded)."
+    )
+    kpis: Kpis
+    channel_mix: dict[str, Ratio] = Field(description="Share of transactions per channel code.")
+
+
+class HeatCell(BaseModel):
+    day: date
+    hour: int
+    tx_count: int
+    declined: int
+
+
+class Hourly(BaseModel):
+    merchant_id: str
+    window: Window
+    cells: list[HeatCell]

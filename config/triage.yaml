@@ -33,3 +33,18 @@ actions:
     owner: Merchant Relations
     action: Ask the merchant why cancellations and refunds increased.
     cause: This is consistent with order problems, customer disputes, or a terminal repeating payments.
+
+# Merchant health score 0-100 (feature #12, landing leaderboard). Computed by the API over the
+# selected window (default: last 7 data days). score = 100 - sum(weight * penalty), each penalty in [0, 1].
+health:
+  weights:                 # must sum to 100
+    decline: 40            # penalty = min(1, decline_rate / decline_rate_cap)
+    stability: 30          # penalty = min(1, mean |n - expected| / expected / stability_cap)
+    anomalies: 30          # penalty = min(1, flagged days / anomaly_days_cap)
+  decline_rate_cap: 0.20   # a 20% declined share (normal p99 is about 20%) gives the full penalty
+  stability_cap: 1.0       # average deviation of 100% from the expected daily count = full penalty
+  anomaly_days_cap: 3
+  bands:                   # lowest score first; label shown in the UI
+    critical: 50           # score < 50
+    watch: 80              # 50 <= score < 80; otherwise "healthy"
+  new_merchant_days: 7     # fewer own days than this -> "New merchant - network benchmark" badge
