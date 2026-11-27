@@ -64,6 +64,20 @@ def test_channel_grouping_when_categories_differ(cfg):
     assert (inc["group_by"], inc["group_value"]) == ("payment_channel", "pos")
 
 
+def test_channel_incident_uses_the_display_label(cfg):
+    ms = [_member("M1", category="Food"), _member("M2", category="Fuel")]
+    (inc,) = build_incidents(
+        ms,
+        _normal_next(ms),
+        D + timedelta(days=5),
+        cfg["incidents"],
+        cfg["actions"],
+        {"pos": "POS terminal"},
+    )
+    assert inc["group_value"] == "pos" and inc["group_label"] == "POS terminal"
+    assert inc["title"].endswith("on channel POS terminal")
+
+
 def test_unrelated_merchants_stay_separate(cfg):
     ms = [
         _member("M1", category="Food", channel="pos"),

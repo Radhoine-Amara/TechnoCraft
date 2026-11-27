@@ -101,6 +101,8 @@ export const fmtTimestamp = (t) => {
   return `${fmtDay(day)} ${time?.slice(0, 5) || ""}`.trim();
 };
 
+// Payment times are local wall-clock values without a timezone: shown as stored, never converted.
+// Use fmtIsoDateTime only for timestamps that carry an offset (runs, operator actions).
 export const fmtIsoDateTime = (iso) => {
   if (!iso) return "—";
   const d = new Date(iso);
@@ -118,6 +120,29 @@ export const fmtIsoDateTime = (iso) => {
 export function sumAnomalies(anomalies = {}) {
   return CRITICALITY_LEVELS.reduce((acc, k) => acc + (anomalies?.[k] ?? 0), 0);
 }
+
+// Evidence fields worth showing, in reading order. Others repeat the page header or are internal.
+export const EVIDENCE_LABELS = {
+  observed_tx: "Transactions that day",
+  expected_tx: "Expected that day",
+  tx_delta: "Difference that day",
+  window_days: "Days in window",
+  window_observed: "Transactions in window",
+  window_expected: "Expected in window",
+  window_delta: "Difference in window",
+  observed_amount: "Typical amount that day",
+  reference_amount: "Usual typical amount",
+  amount_delta: "Amount difference",
+  affected: "Payments affected",
+  rate: "Share that day",
+  usual_rate: "Usual share",
+  channel: "Main channel that day",
+  channel_share: "Share on that channel",
+  rarity: "How rare",
+  history_days: "Days of history",
+  baseline_source: "Compared against",
+  holiday_name: "Public holiday",
+};
 
 export const PHASE_META = {
   ongoing: { tone: "red", label: "Ongoing" },

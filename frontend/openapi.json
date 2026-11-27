@@ -344,6 +344,17 @@
       },
       "Drilldown": {
         "properties": {
+          "date_from": {
+            "description": "First day covered (earlier than `day` for windows).",
+            "format": "date",
+            "title": "Date From",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "title": "Date To",
+            "type": "string"
+          },
           "transactions_query": {
             "description": "GET path listing the underlying transactions.",
             "title": "Transactions Query",
@@ -351,7 +362,9 @@
           }
         },
         "required": [
-          "transactions_query"
+          "transactions_query",
+          "date_from",
+          "date_to"
         ],
         "title": "Drilldown",
         "type": "object"
@@ -588,6 +601,11 @@
             "title": "Group By",
             "type": "string"
           },
+          "group_label": {
+            "description": "`group_value` as display text, e.g. `POS terminal`.",
+            "title": "Group Label",
+            "type": "string"
+          },
           "group_value": {
             "description": "Category, channel code or merchant id.",
             "title": "Group Value",
@@ -677,6 +695,7 @@
           "title",
           "group_by",
           "group_value",
+          "group_label",
           "start_day",
           "end_day",
           "criticality",
@@ -789,6 +808,11 @@
             "title": "Group By",
             "type": "string"
           },
+          "group_label": {
+            "description": "`group_value` as display text, e.g. `POS terminal`.",
+            "title": "Group Label",
+            "type": "string"
+          },
           "group_value": {
             "description": "Category, channel code or merchant id.",
             "title": "Group Value",
@@ -892,6 +916,7 @@
           "title",
           "group_by",
           "group_value",
+          "group_label",
           "start_day",
           "end_day",
           "criticality",

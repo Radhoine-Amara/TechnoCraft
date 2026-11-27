@@ -69,7 +69,7 @@ def merchant_profile(
 ) -> MerchantProfile:
     mf = _for_merchant(con, f, merchant_id)
     row = repo.profile_row(con, merchant_id)
-    summary = repo.summaries(con, mf, _health_cfg(settings))
+    summary = repo.summaries(con, replace(mf, channel=None, status=None), _health_cfg(settings))
     health_keys = ("health_score", "health_band", "is_new", "benchmark")
     return MerchantProfile.model_validate(
         {

@@ -189,7 +189,9 @@ def _incident(
     phase: str,
     cfg: Mapping,
     actions: Mapping,
+    labels: Mapping[str, str],
 ) -> dict:
+    label = labels.get(value, value) if by == "payment_channel" else value
     severity_of = cfg["severity"]
     lowest = min(severity_of.values())
     members = sorted(members, key=lambda m: (m.day, m.merchant_id))
@@ -217,9 +219,10 @@ def _incident(
     start = members[0].day
     return {
         "incident_id": f"INC-{start:%Y%m%d}-{GROUP_TAGS[by]}-{_slug(value)}",
-        "title": _title(by, value, top.signal_label, len(merchants)),
+        "title": _title(by, label, top.signal_label, len(merchants)),
         "group_by": by,
         "group_value": value,
+        "group_label": label,
         "start_day": start,
         "end_day": members[-1].day,
         "status": "Recovered" if phase == "recovered" else "Active",
@@ -263,6 +266,7 @@ def build_incidents(
     last_day: date,
     cfg: Mapping,
     actions: Mapping,
+    channel_labels: Mapping[str, str] | None = None,
 ) -> list[dict]:
     """Group, merge consecutive days, classify recovery and rank. Returns incidents by rank."""
     validate_config(cfg)
@@ -275,6 +279,7 @@ def build_incidents(
             _phase(eps, days, last_day, z),
             cfg,
             actions,
+            channel_labels or {},
         )
         for by, value, eps in _group_episodes(_episodes(members), cfg)
     ]

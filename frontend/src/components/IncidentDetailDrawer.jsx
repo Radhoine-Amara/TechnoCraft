@@ -177,7 +177,7 @@ export default function IncidentDetailDrawer({
 
                 <p className="mt-2 text-xs text-mist">
                   Grouped by {GROUP_BY_LABELS[detail.group_by] || detail.group_by}:{" "}
-                  <strong className="text-slate-100">{detail.group_value}</strong> ·{" "}
+                  <strong className="text-slate-100">{detail.group_label}</strong> ·{" "}
                   {fmtDay(detail.start_day)} – {fmtDay(detail.end_day)} · {detail.n_merchants} merchants ·{" "}
                   {detail.n_member_days} merchant-days
                 </p>

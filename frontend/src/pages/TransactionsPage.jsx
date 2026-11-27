@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDownUp, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { getTransactions, isAbortError, parseTransactionsQuery } from "../api/client";
 import { Badge, ErrorBanner, Panel, Select, Skeleton } from "../components/ui";
-import { fmtIsoDateTime, fmtNum, resolvePeriodBounds } from "../lib/format";
+import { fmtNum, fmtTimestamp, resolvePeriodBounds } from "../lib/format";
 
 const PAGE_SIZE = 25;
 
@@ -155,7 +155,12 @@ export default function TransactionsPage({
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brass/40 bg-brass/10 px-4 py-2.5 text-xs text-amber-100">
           <span>
             Showing drill-down payments for <strong>{effectiveMerchant || "selected anomaly"}</strong>
-            {effectiveFrom ? ` on ${effectiveFrom}` : ""}.
+            {!effectiveFrom
+              ? ""
+              : effectiveTo && effectiveTo !== effectiveFrom
+                ? ` from ${effectiveFrom} to ${effectiveTo}`
+                : ` on ${effectiveFrom}`}
+
           </span>
           <button
             type="button"
@@ -330,7 +335,7 @@ export default function TransactionsPage({
                 {pageData.items.map((tx) => (
                   <tr key={tx.tx_id} className="hover:bg-ink-800/50">
                     <td className="py-2 pr-3 whitespace-nowrap text-xs text-slate-300">
-                      {fmtIsoDateTime(tx.ts)}
+                      {fmtTimestamp(tx.ts)}
                     </td>
                     <td className="py-2 pr-3">
                       <button

@@ -7,6 +7,7 @@ selected by keys that the router has already validated as ``Literal`` values.
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 from urllib.parse import urlencode
 
 import duckdb
@@ -116,7 +117,20 @@ def anomaly(con: duckdb.DuckDBPyConnection, anomaly_id: str) -> dict | None:
         return None
     row = rows[0]
     row["evidence"] = json.loads(row["evidence"]) if row["evidence"] else {}
-    day = row["day"].isoformat()
-    query = urlencode({"merchant_id": row["merchant_id"], "from": day, "to": day})
-    row["drilldown"] = {"transactions_query": f"{API_PREFIX}/transactions?{query}"}
+    row["drilldown"] = _drilldown(row)
     return row
+
+
+def _drilldown(row: dict) -> dict:
+    """The records behind the quoted count: the flagged day, or for a multi-day signal the whole
+    window the explanation talks about (``evidence.window_days``, consecutive days)."""
+    days = int(row["evidence"].get("window_days") or 1)
+    start, end = row["day"] - timedelta(days=days - 1), row["day"]
+    query = urlencode(
+        {"merchant_id": row["merchant_id"], "from": start.isoformat(), "to": end.isoformat()}
+    )
+    return {
+        "transactions_query": f"{API_PREFIX}/transactions?{query}",
+        "date_from": start,
+        "date_to": end,
+    }

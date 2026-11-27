@@ -33,7 +33,8 @@ def get_actions(request: Request) -> ActionStore:
 def _queue(con: duckdb.DuckDBPyConnection, settings: Settings, store: ActionStore) -> list[dict]:
     triage = load_config("triage", settings)
     acked = store.acked()
-    out = repo.queue(con, triage["incidents"], triage["actions"])
+    labels = load_config("cleaning", settings).get("channel_labels", {})
+    out = repo.queue(con, triage["incidents"], triage["actions"], channel_labels=labels)
     for inc in out:
         inc["acked"] = inc["incident_id"] in acked
     return out

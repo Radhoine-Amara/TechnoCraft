@@ -383,7 +383,11 @@ export default function CommandCenter({
 
         <Panel
           title="Merchant health watchlist"
-          subtitle="Lowest health scores first. Select a merchant for detail."
+          subtitle={
+            filters.channel || filters.status
+              ? "Counts show the selected payments only. Health scores cover all of a merchant's activity."
+              : "Lowest health scores first. Select a merchant for detail."
+          }
           className="lg:col-span-2"
           action={
             <button

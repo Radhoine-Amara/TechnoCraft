@@ -39,6 +39,11 @@ FROM hours LEFT JOIN tx USING (day, hour)
 ORDER BY day, hour
 """
 
+_TX_STATS_SQL = """
+SELECT t.merchant_id, count(*), count(*) FILTER (WHERE t.status = 'declined')
+FROM transactions t WHERE {where} GROUP BY 1
+"""
+
 MAX_HEATMAP_DAYS = 31
 SORT_KEYS = ("health", "tx_count", "delta_tx", "decline_rate", "anomalies", "merchant_id")
 
@@ -83,8 +88,12 @@ def _health_fields(age_days: int, source: str | None, score: float, band: str, c
 
 
 def summaries(con: duckdb.DuckDBPyConnection, f: FilterParams, cfg: dict) -> list[dict]:
-    """One summary per merchant with grid rows in the window (channel/status filters ignored:
-    health is a whole-merchant property)."""
+    """One summary per merchant with grid rows in the window.
+
+    Health score, flagged days and badges describe the whole merchant. With a channel or status
+    filter, ``tx_count``, ``delta_tx_pct`` and ``decline_rate`` count only the matching payments,
+    and merchants without any are left out.
+    """
     start, end = overview.resolve_window(con, f)
     ref_start, ref_end = overview.reference_window(start, end)
     where, params = f.with_window(start, end).where("d", has_channel=False)
@@ -106,6 +115,10 @@ def summaries(con: duckdb.DuckDBPyConnection, f: FilterParams, cfg: dict) -> lis
             last_params,
         ).fetchall()
     )
+    selected = previous_selected = None
+    if f.channel is not None or f.status is not None:
+        selected = _tx_stats(con, f.with_window(start, end))
+        previous_selected = _tx_stats(con, f.with_window(ref_start, ref_end))
     out = []
     for mid, category, n, declined, deviation, flagged, age, source in con.execute(
         _SUMMARY_SQL.format(where=where), params
@@ -113,6 +126,12 @@ def summaries(con: duckdb.DuckDBPyConnection, f: FilterParams, cfg: dict) -> lis
         decline_rate = declined / n if n else 0.0
         score, band = health_score(decline_rate, deviation, int(flagged), cfg)
         prev = previous.get(mid)
+        if selected is not None:
+            if mid not in selected:
+                continue
+            n, declined = selected[mid]
+            decline_rate = declined / n
+            prev = previous_selected.get(mid, (0, 0))[0]
         out.append(
             {
                 "merchant_id": mid,
@@ -126,6 +145,13 @@ def summaries(con: duckdb.DuckDBPyConnection, f: FilterParams, cfg: dict) -> lis
             }
         )
     return out
+
+
+def _tx_stats(con: duckdb.DuckDBPyConnection, f: FilterParams) -> dict[str, tuple[int, int]]:
+    """``merchant_id -> (payments, declined)`` for the payments matching every filter."""
+    where, params = f.where("t", has_channel=True)
+    rows = con.execute(_TX_STATS_SQL.format(where=where), params).fetchall()
+    return {mid: (int(n), int(declined)) for mid, n, declined in rows}
 
 
 def sort_and_page(
