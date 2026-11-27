@@ -50,6 +50,16 @@ SIGNAL_LABELS: dict[str, str] = {
     "none": "No unusual activity",
 }
 
+# Reference used for a merchant-day, most specific first (spec #9). "none": the network itself has
+# fewer than reference.min_network_days, so the day is not scored.
+BASELINE_SOURCES: tuple[str, ...] = (
+    "own",
+    "peer_category_channel",
+    "peer_category",
+    "network",
+    "none",
+)
+
 OUTPUT_COLUMNS: tuple[str, ...] = (
     "age_days",
     "n_ref_days",
@@ -166,6 +176,34 @@ class _NetworkState:
         return numerator / self.sum_tx if self.sum_tx > 0 else fallback
 
 
+def _cold_start_prior(
+    merchant: str,
+    category: dict[str, str | None],
+    dominant: dict[str, int | None],
+    own_level: dict[str, float],
+    established: set[str],
+    net_level: float,
+    min_peers: int,
+) -> tuple[float, str]:
+    """Prior level for a merchant with too little own history (spec #9).
+
+    Peers are other *established* merchants (>= reference.min_own_days of clean past days):
+    same category and same dominant channel, else same category, else the whole network. Every
+    input is built from days before the one being scored, so there is no look-ahead. A merchant
+    with no past day has no dominant channel yet and skips the first level.
+    """
+    cat, dom = category.get(merchant), dominant.get(merchant)
+    if cat is not None:
+        same_cat = [p for p in established if p != merchant and category.get(p) == cat]
+        if dom is not None:
+            cc = [own_level[p] for p in same_cat if dominant.get(p) == dom]
+            if len(cc) >= min_peers:
+                return float(np.median(cc)), "peer_category_channel"
+        if len(same_cat) >= min_peers:
+            return float(np.median([own_level[p] for p in same_cat])), "peer_category"
+    return net_level, "network"
+
+
 # --------------------------------------------------------------------------- main loop
 def run_detector(daily: pd.DataFrame, cfg: dict[str, Any], channels: list[str]) -> pd.DataFrame:
     """Score every grid row. ``daily`` comes from :func:`features.build_daily` (+ calendar)."""
@@ -197,6 +235,14 @@ def run_detector(daily: pd.DataFrame, cfg: dict[str, Any], channels: list[str]) 
     lss_a = df["log_amt_sumsq"].to_numpy()
     ch_a = df[ch_cols].to_numpy(dtype=float)
     first_day = df.groupby("merchant_id")["day"].transform("min").to_numpy()
+    min_peers = int(cs_cfg["min_peers"])
+    if min_peers < 1:
+        raise ValueError(f"cold_start.min_peers must be >= 1, got {min_peers}")
+    # category is a static merchant attribute (merchant table); without it peers are skipped
+    category: dict[str, str | None] = {}
+    if "category" in df.columns:
+        for m, c in df.groupby("merchant_id")["category"].first().items():
+            category[m] = c if isinstance(c, str) and c else None
 
     out: dict[str, np.ndarray] = {
         "age_days": ((day_a - first_day) / np.timedelta64(1, "D")).astype(int),
@@ -250,6 +296,18 @@ def run_detector(daily: pd.DataFrame, cfg: dict[str, Any], channels: list[str]) 
             if len(h):
                 own_level[mid_a[i]] = float(np.mean(n_a[h] / w[dow_a[h]]))
         net_level = float(np.median(list(own_level.values()))) if own_level else 0.0
+        # past-only peer inputs: established merchants and each merchant's dominant channel
+        established = {
+            mid_a[i] for i in rows if len(hist_rows[mid_a[i]]) >= ref_cfg["min_own_days"]
+        }
+        dominant: dict[str, int | None] = {
+            mid_a[i]: (
+                int(np.argmax(ch_a[hist_rows[mid_a[i]]].sum(axis=0)))
+                if len(hist_rows[mid_a[i]])
+                else None
+            )
+            for i in rows
+        }
 
         lam_day = np.full(len(rows), np.nan)
         for j, i in enumerate(rows):
@@ -262,8 +320,11 @@ def run_detector(daily: pd.DataFrame, cfg: dict[str, Any], channels: list[str]) 
             if n_own >= ref_cfg["min_own_days"]:
                 base, source = base_own, "own"
             else:
+                prior, source = _cold_start_prior(
+                    m, category, dominant, own_level, established, net_level, min_peers
+                )
                 k = cs_cfg["shrink_k"]
-                base, source = (n_own * base_own + k * net_level) / (n_own + k), "network"
+                base = (n_own * base_own + k * prior) / (n_own + k)
             lam = base * w[dow]
             out["baseline_source"][i] = source
             out["lambda_expected"][i] = lam
