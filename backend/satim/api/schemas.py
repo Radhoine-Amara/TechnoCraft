@@ -546,4 +546,3 @@ class LoginResponse(BaseModel):
     token: str = Field(description="Send as `Authorization: Bearer <token>`.")
     expires_at: datetime
     user: UserInfo
-
