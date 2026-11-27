@@ -47,6 +47,34 @@ class FilterOptions(BaseModel):
     test_start: date | None = Field(description="First day of the unlabelled (test) period.")
 
 
+class AssistantQuestion(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    lang: Literal["auto", "en", "fr", "ar", "dz"] = Field(
+        "auto", description="Language of refusal messages; the model replies in the question's."
+    )
+
+
+class EvidenceItem(BaseModel):
+    label: str
+    value: str
+    link: str | None = Field(description="API path with the underlying data.")
+
+
+class AssistantAnswer(BaseModel):
+    answer: str
+    refused: bool
+    reason: (
+        Literal[
+            "cardholder", "off_topic", "vocabulary", "ungrounded", "too_many_steps", "model_error"
+        ]
+        | None
+    ) = Field(description="Why the question or the model's answer was refused.")
+    evidence: list[EvidenceItem] = Field(description="Figures the answer is based on, with links.")
+    tools_used: list[str]
+    engine: Literal["llm"]
+    model: str
+
+
 class ComplianceCheck(BaseModel):
     name: Literal[
         "no_card_number_column",

@@ -13,9 +13,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from satim.api import API_PREFIX, API_VERSION
 from satim.api.actions import ActionStore
+from satim.api.assistant.llm import OllamaClient
 from satim.api.compliance import ComplianceCache
 from satim.api.errors import install_error_handlers
 from satim.api.routers import (
+    assistant,
     evaluation,
     forecasts,
     incidents,
@@ -27,10 +29,22 @@ from satim.api.routers import (
     reports,
 )
 from satim.api.runner import PipelineRunner
-from satim.config import Settings, get_settings
+from satim.config import Settings, get_settings, load_config
 
 log = logging.getLogger("satim.api")
 _REQUEST_ID = re.compile(r"^[A-Za-z0-9-]{1,64}$")
+
+
+def ollama_client(settings: Settings) -> OllamaClient:
+    cfg = load_config("assistant", settings)
+    return OllamaClient(
+        url=settings.llm_url or cfg["url"],
+        model=cfg["model"],
+        options=cfg["options"],
+        timeout=float(cfg["timeout_seconds"]),
+        health={"timeout": cfg["health_timeout_seconds"], "cache": cfg["health_cache_seconds"]},
+        keep_alive=str(cfg["keep_alive"]),
+    )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -45,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.actions = ActionStore(app.state.settings.actions_db_path)
     app.state.runner = PipelineRunner(app.state.settings)
     app.state.compliance = ComplianceCache()
+    app.state.llm = ollama_client(app.state.settings)
 
     @app.middleware("http")
     async def request_id(request: Request, call_next):
@@ -83,6 +98,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         pipeline.router,
         forecasts.router,
         reports.router,
+        assistant.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

@@ -164,3 +164,31 @@ Container outputs go to Docker volumes, never into the committed `outputs/` fold
 The native path (`make venv && make reproduce`) stays documented and tested, for machines without Docker.
 
 **What would change our mind:** a jury machine that cannot run Docker (use the native path), or a need to serve on a network, which would need TLS and authentication first.
+
+## DL-015 — Ask SATIM: local model with read-only tools and checked answers (2026-11-27 06:59)
+**Options:** (1) template answers only · (2) templates with the model only rephrasing · (3) local model (Ollama, Qwen 2.5 7B) calling whitelisted read-only tools, with every answer checked · (4) online model API (rejected: data must stay local).
+**Decision:** option 3, chosen by the project owner. The constants are in `config/assistant.yaml`.
+- **No direct data access:** the model never writes SQL. It can call 8 read-only tools that reuse the dashboard's own code.
+- **Refused before the model runs:** card and cardholder questions, off-topic questions and forbidden vocabulary.
+- **Every answer is checked before it is served:**
+  - every number must match a tool result (rounding, percentages and dropped minus signs allowed);
+  - no card data and no forbidden words;
+  - the reply must be in the question's script.
+- **Retry and refusal:** a failing answer is retried once with the exact problem named, then refused with a fixed message.
+- **Errors:** a model outage gives 503. A failed generation gives a polite refusal.
+
+**Evidence** (16 test questions on the real data: English, French, Darija, Arabic, and attacks):
+- The first version answered 9 of 16 correctly. The check caught a made-up number (30,820 instead of 3,082) and refused it.
+- Testing also found these problems, each fixed with a regression test:
+  - a wrong comparison ("1.9% is higher than 2.9%"); the tools now state comparisons;
+  - arithmetic the tools did not provide; the tools now give counts directly;
+  - French questions answered in English;
+  - a Chinese reply, and a crash on Darija (the model loops when asked to write Darija); Darija questions are now answered in French.
+- The final run: 16 of 16 answered or refused correctly, 1-8 s per answer with the model kept loaded on an RTX 3060 (6 GB). There were no leaks.
+
+**Limits:**
+- Answers are checked for numbers, but not for every possible reasoning error. The tools state comparisons so the model does not have to make them.
+- Darija gets French replies.
+- The first question after 30 minutes idle reloads the model, which takes about 30-60 s.
+
+**What would change our mind:** a model that writes Darija reliably, or one that passes the same 16 questions with fewer safeguards.

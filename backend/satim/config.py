@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     config_dir: Path = REPO_ROOT / "config"
     # Operator acknowledgements and notes: SQLite, separate from the read-only DuckDB.
     actions_db_path: Path = REPO_ROOT / "data" / "processed" / "operator_actions.sqlite"
+    # Local model server for Ask SATIM; None = the url in config/assistant.yaml.
+    llm_url: str | None = None
     pan_secret: str = Field(min_length=1)
     seed: int = 42
     # API (NFR-10): CORS limited to the UI origins (Vite dev server, nginx in Docker).

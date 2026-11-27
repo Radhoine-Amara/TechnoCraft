@@ -14,15 +14,16 @@ router = APIRouter(tags=["meta"])
 
 
 @router.get("/health", response_model=Health, summary="Liveness, database and assistant status")
-def health(settings: Settings = Depends(get_app_settings)) -> Health:
+def health(request: Request, settings: Settings = Depends(get_app_settings)) -> Health:
+    llm = "up" if request.app.state.llm.available() else "down"
     if not settings.db_path.is_file():
-        return Health(status="degraded", db="missing", db_run_id=None, llm="disabled")
+        return Health(status="degraded", db="missing", db_run_id=None, llm=llm)
     con = duckdb.connect(str(settings.db_path), read_only=True)
     try:
         run_id = repo.latest_run_id(con)
     finally:
         con.close()
-    return Health(status="ok", db="ok", db_run_id=run_id, llm="disabled")
+    return Health(status="ok", db="ok", db_run_id=run_id, llm=llm)
 
 
 @router.get(
