@@ -39,8 +39,8 @@ Conventions used by every endpoint:
 | `GET /model/report` | a, **live** | `{threshold, models:[{name, split, precision, recall, f1, fpr, pr_auc, episode_precision_overlap, episode_precision_strict}], flag_rate_train, flag_rate_test}` |
 | `GET /data-quality` | a, **live** | `{rows_in, rows_out, issues:[{issue_type, action, count}]}` |
 | `GET /export/predictions` | a, **live** | `text/csv`: exactly the committed `y_pred_anomalies.csv` |
-| `GET /incidents` | b | ranked list, see "Incident" below |
-| `GET /incidents/{id}` | b | incident + `members[]` (anomaly summaries) + `timeline[]` + `actions[]` |
+| `GET /incidents` | b, **live** | page of incidents in rank order, see "Incident" below. Filters: `status`, `criticality`, `group_by`, `from`/`to` (overlap), `merchant_id`, `category` |
+| `GET /incidents/{id}` | b, **live** | incident + `members[]` + `timeline[]`. `actions[]` comes with the operator-actions PR |
 | `POST /incidents/{id}/actions` | b | body `{action: "ack"\|"note", note?}` → `201 {id, at}`. Stored in SQLite, never in DuckDB. |
 | `GET /pipeline/runs`, `POST /pipeline/runs` | b | registry / `202 {run_id}`. A second run while one is in progress → `409` |
 | `GET /forecasts?merchant_id=` | c | `{merchant_id, model, interval_level, history[], forecast:[{day, yhat, lo, hi, is_holiday, holiday_name}]}` (7 rows) |
@@ -53,10 +53,20 @@ Conventions used by every endpoint:
 ```text
 incident_id, rank (1..N, no gaps, no ties), priority_score,
 priority_components { impact_dzd_at_risk, severity, confidence, urgency, actionability },
-status: Active | Recovered, acked: bool,
-group_by: payment_channel | merchant_category, group_value, day, start_day, end_day,
-n_merchants, criticality, owner_team, first_action, title
+status: Active | Recovered, phase: ongoing | recovering | recovered,
+acked: bool                      <- added with operator actions
+group_by: merchant_category | payment_channel | merchant, group_value, start_day, end_day,
+n_merchants, n_member_days, merchants[], categories[],
+criticality, signal_type, owner_team, first_action, title
+detail only: members[{anomaly_id, merchant_id, day, category, signal_type, signal_label,
+             criticality, anomaly_score, observed_tx, expected_tx, impact_dzd}],
+             timeline[{day, n_merchants, observed_tx, expected_tx}]
 ```
+Changes from the planned shape: `day` was dropped (an incident spans `start_day`..`end_day`), `group_by`
+gained `merchant` for single-merchant incidents, and `phase` was added to tell "recovering" from
+"ongoing" (both are `Active`).
+- `rank` is the position in the **whole** queue. Filters select from the queue without re-ranking, so a
+  filtered list can show ranks 2, 5, 9.
 `priority_score = impact_dzd_at_risk × severity × confidence × urgency × actionability`.
 - `urgency` and `actionability` are always in [0.5, 1.0], so neither can zero out an incident.
 - Ties are broken by impact (descending), then `start_day` (descending), then `incident_id` (ascending).

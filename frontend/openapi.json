@@ -490,6 +490,401 @@
         "title": "Hourly",
         "type": "object"
       },
+      "Incident": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "criticality": {
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Criticality",
+            "type": "string"
+          },
+          "end_day": {
+            "format": "date",
+            "title": "End Day",
+            "type": "string"
+          },
+          "first_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Action"
+          },
+          "group_by": {
+            "enum": [
+              "merchant_category",
+              "payment_channel",
+              "merchant"
+            ],
+            "title": "Group By",
+            "type": "string"
+          },
+          "group_value": {
+            "description": "Category, channel code or merchant id.",
+            "title": "Group Value",
+            "type": "string"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "merchants": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Merchants",
+            "type": "array"
+          },
+          "n_member_days": {
+            "title": "N Member Days",
+            "type": "integer"
+          },
+          "n_merchants": {
+            "title": "N Merchants",
+            "type": "integer"
+          },
+          "owner_team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Team"
+          },
+          "phase": {
+            "enum": [
+              "ongoing",
+              "recovering",
+              "recovered"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "priority_components": {
+            "$ref": "#/components/schemas/PriorityComponents"
+          },
+          "priority_score": {
+            "title": "Priority Score",
+            "type": "number"
+          },
+          "rank": {
+            "description": "Position in the full queue, 1 = handle first. Kept when filtered.",
+            "title": "Rank",
+            "type": "integer"
+          },
+          "signal_type": {
+            "title": "Signal Type",
+            "type": "string"
+          },
+          "start_day": {
+            "format": "date",
+            "title": "Start Day",
+            "type": "string"
+          },
+          "status": {
+            "description": "`Recovered` once the day after the last flagged day is back to normal.",
+            "enum": [
+              "Active",
+              "Recovered"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "incident_id",
+          "rank",
+          "priority_score",
+          "priority_components",
+          "status",
+          "phase",
+          "title",
+          "group_by",
+          "group_value",
+          "start_day",
+          "end_day",
+          "criticality",
+          "signal_type",
+          "owner_team",
+          "first_action",
+          "n_merchants",
+          "n_member_days",
+          "merchants",
+          "categories"
+        ],
+        "title": "Incident",
+        "type": "object"
+      },
+      "IncidentDetail": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "criticality": {
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Criticality",
+            "type": "string"
+          },
+          "end_day": {
+            "format": "date",
+            "title": "End Day",
+            "type": "string"
+          },
+          "first_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Action"
+          },
+          "group_by": {
+            "enum": [
+              "merchant_category",
+              "payment_channel",
+              "merchant"
+            ],
+            "title": "Group By",
+            "type": "string"
+          },
+          "group_value": {
+            "description": "Category, channel code or merchant id.",
+            "title": "Group Value",
+            "type": "string"
+          },
+          "incident_id": {
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/IncidentMember"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "merchants": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Merchants",
+            "type": "array"
+          },
+          "n_member_days": {
+            "title": "N Member Days",
+            "type": "integer"
+          },
+          "n_merchants": {
+            "title": "N Merchants",
+            "type": "integer"
+          },
+          "owner_team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Team"
+          },
+          "phase": {
+            "enum": [
+              "ongoing",
+              "recovering",
+              "recovered"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "priority_components": {
+            "$ref": "#/components/schemas/PriorityComponents"
+          },
+          "priority_score": {
+            "title": "Priority Score",
+            "type": "number"
+          },
+          "rank": {
+            "description": "Position in the full queue, 1 = handle first. Kept when filtered.",
+            "title": "Rank",
+            "type": "integer"
+          },
+          "signal_type": {
+            "title": "Signal Type",
+            "type": "string"
+          },
+          "start_day": {
+            "format": "date",
+            "title": "Start Day",
+            "type": "string"
+          },
+          "status": {
+            "description": "`Recovered` once the day after the last flagged day is back to normal.",
+            "enum": [
+              "Active",
+              "Recovered"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineDay"
+            },
+            "title": "Timeline",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "incident_id",
+          "rank",
+          "priority_score",
+          "priority_components",
+          "status",
+          "phase",
+          "title",
+          "group_by",
+          "group_value",
+          "start_day",
+          "end_day",
+          "criticality",
+          "signal_type",
+          "owner_team",
+          "first_action",
+          "n_merchants",
+          "n_member_days",
+          "merchants",
+          "categories",
+          "members",
+          "timeline"
+        ],
+        "title": "IncidentDetail",
+        "type": "object"
+      },
+      "IncidentMember": {
+        "properties": {
+          "anomaly_id": {
+            "description": "Open with GET /anomalies/{anomaly_id}.",
+            "title": "Anomaly Id",
+            "type": "string"
+          },
+          "anomaly_score": {
+            "title": "Anomaly Score",
+            "type": "number"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "criticality": {
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Criticality",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "expected_tx": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Tx"
+          },
+          "impact_dzd": {
+            "title": "Impact Dzd",
+            "type": "number"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "observed_tx": {
+            "title": "Observed Tx",
+            "type": "integer"
+          },
+          "signal_label": {
+            "title": "Signal Label",
+            "type": "string"
+          },
+          "signal_type": {
+            "title": "Signal Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "anomaly_id",
+          "merchant_id",
+          "day",
+          "category",
+          "signal_type",
+          "signal_label",
+          "criticality",
+          "anomaly_score",
+          "observed_tx",
+          "expected_tx",
+          "impact_dzd"
+        ],
+        "title": "IncidentMember",
+        "type": "object"
+      },
       "Kpis": {
         "properties": {
           "active_merchants": {
@@ -1124,6 +1519,37 @@
         "title": "Page[AnomalySummary]",
         "type": "object"
       },
+      "Page_Incident_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Incident"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[Incident]",
+        "type": "object"
+      },
       "Page_MerchantSummary_": {
         "properties": {
           "items": {
@@ -1184,6 +1610,45 @@
           "page_size"
         ],
         "title": "Page[Transaction]",
+        "type": "object"
+      },
+      "PriorityComponents": {
+        "description": "`priority_score` is the product of these five factors (DL-010, config/triage.yaml).",
+        "properties": {
+          "actionability": {
+            "description": "One owner 1.0, several 0.75, unknown 0.5.",
+            "title": "Actionability",
+            "type": "number"
+          },
+          "confidence": {
+            "description": "Mean member anomaly_score (floored).",
+            "title": "Confidence",
+            "type": "number"
+          },
+          "impact_dzd_at_risk": {
+            "description": "DZD departing from normal (missing, extra-declined, extra-reversed or unexplained transactions at the reference ticket), floored so it is never 0.",
+            "title": "Impact Dzd At Risk",
+            "type": "number"
+          },
+          "severity": {
+            "description": "Highest member criticality: Critical 1 ... Low 0.25.",
+            "title": "Severity",
+            "type": "number"
+          },
+          "urgency": {
+            "description": "ongoing 1.0, recovering 0.75, recovered 0.5.",
+            "title": "Urgency",
+            "type": "number"
+          }
+        },
+        "required": [
+          "impact_dzd_at_risk",
+          "severity",
+          "confidence",
+          "urgency",
+          "actionability"
+        ],
+        "title": "PriorityComponents",
         "type": "object"
       },
       "QualityIssue": {
@@ -1311,6 +1776,35 @@
           "is_weekend"
         ],
         "title": "TimePoint",
+        "type": "object"
+      },
+      "TimelineDay": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "expected_tx": {
+            "title": "Expected Tx",
+            "type": "number"
+          },
+          "n_merchants": {
+            "title": "N Merchants",
+            "type": "integer"
+          },
+          "observed_tx": {
+            "title": "Observed Tx",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "n_merchants",
+          "observed_tx",
+          "expected_tx"
+        ],
+        "title": "TimelineDay",
         "type": "object"
       },
       "Timeseries": {
@@ -1857,6 +2351,260 @@
         "summary": "Liveness, database and assistant status",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/api/v1/incidents": {
+      "get": {
+        "description": "Ranks are computed on the whole queue; filters select from it without re-ranking. `channel` and `status` (transaction) filters do not apply.",
+        "operationId": "list_incidents_api_v1_incidents_get",
+        "parameters": [
+          {
+            "description": "Status code, e.g. `declined`.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Status code, e.g. `declined`.",
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "criticality",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "Critical",
+                    "High",
+                    "Medium",
+                    "Low"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Criticality"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "merchant_category",
+                    "payment_channel",
+                    "merchant"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group By"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 100000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Repeatable merchant id filter.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "description": "Repeatable merchant id filter.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Merchant Id",
+              "type": "array"
+            }
+          },
+          {
+            "description": "First day (inclusive).",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (inclusive).",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Last day (inclusive).",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day (inclusive).",
+              "title": "To"
+            }
+          },
+          {
+            "description": "Merchant category (see /meta/filters).",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Merchant category (see /meta/filters).",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Channel code, e.g. `pos`.",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Channel code, e.g. `pos`.",
+              "title": "Channel"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Incident_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ranked triage queue: what to handle first",
+        "tags": [
+          "incidents"
+        ]
+      }
+    },
+    "/api/v1/incidents/{incident_id}": {
+      "get": {
+        "operationId": "get_incident_api_v1_incidents__incident_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "pattern": "^INC-[0-9]{8}-[a-z]+-[a-z0-9-]+$",
+              "title": "Incident Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Incident with members",
+        "tags": [
+          "incidents"
         ]
       }
     },
