@@ -21,17 +21,7 @@ import {
 } from "../api/client";
 import { Badge, ErrorBanner, Panel, Select, Skeleton } from "../components/ui";
 import { useAuth } from "../context/useAuth";
-import { fmtIsoDateTime } from "../lib/format";
-
-const DEFAULT_CATEGORIES = [
-  "telecom",
-  "electronics",
-  "food",
-  "groceries",
-  "health",
-  "retail",
-  "travel",
-];
+import { categoryNames, fmtIsoDateTime } from "../lib/format";
 
 const DELIVERY_STATUS_TONE = {
   sent: "green",
@@ -44,7 +34,7 @@ export default function NotificationsPage({ filterState }) {
   const canAccess = isSupervisor || isManager;
 
   const categories = useMemo(
-    () => filterState?.data?.categories || DEFAULT_CATEGORIES,
+    () => categoryNames(filterState?.data?.categories),
     [filterState]
   );
 

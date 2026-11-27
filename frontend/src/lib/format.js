@@ -214,3 +214,11 @@ export const GROUP_BY_LABELS = {
   payment_channel: "Channel",
   merchant: "Merchant",
 };
+
+/**
+ * Category names from GET /meta/filters, which sends `{value, label}` objects.
+ * Plain strings are accepted too. Until the filters load, the list is empty.
+ */
+export function categoryNames(list) {
+  return (list || []).map((c) => (typeof c === "string" ? c : c?.value)).filter(Boolean);
+}

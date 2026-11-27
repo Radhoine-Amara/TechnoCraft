@@ -19,7 +19,7 @@ import {
 } from "../api/client";
 import { Badge, ErrorBanner, Panel, Select, Skeleton } from "../components/ui";
 import { useAuth } from "../context/useAuth";
-import { daysBetween, fmtDay, fmtIsoDateTime } from "../lib/format";
+import { categoryNames, daysBetween, fmtDay, fmtIsoDateTime } from "../lib/format";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -529,15 +529,7 @@ export default function CalendarPage({ filterState, onRetryMeta }) {
   });
 
   const meta = filterState?.data;
-  const categories = meta?.categories || [
-    "telecom",
-    "electronics",
-    "food",
-    "groceries",
-    "health",
-    "retail",
-    "travel",
-  ];
+  const categories = useMemo(() => categoryNames(meta?.categories), [meta]);
   const merchants = useMemo(() => meta?.merchants || [], [meta]);
   const merchantCategoryMap = useMemo(
     () => new Map(merchants.map((m) => [m.merchant_id, m.category])),
