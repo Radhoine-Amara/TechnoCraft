@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import csv
 import hmac
+import io
 from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.security import APIKeyHeader
 
 from satim.api.accounts import Accounts, User
@@ -18,10 +21,12 @@ from satim.api.schemas import (
     LiveMerchants,
     LiveStatus,
     LiveTransaction,
+    LiveUploadResult,
     Page,
 )
 from satim.api.security import get_accounts, require_supervisor
 from satim.live.service import LiveService, NothingToClose
+from satim.pipeline.ingest import TX_COLUMNS
 
 router = APIRouter(prefix="/live", tags=["live"])
 alerts_router = APIRouter(prefix="/alerts", tags=["live"])
@@ -147,3 +152,56 @@ def ack_alert(
     if not live.store.ack(alert_id):
         raise HTTPException(404, f"Alert {alert_id} not found.")
     return AlertAck(alert_id=alert_id, at=datetime.now(UTC))
+
+
+def _csv_rows(data: bytes) -> list[dict[str, str]]:
+    """Rows of an uploaded file with the official columns. Errors never quote the content."""
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise HTTPException(422, "The file must be UTF-8 text (CSV).") from None
+    reader = csv.DictReader(io.StringIO(text))
+    missing = [c for c in TX_COLUMNS if c not in (reader.fieldnames or [])]
+    if missing:
+        raise HTTPException(422, f"The file lacks the official columns: {', '.join(missing)}.")
+    rows = [{c: r[c] or "" for c in TX_COLUMNS} for r in reader]
+    if not rows:
+        raise HTTPException(422, "The file has no payment rows.")
+    return rows
+
+
+@router.post(
+    "/upload",
+    response_model=LiveUploadResult,
+    status_code=202,
+    summary="Upload a CSV of payments as live data (supervisor)",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"text/csv": {"schema": {"type": "string"}}},
+            "description": "The seven official columns; `row` counts data lines from 0.",
+        }
+    },
+    responses={
+        413: {"description": "File larger than `max_upload_bytes`."},
+        422: {"description": "Not UTF-8, no rows, or missing official columns."},
+    },
+)
+async def upload(
+    request: Request,
+    user: User = Depends(require_supervisor),
+    accounts: Accounts = Depends(get_accounts),
+    live: LiveService = Depends(get_live),
+) -> LiveUploadResult:
+    limit = int(live.cfg["max_upload_bytes"])
+    if int(request.headers.get("content-length") or 0) > limit:
+        raise HTTPException(413, f"The file is larger than {limit} bytes.")
+    data = await request.body()
+    if len(data) > limit:
+        raise HTTPException(413, f"The file is larger than {limit} bytes.")
+    rows = _csv_rows(data)
+    before = live.store.last_seq()
+    result = await run_in_threadpool(live.receive, rows)
+    new_alerts = len(live.store.alerts(before, "all", 100_000)[0])
+    accounts.record(user, "live_upload", f"{len(rows)} rows, {result['accepted']} accepted")
+    return LiveUploadResult.model_validate(result | {"new_alerts": new_alerts})

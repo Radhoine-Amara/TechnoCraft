@@ -2265,6 +2265,47 @@
         "title": "LiveTransaction",
         "type": "object"
       },
+      "LiveUploadResult": {
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "current_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest live day received.",
+            "title": "Current Day"
+          },
+          "new_alerts": {
+            "description": "Alerts created or changed by this upload.",
+            "title": "New Alerts",
+            "type": "integer"
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/LiveRejected"
+            },
+            "title": "Rejected",
+            "type": "array"
+          }
+        },
+        "required": [
+          "accepted",
+          "rejected",
+          "current_day",
+          "new_alerts"
+        ],
+        "title": "LiveUploadResult",
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "password": {
@@ -4989,6 +5030,49 @@
           }
         ],
         "summary": "Receive live payments (the sending system's key)",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/live/upload": {
+      "post": {
+        "operationId": "upload_api_v1_live_upload_post",
+        "requestBody": {
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "The seven official columns; `row` counts data lines from 0.",
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveUploadResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "413": {
+            "description": "File larger than `max_upload_bytes`."
+          },
+          "422": {
+            "description": "Not UTF-8, no rows, or missing official columns."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload a CSV of payments as live data (supervisor)",
         "tags": [
           "live"
         ]

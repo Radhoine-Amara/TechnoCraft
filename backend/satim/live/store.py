@@ -304,6 +304,11 @@ class LiveStore:
             cur = con.execute("UPDATE live_alerts SET acked = 1 WHERE alert_id = ?", [alert_id])
             return cur.rowcount == 1
 
+    def last_seq(self) -> int:
+        with closing(self._connect()) as con:
+            (n,) = con.execute("SELECT coalesce(max(seq), 0) FROM live_alerts").fetchone()
+        return n
+
     def open_alerts(self) -> int:
         with closing(self._connect()) as con:
             (n,) = con.execute(
