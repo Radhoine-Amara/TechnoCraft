@@ -18,6 +18,8 @@ TABLES: tuple[str, ...] = (
     "anomaly_scores",
     "anomaly_explanations",
     "model_metrics",
+    "forecasts",
+    "forecast_backtest",
 )
 FORBIDDEN_COLUMNS = ("masked_pan",)
 

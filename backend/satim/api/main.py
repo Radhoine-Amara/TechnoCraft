@@ -16,12 +16,14 @@ from satim.api.actions import ActionStore
 from satim.api.errors import install_error_handlers
 from satim.api.routers import (
     evaluation,
+    forecasts,
     incidents,
     merchants,
     meta,
     overview,
     pipeline,
     records,
+    reports,
 )
 from satim.api.runner import PipelineRunner
 from satim.config import Settings, get_settings
@@ -77,6 +79,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         evaluation.router,
         incidents.router,
         pipeline.router,
+        forecasts.router,
+        reports.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

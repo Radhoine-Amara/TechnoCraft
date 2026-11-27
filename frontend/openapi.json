@@ -232,6 +232,144 @@
         "title": "AnomalySummary",
         "type": "object"
       },
+      "Backtest": {
+        "properties": {
+          "all_merchants": {
+            "$ref": "#/components/schemas/BacktestRow"
+          },
+          "network": {
+            "$ref": "#/components/schemas/BacktestRow"
+          },
+          "rows": {
+            "description": "One per merchant.",
+            "items": {
+              "$ref": "#/components/schemas/BacktestRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "network",
+          "all_merchants",
+          "rows"
+        ],
+        "title": "Backtest",
+        "type": "object"
+      },
+      "BacktestRow": {
+        "properties": {
+          "baseline_mape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Seasonal-naive on the same days.",
+            "title": "Baseline Mape"
+          },
+          "baseline_wape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Wape"
+          },
+          "coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of days inside the interval.",
+            "title": "Coverage"
+          },
+          "mape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean absolute % error over days with activity.",
+            "title": "Mape"
+          },
+          "mape_excluded_days": {
+            "description": "Zero-activity days left out of MAPE.",
+            "title": "Mape Excluded Days",
+            "type": "integer"
+          },
+          "merchant_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` for the network and pooled rows.",
+            "title": "Merchant Id"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "enum": [
+                  "holt_winters",
+                  "seasonal_naive"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "n_days": {
+            "description": "Days forecast in the rolling-origin backtest.",
+            "title": "N Days",
+            "type": "integer"
+          },
+          "wape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total absolute error / total activity, in %.",
+            "title": "Wape"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "model",
+          "n_days",
+          "mape",
+          "mape_excluded_days",
+          "wape",
+          "coverage",
+          "baseline_mape",
+          "baseline_wape"
+        ],
+        "title": "BacktestRow",
+        "type": "object"
+      },
       "Breakdown": {
         "properties": {
           "by": {
@@ -306,6 +444,95 @@
           "anomalies"
         ],
         "title": "BreakdownRow",
+        "type": "object"
+      },
+      "BriefEvidence": {
+        "properties": {
+          "anomaly_id": {
+            "title": "Anomaly Id",
+            "type": "string"
+          },
+          "criticality": {
+            "enum": [
+              "Critical",
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "title": "Criticality",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "owner_team": {
+            "title": "Owner Team",
+            "type": "string"
+          },
+          "recommended_action": {
+            "title": "Recommended Action",
+            "type": "string"
+          },
+          "signal_label": {
+            "title": "Signal Label",
+            "type": "string"
+          },
+          "transactions_query": {
+            "title": "Transactions Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "anomaly_id",
+          "day",
+          "signal_label",
+          "criticality",
+          "explanation",
+          "recommended_action",
+          "owner_team",
+          "transactions_query"
+        ],
+        "title": "BriefEvidence",
+        "type": "object"
+      },
+      "BriefSection": {
+        "properties": {
+          "id": {
+            "enum": [
+              "overview",
+              "anomalies",
+              "incidents",
+              "outlook",
+              "notes"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "description": "Ready-to-print sentences.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "items"
+        ],
+        "title": "BriefSection",
         "type": "object"
       },
       "DataQuality": {
@@ -435,6 +662,121 @@
         "title": "FilterOptions",
         "type": "object"
       },
+      "Forecast": {
+        "properties": {
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why `seasonal_naive` was used: short_history, constant_series, fit_failed.",
+            "title": "Fallback Reason"
+          },
+          "forecast": {
+            "description": "The 7 days after the data ends.",
+            "items": {
+              "$ref": "#/components/schemas/ForecastDay"
+            },
+            "title": "Forecast",
+            "type": "array"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryDay"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "interval_level": {
+            "description": "0.9 = 90% prediction interval.",
+            "title": "Interval Level",
+            "type": "number"
+          },
+          "merchant_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`null` for the network total.",
+            "title": "Merchant Id"
+          },
+          "model": {
+            "enum": [
+              "holt_winters",
+              "seasonal_naive"
+            ],
+            "title": "Model",
+            "type": "string"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "model",
+          "fallback_reason",
+          "interval_level",
+          "history",
+          "forecast"
+        ],
+        "title": "Forecast",
+        "type": "object"
+      },
+      "ForecastDay": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "hi": {
+            "description": "Upper edge of the prediction interval.",
+            "title": "Hi",
+            "type": "number"
+          },
+          "holiday_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holiday Name"
+          },
+          "is_holiday": {
+            "title": "Is Holiday",
+            "type": "boolean"
+          },
+          "lo": {
+            "description": "Lower edge of the prediction interval.",
+            "title": "Lo",
+            "type": "number"
+          },
+          "yhat": {
+            "description": "Expected transactions.",
+            "title": "Yhat",
+            "type": "number"
+          }
+        },
+        "required": [
+          "day",
+          "yhat",
+          "lo",
+          "hi",
+          "is_holiday",
+          "holiday_name"
+        ],
+        "title": "ForecastDay",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -525,6 +867,37 @@
           "declined"
         ],
         "title": "HeatCell",
+        "type": "object"
+      },
+      "HistoryDay": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "is_anomaly": {
+            "description": "Flagged day (always false for the network total).",
+            "title": "Is Anomaly",
+            "type": "boolean"
+          },
+          "is_holiday": {
+            "title": "Is Holiday",
+            "type": "boolean"
+          },
+          "value": {
+            "description": "Observed transactions.",
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "value",
+          "is_anomaly",
+          "is_holiday"
+        ],
+        "title": "HistoryDay",
         "type": "object"
       },
       "Hourly": {
@@ -1110,6 +1483,75 @@
           "anomalies"
         ],
         "title": "Kpis",
+        "type": "object"
+      },
+      "MerchantBrief": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "evidence": {
+            "description": "Flagged days, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/BriefEvidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "generated_at": {
+            "description": "UTC timestamp, ISO 8601.",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "incidents": {
+            "items": {
+              "$ref": "#/components/schemas/Incident"
+            },
+            "title": "Incidents",
+            "type": "array"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/Kpis"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          },
+          "outlook": {
+            "$ref": "#/components/schemas/Forecast"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/BriefSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "window": {
+            "$ref": "#/components/schemas/Window",
+            "description": "The last 30 data days."
+          }
+        },
+        "required": [
+          "merchant_id",
+          "category",
+          "generated_at",
+          "window",
+          "sections",
+          "kpis",
+          "incidents",
+          "evidence",
+          "outlook"
+        ],
+        "title": "MerchantBrief",
         "type": "object"
       },
       "MerchantHealth": {
@@ -2584,6 +3026,93 @@
         "summary": "Download the submission file exactly as the pipeline wrote it",
         "tags": [
           "evaluation"
+        ]
+      }
+    },
+    "/api/v1/forecasts": {
+      "get": {
+        "operationId": "get_forecast_api_v1_forecasts_get",
+        "parameters": [
+          {
+            "description": "Omit for the network.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Omit for the network.",
+              "title": "Merchant Id"
+            }
+          },
+          {
+            "description": "Observed days to return with it.",
+            "in": "query",
+            "name": "history_days",
+            "required": false,
+            "schema": {
+              "default": 28,
+              "description": "Observed days to return with it.",
+              "maximum": 90,
+              "minimum": 1,
+              "title": "History Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forecast"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Seven-day outlook with a 90% interval (network total, or one merchant)",
+        "tags": [
+          "forecasts"
+        ]
+      }
+    },
+    "/api/v1/forecasts/backtest": {
+      "get": {
+        "operationId": "get_backtest_api_v1_forecasts_backtest_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Backtest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rolling-origin accuracy against the seasonal-naive baseline",
+        "tags": [
+          "forecasts"
         ]
       }
     },
@@ -4135,6 +4664,51 @@
         "summary": "Start a pipeline run in the background (one at a time)",
         "tags": [
           "pipeline"
+        ]
+      }
+    },
+    "/api/v1/reports/merchant-brief/{merchant_id}": {
+      "get": {
+        "operationId": "merchant_brief_api_v1_reports_merchant_brief__merchant_id__get",
+        "parameters": [
+          {
+            "description": "Merchant id, e.g. `MER-1000`.",
+            "in": "path",
+            "name": "merchant_id",
+            "required": true,
+            "schema": {
+              "description": "Merchant id, e.g. `MER-1000`.",
+              "maxLength": 40,
+              "title": "Merchant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantBrief"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "30-day merchant report as structured data (for the PDF export)",
+        "tags": [
+          "reports"
         ]
       }
     },

@@ -30,7 +30,9 @@ def get_actions(request: Request) -> ActionStore:
     return request.app.state.actions
 
 
-def _queue(con: duckdb.DuckDBPyConnection, settings: Settings, store: ActionStore) -> list[dict]:
+def ranked_queue(
+    con: duckdb.DuckDBPyConnection, settings: Settings, store: ActionStore
+) -> list[dict]:
     triage = load_config("triage", settings)
     acked = store.acked()
     labels = load_config("cleaning", settings).get("channel_labels", {})
@@ -65,7 +67,7 @@ def list_incidents(
     settings: Settings = Depends(get_app_settings),
     store: ActionStore = Depends(get_actions),
 ) -> Page[Incident]:
-    items = repo.select(_queue(con, settings, store), f, status, criticality, group_by)
+    items = repo.select(ranked_queue(con, settings, store), f, status, criticality, group_by)
     start = (page - 1) * page_size
     return Page[Incident].model_validate(
         {
@@ -84,7 +86,7 @@ def get_incident(
     settings: Settings = Depends(get_app_settings),
     store: ActionStore = Depends(get_actions),
 ) -> IncidentDetail:
-    inc = _find(_queue(con, settings, store), incident_id)
+    inc = _find(ranked_queue(con, settings, store), incident_id)
     return IncidentDetail.model_validate(
         {**inc, "timeline": repo.timeline(inc), "actions": store.for_incident(incident_id)}
     )
@@ -109,5 +111,5 @@ def add_action(
     # The refused text is not echoed back or logged.
     if body.note and (contains_pan(body.note) or find_forbidden(body.note)):
         raise HTTPException(422, "The note contains a card number or wording that is not allowed.")
-    _find(_queue(con, settings, store), incident_id)
+    _find(ranked_queue(con, settings, store), incident_id)
     return ActionCreated.model_validate(store.add(incident_id, body.action, body.note))

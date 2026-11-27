@@ -329,6 +329,83 @@ class PipelineRuns(BaseModel):
     runs: list[PipelineRun] = Field(description="Run stored in the served database.")
 
 
+ForecastModel = Literal["holt_winters", "seasonal_naive"]
+
+
+class HistoryDay(BaseModel):
+    day: date
+    value: int = Field(description="Observed transactions.")
+    is_anomaly: bool = Field(description="Flagged day (always false for the network total).")
+    is_holiday: bool
+
+
+class ForecastDay(BaseModel):
+    day: date
+    yhat: Num = Field(description="Expected transactions.")
+    lo: Num = Field(description="Lower edge of the prediction interval.")
+    hi: Num = Field(description="Upper edge of the prediction interval.")
+    is_holiday: bool
+    holiday_name: str | None
+
+
+class Forecast(BaseModel):
+    merchant_id: str | None = Field(description="`null` for the network total.")
+    model: ForecastModel
+    fallback_reason: str | None = Field(
+        description="Why `seasonal_naive` was used: short_history, constant_series, fit_failed."
+    )
+    interval_level: Ratio = Field(description="0.9 = 90% prediction interval.")
+    history: list[HistoryDay]
+    forecast: list[ForecastDay] = Field(description="The 7 days after the data ends.")
+
+
+class BacktestRow(BaseModel):
+    merchant_id: str | None = Field(description="`null` for the network and pooled rows.")
+    model: ForecastModel | None
+    n_days: int = Field(description="Days forecast in the rolling-origin backtest.")
+    mape: Pct | None = Field(description="Mean absolute % error over days with activity.")
+    mape_excluded_days: int = Field(description="Zero-activity days left out of MAPE.")
+    wape: Pct | None = Field(description="Total absolute error / total activity, in %.")
+    coverage: Ratio | None = Field(description="Share of days inside the interval.")
+    baseline_mape: Pct | None = Field(description="Seasonal-naive on the same days.")
+    baseline_wape: Pct | None
+
+
+class Backtest(BaseModel):
+    network: BacktestRow
+    all_merchants: BacktestRow
+    rows: list[BacktestRow] = Field(description="One per merchant.")
+
+
+class BriefSection(BaseModel):
+    id: Literal["overview", "anomalies", "incidents", "outlook", "notes"]
+    title: str
+    items: list[str] = Field(description="Ready-to-print sentences.")
+
+
+class BriefEvidence(BaseModel):
+    anomaly_id: str
+    day: date
+    signal_label: str
+    criticality: Criticality
+    explanation: str
+    recommended_action: str
+    owner_team: str
+    transactions_query: str
+
+
+class MerchantBrief(BaseModel):
+    merchant_id: str
+    category: str | None
+    generated_at: str = Field(description="UTC timestamp, ISO 8601.")
+    window: Window = Field(description="The last 30 data days.")
+    sections: list[BriefSection]
+    kpis: Kpis
+    incidents: list[Incident]
+    evidence: list[BriefEvidence] = Field(description="Flagged days, newest first.")
+    outlook: Forecast
+
+
 class ModelMetrics(BaseModel):
     model_name: str = Field(description="e.g. `B1_statistical` (submitted) or a rejected one.")
     split_name: str = Field(description="Evaluation set or fold, e.g. `train_labelled`.")

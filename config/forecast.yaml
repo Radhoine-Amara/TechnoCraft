@@ -1,0 +1,10 @@
+# Seven-day outlook (feature #6, DL-011). Daily transaction counts per merchant and for the network.
+horizon: 7
+interval_level: 0.9        # 90% prediction interval
+season: 7                  # weekly pattern
+min_history_days: 21       # shorter series use the seasonal-naive fallback (needs at least 14)
+trend: null                # null | add. Weekly means are flat in the data, so no trend term
+simulations: 1000          # bootstrap paths for the interval (seeded, reproducible)
+backtest:
+  min_train_days: 35       # first forecast origin
+  step_days: 7             # origins move one week at a time, each forecasting `horizon` days

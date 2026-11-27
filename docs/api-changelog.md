@@ -43,9 +43,9 @@ Conventions used by every endpoint:
 | `GET /incidents/{id}` | b, **live** | incident + `members[]` + `timeline[]` + `actions[{id, action, note, at}]` |
 | `POST /incidents/{id}/actions` | b, **live** | body `{action: "ack"\|"note", note?}` → `201 {id, at}`. Stored in SQLite, never in DuckDB. `note` is required for `note`, at most 500 characters, and refused (422) if it contains a card number or wording outside the vocabulary policy. Incidents gain `acked: bool`. |
 | `GET /pipeline/runs`, `POST /pipeline/runs` | b, **live** | `GET` → `{current: {state, started_at, finished_at}, runs: [{run_id, status, finished_at, threshold, submission_sha256}]}`. `POST` → `202 {state: "running", ...}`. A second run while one is in progress → `409`. Poll `GET` until `state` is `succeeded` or `failed`. |
-| `GET /forecasts?merchant_id=` | c | `{merchant_id, model, interval_level, history[], forecast:[{day, yhat, lo, hi, is_holiday, holiday_name}]}` (7 rows) |
-| `GET /forecasts/backtest` | c | `{rows:[{merchant_id, model, mape, mape_excluded_days, wape, baseline_wape, coverage}]}` |
-| `GET /reports/merchant-brief/{merchant_id}` | c | `{merchant_id, generated_at, window, sections:[{id, title, items[]}], kpis{}, incidents[], outlook{}, evidence[]}` |
+| `GET /forecasts?merchant_id=&history_days=` | c, **live** | `{merchant_id (null = network), model: holt_winters \| seasonal_naive, fallback_reason, interval_level, history:[{day, value, is_anomaly, is_holiday}], forecast:[{day, yhat, lo, hi, is_holiday, holiday_name}]}` (7 rows). Rerun `make pipeline` after updating, otherwise 503. |
+| `GET /forecasts/backtest` | c, **live** | `{network, all_merchants, rows:[...]}`; each `{merchant_id, model, n_days, mape, mape_excluded_days, wape, coverage, baseline_mape, baseline_wape}`. Errors are percentages; `coverage` is 0-1. |
+| `GET /reports/merchant-brief/{merchant_id}` | c, **live** | `{merchant_id, category, generated_at, window (last 30 data days), sections:[{id: overview \| anomalies \| incidents \| outlook \| notes, title, items[]}], kpis, incidents[], evidence:[{anomaly_id, day, signal_label, criticality, explanation, recommended_action, owner_team, transactions_query}], outlook (same shape as /forecasts)}`. `sections` are ready to print for the browser PDF. |
 | `GET /meta/compliance` | d | `{timestamp, checks:[{name, passed, endpoints_scanned, hits_count}], limitations[]}` |
 | `GET /meta/traceability` | d | requirement → endpoint → test map, plus the run id and submission SHA-256 |
 
