@@ -44,7 +44,7 @@ Settings in `config/*.yaml`, secrets in `.env`. No new dependency unless justifi
      score cannot fall below it); `early_warning` for declines, cancellations and amounts.
    - A day closes when a later day's payment arrives or the supervisor closes it: every signal is then
      judged (`day_result`). A late payment re-scores its day and updates its alerts.
-5. **Alerts.** One per merchant, day and signal, updated in place; read by polling `since_id`.
+5. **Alerts.** One per merchant-day (changed at build time from one per signal: an anomaly is a merchant-day), updated in place with a change number; read by polling `since_id`. Warnings of an ended day without a flag become `cleared`.
 6. **Calendar.** Fixed holidays as month-day rules in config; other entries in SQLite. Applied when results
    are read: an event with a matching effect lowers criticality one level and adds "Explained by event".
    `higher` matches surges only, `lower` matches drops only; silence, declines and cancellations are never

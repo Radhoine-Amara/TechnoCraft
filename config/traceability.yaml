@@ -228,3 +228,10 @@ requirements:
     tests:
       - tests/api/test_live_detect.py::test_streamed_test_days_match_the_official_results
       - tests/api/test_live_detect.py::test_an_open_day_is_not_judged_until_it_ends
+  - id: LIVE-3
+    title: Live alerts during the day and at day end, polled for pop-ups
+    endpoints: [GET /api/v1/alerts, POST /api/v1/alerts/{alert_id}/ack, GET /api/v1/live/merchants]
+    tests:
+      - tests/api/test_live_alerts.py::test_a_surge_is_confirmed_while_the_day_is_open
+      - tests/api/test_live_alerts.py::test_the_day_result_updates_the_same_alert_once
+      - tests/api/test_live_alerts.py::test_a_warning_that_ends_unflagged_is_cleared
