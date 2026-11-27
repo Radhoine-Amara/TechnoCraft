@@ -8,6 +8,7 @@ holidays. The backtest uses only data before each origin.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -18,6 +19,8 @@ from scipy.stats import poisson
 
 from satim.config import ConfigError, Settings
 from satim.pipeline.features import load_holidays
+
+log = logging.getLogger("satim.pipeline.forecast")
 
 
 @dataclass(frozen=True)
@@ -155,7 +158,8 @@ def forecast(
     if reason is None:
         try:
             yhat, lo, hi = _holt_winters(values, cfg, seed)
-        except (ValueError, np.linalg.LinAlgError, FloatingPointError):
+        except Exception:  # any optimizer failure: one series must not stop the whole run
+            log.warning("Holt-Winters fit failed; using seasonal-naive", exc_info=True)
             reason = "fit_failed"
     if reason is not None:
         yhat, lo, hi = _seasonal_naive(values, cfg)

@@ -72,6 +72,16 @@ def test_failed_fit_falls_back(cfg, monkeypatch):
     assert out["model"] == "seasonal_naive" and out["fallback_reason"] == "fit_failed"
 
 
+@pytest.mark.parametrize("error", [RuntimeError, IndexError, ZeroDivisionError])
+def test_any_fit_error_falls_back_instead_of_stopping_the_run(cfg, monkeypatch, error):
+    def boom(*args, **kwargs):
+        raise error("optimizer failure")
+
+    monkeypatch.setattr(fc, "_holt_winters", boom)
+    out = fc.forecast(_series(), frozenset(), 1.0, cfg, seed=42)
+    assert out["model"] == "seasonal_naive" and out["fallback_reason"] == "fit_failed"
+
+
 def test_all_zero_series_is_handled(cfg):
     days = tuple(START + timedelta(d) for d in range(30))
     s = fc.Series(days, (0.0,) * 30, (False,) * 30)
