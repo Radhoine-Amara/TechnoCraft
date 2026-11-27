@@ -4,6 +4,7 @@ import { getMerchants, getOverviewBreakdown, isAbortError } from "../api/client"
 import FilterBar from "../components/FilterBar";
 import { Badge, ErrorBanner, Panel, Select, Skeleton } from "../components/ui";
 import {
+  benchmarkBadge,
   fmtDay,
   fmtDeltaPct,
   fmtDzd,
@@ -241,9 +242,7 @@ export default function NetworkExplorer({
                       <td className="py-2.5 pr-3">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-medium text-slate-100">{m.merchant_id}</span>
-                          {(m.is_new || m.benchmark === "network") && (
-                            <Badge tone="blue">Network Benchmark</Badge>
-                          )}
+                          {benchmarkBadge(m) && <Badge tone="blue">{benchmarkBadge(m)}</Badge>}
                         </div>
                       </td>
                       <td className="py-2.5 pr-3 text-slate-300">{m.category || "—"}</td>
