@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Printer, X } from "lucide-react";
 import { getMerchantBrief, isAbortError } from "../api/client";
+import ExplainedByBadges from "./ExplainedByBadges";
 import { Badge, ErrorBanner, Skeleton } from "./ui";
 import { fmtDay, fmtDzd, fmtIsoDateTime, fmtNum, fmtRate } from "../lib/format";
 
@@ -178,9 +179,12 @@ export default function MerchantReportModal({ merchantId, open, onClose, isRepla
                         className="print-avoid-break rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
-                          <span>
-                            {fmtDay(ev.day)} · {ev.signal_label} ({ev.criticality})
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span>
+                              {fmtDay(ev.day)} · {ev.signal_label} ({ev.criticality})
+                            </span>
+                            <ExplainedByBadges item={ev} />
+                          </div>
                           <span className="text-slate-500">Owner: {ev.owner_team}</span>
                         </div>
                         <p className="mt-1 text-slate-700">{ev.explanation}</p>

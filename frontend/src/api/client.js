@@ -1,5 +1,11 @@
 import axios from "axios";
 import {
+  mockCreateCalendarEvent,
+  mockDeleteCalendarEvent,
+  mockGetCalendar,
+  mockUpdateCalendarEvent,
+} from "./calendarMock";
+import {
   mockAckAlert,
   mockCloseLiveDay,
   mockGetAlerts,
@@ -530,6 +536,60 @@ export async function uploadLiveCsv(csvText, { onProgress, signal } = {}) {
         title: "Invalid CSV",
         detail: "Invalid CSV columns or row format.",
       });
+    }
+    toApiError(err);
+  }
+}
+
+// Calendar & Events (calls live /api/v1/calendar* first, falls back cleanly on 404/network error)
+export async function getCalendarEvents(params = {}, signal) {
+  try {
+    const { data } = await http.get("/api/v1/calendar", {
+      params: cleanParams(params),
+      signal,
+    });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) return mockGetCalendar(params);
+    toApiError(err);
+  }
+}
+
+export async function createCalendarEvent(payload, signal) {
+  try {
+    const { data } = await http.post("/api/v1/calendar", payload, { signal });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) return mockCreateCalendarEvent(payload, getAuthToken(), ApiError);
+    toApiError(err);
+  }
+}
+
+export async function updateCalendarEvent(eventId, payload, signal) {
+  try {
+    const { data } = await http.put(`/api/v1/calendar/${encodeURIComponent(eventId)}`, payload, {
+      signal,
+    });
+    return data;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) {
+      return mockUpdateCalendarEvent(eventId, payload, getAuthToken(), ApiError);
+    }
+    toApiError(err);
+  }
+}
+
+export async function deleteCalendarEvent(eventId, signal) {
+  try {
+    await http.delete(`/api/v1/calendar/${encodeURIComponent(eventId)}`, { signal });
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    if (shouldFallbackAuth(err)) {
+      mockDeleteCalendarEvent(eventId, getAuthToken(), ApiError);
+      return;
     }
     toApiError(err);
   }

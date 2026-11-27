@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Calendar, FileText, Layers } from "lucide-react";
 import {
+  getAnomalies,
   getForecast,
   getMerchantHourly,
   getMerchantProfile,
   getMerchantTimeseries,
   isAbortError,
 } from "../api/client";
+import ExplainedByBadges from "../components/ExplainedByBadges";
 import ForecastChart from "../components/ForecastChart";
 import MerchantReportModal from "../components/MerchantReportModal";
 import TimeseriesChart from "../components/TimeseriesChart";
@@ -15,6 +17,7 @@ import {
   addDays,
   benchmarkBadge,
   benchmarkNote,
+  CRITICALITY_TONES,
   daysBetween,
   fmtDay,
   fmtDeltaPp,
@@ -200,6 +203,7 @@ export default function MerchantDetail({
   const [seriesRes, setSeriesRes] = useState({ key: "", data: null, error: null });
   const [hourlyRes, setHourlyRes] = useState({ key: "", data: null, error: null });
   const [forecastRes, setForecastRes] = useState({ key: "", data: null, error: null });
+  const [anomaliesRes, setAnomaliesRes] = useState({ key: "", data: null, error: null });
 
   const setFilter = (key) => (value) =>
     onMerchantFiltersChange((prev) => ({ ...prev, [key]: value }));
@@ -250,6 +254,7 @@ export default function MerchantDetail({
   const seriesKey = JSON.stringify({ merchantId, scopedParams, metric, effectiveGranularity, reloadTick, refreshTick, asOfPending });
   const hourlyKey = JSON.stringify({ merchantId, heatmapParams, reloadTick, refreshTick, asOfPending });
   const forecastKey = JSON.stringify({ merchantId, reloadTick, refreshTick });
+  const anomaliesKey = JSON.stringify({ merchantId, windowBounds, asOf, reloadTick, refreshTick, asOfPending });
 
   useEffect(() => {
     if (!merchantId || asOfPending) return;
@@ -299,6 +304,25 @@ export default function MerchantDetail({
     return () => controller.abort();
   }, [merchantId, forecastKey]);
 
+  useEffect(() => {
+    if (!merchantId || asOfPending) return;
+    const controller = new AbortController();
+    getAnomalies(
+      {
+        merchant_id: [merchantId],
+        ...windowBounds,
+        as_of: asOf || undefined,
+        page_size: 20,
+      },
+      controller.signal
+    )
+      .then((data) => setAnomaliesRes({ key: anomaliesKey, data, error: null }))
+      .catch((err) => {
+        if (!isAbortError(err)) setAnomaliesRes({ key: anomaliesKey, data: null, error: err });
+      });
+    return () => controller.abort();
+  }, [merchantId, asOfPending, windowBounds, asOf, anomaliesKey]);
+
   if (!merchantId) {
     return (
       <Picker
@@ -315,7 +339,9 @@ export default function MerchantDetail({
   const seriesLoading = asOfPending || seriesRes.key !== seriesKey;
   const hourlyLoading = asOfPending || hourlyRes.key !== hourlyKey;
   const forecastLoading = forecastRes.key !== forecastKey;
+  const anomaliesLoading = asOfPending || anomaliesRes.key !== anomaliesKey;
   const profile = profileRes.data;
+  const merchantAnomalies = anomaliesRes.data?.items ?? [];
 
   const canShowTest = Boolean(meta?.test_start) && (!asOf || asOf >= meta.test_start);
   const periodOptions = [
@@ -500,6 +526,39 @@ export default function MerchantDetail({
           onRetry={() => setReloadTick((t) => t + 1)}
           clamped={heatmapClamped}
         />
+
+        <Panel
+          title="Flagged merchant-days in window"
+          subtitle="All flagged days for this merchant, including event attributions."
+        >
+          {anomaliesRes.error ? (
+            <ErrorBanner
+              title="Failed to load merchant flagged days"
+              error={anomaliesRes.error}
+              onRetry={() => setReloadTick((t) => t + 1)}
+            />
+          ) : anomaliesLoading && !anomaliesRes.data ? (
+            <Skeleton className="h-28" />
+          ) : merchantAnomalies.length === 0 ? (
+            <p className="py-2 text-xs text-mist">No flagged days in this window.</p>
+          ) : (
+            <div className="divide-y divide-line/70">
+              {merchantAnomalies.map((item) => (
+                <div key={item.anomaly_id} className="space-y-1 py-2.5 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={CRITICALITY_TONES[item.criticality] ?? "slate"}>
+                      {item.criticality}
+                    </Badge>
+                    <ExplainedByBadges item={item} />
+                    <span className="font-semibold text-slate-100">{item.signal_label}</span>
+                    <span className="text-mist">· {fmtDay(item.day)}</span>
+                  </div>
+                  {item.explanation && <p className="text-slate-300">{item.explanation}</p>}
+                </div>
+              ))}
+            </div>
+          )}
+        </Panel>
       </div>
 
       <MerchantReportModal

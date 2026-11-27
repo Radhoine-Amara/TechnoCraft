@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { getAnomalies, getAnomalyDetail, isAbortError } from "../api/client";
+import ExplainedByBadges from "../components/ExplainedByBadges";
 import { Badge, ErrorBanner, Panel, Select, Skeleton } from "../components/ui";
 import {
   BASELINE_LABELS,
@@ -302,7 +303,10 @@ export default function AnomaliesPage({
                         }`}
                       >
                         <td className="py-2.5 pr-3">
-                          <Badge tone={CRITICALITY_TONES[a.criticality] ?? "slate"}>{a.criticality}</Badge>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge tone={CRITICALITY_TONES[a.criticality] ?? "slate"}>{a.criticality}</Badge>
+                            <ExplainedByBadges item={a} />
+                          </div>
                         </td>
                         <td className="py-2.5 pr-3">
                           <span className="font-medium text-slate-100">{a.signal_label}</span>
@@ -383,6 +387,7 @@ export default function AnomaliesPage({
                   {detail.baseline_source && detail.baseline_source !== "own" && (
                     <Badge tone="blue">{BASELINE_LABELS[detail.baseline_source] ?? "Benchmark"}</Badge>
                   )}
+                  <ExplainedByBadges item={detail} />
                 </div>
 
                 <div>

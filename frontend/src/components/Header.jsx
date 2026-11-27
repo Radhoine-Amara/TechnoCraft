@@ -24,6 +24,7 @@ import { fmtIsoDateTime } from "../lib/format";
 const TABS = [
   { id: "command", label: "Command Center" },
   { id: "live", label: "Live" },
+  { id: "calendar", label: "Calendar" },
   { id: "anomalies", label: "Anomalies" },
   { id: "merchant", label: "Merchant Detail" },
   { id: "transactions", label: "Payments" },

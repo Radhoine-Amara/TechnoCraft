@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { getIncidentDetail, isAbortError, postIncidentAction } from "../api/client";
+import ExplainedByBadges from "./ExplainedByBadges";
 import { Badge, ErrorBanner, Skeleton } from "./ui";
 import {
   CRITICALITY_TONES,
@@ -177,6 +178,7 @@ export default function IncidentDetailDrawer({
                       Acknowledged
                     </Badge>
                   )}
+                  <ExplainedByBadges item={detail} />
                 </div>
 
                 <p className="mt-2 text-xs text-mist">
@@ -387,6 +389,11 @@ export default function IncidentDetailDrawer({
                           <td className="py-2 pr-2">{fmtDay(m.day)}</td>
                           <td className="py-2 pr-2">
                             <span className="text-slate-200">{m.signal_label}</span>
+                            {(m.explained_by?.length > 0 || m.original_criticality) && (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                <ExplainedByBadges item={m} />
+                              </div>
+                            )}
                           </td>
                           <td className="py-2 pr-2 text-right">
                             {fmtNum(m.observed_tx)} / {m.expected_tx == null ? "—" : fmtNum(m.expected_tx)}

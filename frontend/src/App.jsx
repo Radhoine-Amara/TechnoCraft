@@ -26,6 +26,7 @@ import {
 } from "./lib/alerts";
 import { isAsOfInRange, isValidIsoDate } from "./lib/format";
 import AnomaliesPage from "./pages/AnomaliesPage";
+import CalendarPage from "./pages/CalendarPage";
 import CommandCenter from "./pages/CommandCenter";
 import GovernancePage from "./pages/GovernancePage";
 import LivePage from "./pages/LivePage";
@@ -36,6 +37,7 @@ import TransactionsPage from "./pages/TransactionsPage";
 const VALID_VIEWS = new Set([
   "command",
   "live",
+  "calendar",
   "anomalies",
   "merchant",
   "transactions",
@@ -668,7 +670,7 @@ export default function App() {
         openAlertsCount={openAlertsCount}
       />
 
-      {view !== "live" && (
+      {view !== "live" && view !== "calendar" && (
         <div className="no-print border-b border-line/70 bg-ink-900/70">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -720,6 +722,7 @@ export default function App() {
             onOpenMerchant={openMerchant}
           />
         )}
+        {view === "calendar" && <CalendarPage filterState={filterState} onRetryMeta={reloadMeta} />}
         {view === "command" && (
           <CommandCenter
             filters={filters}
