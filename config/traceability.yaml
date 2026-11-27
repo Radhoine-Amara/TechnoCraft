@@ -264,3 +264,10 @@ requirements:
       - tests/api/test_report_page.py::test_network_report_matches_the_dashboard_figures
       - tests/api/test_report_page.py::test_a_category_report_covers_only_that_category
       - tests/api/test_report_page.py::test_the_csv_lists_every_flagged_day
+  - id: B1
+    title: Criticality from money at risk with a minimum level per type
+    endpoints: [GET /api/v1/anomalies, GET /api/v1/incidents]
+    tests:
+      - tests/pipeline/test_impact.py::test_a_loss_is_ranked_by_the_money_missing
+      - tests/pipeline/test_impact.py::test_each_type_has_a_minimum_level
+      - tests/pipeline/test_impact.py::test_later_days_never_change_an_earlier_level

@@ -90,6 +90,11 @@ updated in place; `seq` grows each time it changes level, so a poller sees each 
 
 A new level is shown again even if the earlier one was acknowledged. Late payments re-judge their day.
 
+## Criticality rule (B1, DL-021)
+`criticality` now follows the money at risk (`config/detection.yaml` → `criticality`). Same field and values.
+Anomaly `evidence` gains `value_observed_dzd`, `value_reference_dzd` and `impact_dzd` (text, absent without
+history). Rerun the pipeline to apply it to stored results.
+
 ## 0.2.0 — planned (milestones a–e)
 
 ### Breaking changes
