@@ -144,6 +144,11 @@ def run_experiments(
             "IsolationForest on merchant-relative features",
             challengers.isolation_forest(base_det, target, seed),
         ),
+        (
+            "E9",
+            "LightGBM on surprises + relative features, LOEO-trained",
+            challengers.lightgbm_loeo(base_det, target, seed),
+        ),
     ):
         merged = frame.merge(
             base_det.loc[:, ["merchant_id", "day", "label", "anomaly_type"]],

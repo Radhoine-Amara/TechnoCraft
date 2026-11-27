@@ -53,7 +53,7 @@ flowchart LR
 | `scoring.py` | Threshold, hysteresis, score mapping, FPR-controlled calibration. |
 | `explain.py` | Evidence dict + 4-sentence plain-language explanation, wording guard. |
 | `evaluate.py` | Point metrics, episode precision (overlap/strict), episode recall, merchant-bootstrap FPR CI, per-type recall. |
-| `challengers.py` | B0 naive rule, E6 logistic LOEO, E7 IsolationForest. |
+| `challengers.py` | B0 naive rule, E6 logistic LOEO, E7 IsolationForest, E9 LightGBM LOEO. |
 | `experiments.py`, `stress.py` | §P7 experiment table, §P8.5 stress tests. |
 | `export.py`, `store.py`, `run.py`, `cli.py` | Submission, DuckDB atomic swap, orchestration, CLI. |
 
@@ -120,6 +120,10 @@ days is already out-of-sample. The only label use is the FPR calibration of `S*`
 | B0 | naive ratio rule | — | 0.12 | 6/7 | 0.81 | 53 | 0.720 | the bar — beaten on every metric |
 | E6 | logistic regression, LOEO | — | 0.70 | 4/7 | 0.52 | 5 | 0.621 | rejected: misses SPIKE_AMOUNT, SURGE |
 | E7 | IsolationForest (unsupervised) | — | 0.55 | 5/7 | 0.58 | 5 | 0.723 | rejected (the D2 "tried alternative") |
+| E9 | LightGBM on surprises + relative features, LOEO | — | 0.56 | 3/7 | 0.42 | 5 | 0.625 | rejected: misses SPIKE_AMOUNT, SURGE (MD-07) |
+
+Per-type recall of the challengers and the per-episode hit table are in
+`notebooks/01-anomaly-model-report.ipynb` (`make notebook`).
 
 ### Stress tests (`make stress`) — synthetic injections into normal training days, validation only
 

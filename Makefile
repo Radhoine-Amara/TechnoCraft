@@ -7,7 +7,7 @@ RAW_FILES := X_train_transactions.csv X_test_transactions.csv y_train_labels.csv
 API_HOST  ?= 127.0.0.1
 API_PORT  ?= 8000
 
-.PHONY: help venv init data pipeline calibrate experiments stress verify reproduce api openapi test lint
+.PHONY: help venv init data pipeline calibrate experiments stress notebook verify reproduce api openapi test lint
 
 help:
 	@echo "venv        create backend/.venv and install pinned deps"
@@ -17,6 +17,7 @@ help:
 	@echo "calibrate   recompute the FPR-controlled threshold S* (prints; does not edit config)"
 	@echo "experiments run E1-E7 under the fixed protocol -> outputs/reports/experiments.md"
 	@echo "stress      run stress tests -> outputs/reports/stress.md"
+	@echo "notebook    execute the model report notebook -> outputs/reports/ (committed copy stays output-free)"
 	@echo "verify      re-run into a temp dir and compare the CSV SHA-256"
 	@echo "reproduce   init + data + pipeline + verify"
 	@echo "api         serve the REST API on http://$(API_HOST):$(API_PORT)/api/v1 (docs: /api/v1/docs)"
@@ -55,6 +56,11 @@ verify:
 
 reproduce: init data pipeline verify
 
+# The python3 kernel launches a bare `python`: put the venv first on PATH so it is the one used.
+notebook:
+	PATH="$(CURDIR)/backend/.venv/bin:$$PATH" "$(PYBIN)" -m jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=900 \
+	  --output-dir outputs/reports notebooks/01-anomaly-model-report.ipynb
+
 api:
 	cd backend && "$(PYBIN)" -m uvicorn --factory satim.api.main:create_app --host $(API_HOST) --port $(API_PORT)
 
@@ -66,3 +72,4 @@ test:
 
 lint:
 	cd backend && "$(PYBIN)" -m ruff check satim tests && "$(PYBIN)" -m ruff format --check satim tests
+	cd backend && "$(PYBIN)" -m ruff check --extend-ignore E501 ../notebooks

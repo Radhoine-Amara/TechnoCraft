@@ -2,3 +2,10 @@
 httpx==0.29.0
 pytest==9.2.0
 ruff==0.17.6
+# Validation only — never imported by the submission pipeline.
+lightgbm==4.7.0  # E9 challenger (make experiments)
+# Notebook report (notebooks/, make notebook)
+matplotlib==3.11.2
+ipykernel==7.4.0
+nbconvert==7.17.2
+nbformat==5.11.1
