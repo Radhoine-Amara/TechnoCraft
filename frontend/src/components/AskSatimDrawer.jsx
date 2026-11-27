@@ -155,7 +155,7 @@ export default function AskSatimDrawer({ open, onClose, health }) {
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={isAvailable ? "Ask in English, French or Darija" : "Assistant model is not running"}
+              placeholder={isAvailable ? "Ask in English or French" : "Assistant model is not running"}
               aria-label="Your question"
               className="flex-1 rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm placeholder:text-slate-500"
             />
