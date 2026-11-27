@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, ChevronRight, CircleCheck, ShieldAlert } from "lucide-react";
 import {
+  getIncidents,
   getMerchants,
   getOverviewBreakdown,
   getOverviewKpis,
@@ -8,6 +9,8 @@ import {
   isAbortError,
 } from "../api/client";
 import FilterBar from "../components/FilterBar";
+import IncidentDetailDrawer from "../components/IncidentDetailDrawer";
+import IncidentQueue from "../components/IncidentQueue";
 import TimeseriesChart from "../components/TimeseriesChart";
 import { Badge, ErrorBanner, KpiCard, Panel, Skeleton } from "../components/ui";
 import {
@@ -31,6 +34,8 @@ const BREAKDOWN_TABS = [
   { key: "merchant", label: "By merchant" },
 ];
 
+const INCIDENT_PAGE_SIZE = 10;
+
 export default function CommandCenter({
   filters,
   onFiltersChange,
@@ -39,14 +44,31 @@ export default function CommandCenter({
   onRetryMeta,
   onOpenMerchant,
   onOpenExplorer,
+  onOpenAnomaly,
+  refreshTick = 0,
 }) {
   const [metric, setMetric] = useState("tx_count");
   const [granularity, setGranularity] = useState("day");
   const [breakdownBy, setBreakdownBy] = useState("channel");
+
+  // Incident queue controls (defaults to Active only per operational spec)
+  const [showRecovered, setShowRecovered] = useState(false);
+  const [incCriticality, setIncCriticality] = useState("");
+  const [incGroupBy, setIncGroupBy] = useState("");
+  const [incPage, setIncPage] = useState(1);
+  const [selectedIncidentId, setSelectedIncidentId] = useState("");
+
   const [reloadTick, setReloadTick] = useState(0);
 
-  const [overviewRes, setOverviewRes] = useState({ key: "", kpis: null, breakdown: null, merchants: null, error: null });
+  const [overviewRes, setOverviewRes] = useState({
+    key: "",
+    kpis: null,
+    breakdown: null,
+    merchants: null,
+    error: null,
+  });
   const [seriesRes, setSeriesRes] = useState({ key: "", data: null, error: null });
+  const [incidentsRes, setIncidentsRes] = useState({ key: "", data: null, error: null });
 
   const retryAll = useCallback(() => {
     onRetryMeta?.();
@@ -76,15 +98,31 @@ export default function CommandCenter({
     [windowBounds, filters.channel, filters.category, filters.status, filters.merchant_id]
   );
 
-  const overviewKey = JSON.stringify({ baseParams, breakdownBy, reloadTick });
-  const seriesKey = JSON.stringify({ baseParams, metric, effectiveGranularity, reloadTick });
+  // Do NOT send channel or transaction status to /incidents
+  const incidentParams = useMemo(
+    () => ({
+      ...windowBounds,
+      category: filters.category || undefined,
+      merchant_id: filters.merchant_id ? [filters.merchant_id] : undefined,
+      status: showRecovered ? undefined : "Active",
+      criticality: incCriticality || undefined,
+      group_by: incGroupBy || undefined,
+      page: incPage,
+      page_size: INCIDENT_PAGE_SIZE,
+    }),
+    [windowBounds, filters.category, filters.merchant_id, showRecovered, incCriticality, incGroupBy, incPage]
+  );
+
+  const overviewKey = JSON.stringify({ baseParams, breakdownBy, reloadTick, refreshTick });
+  const seriesKey = JSON.stringify({ baseParams, metric, effectiveGranularity, reloadTick, refreshTick });
+  const incidentsKey = JSON.stringify({ incidentParams, reloadTick, refreshTick });
 
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([
       getOverviewKpis(baseParams, controller.signal),
       getOverviewBreakdown({ ...baseParams, by: breakdownBy }, controller.signal),
-      getMerchants({ ...baseParams, sort: "health", order: "asc", page: 1, page_size: 10 }, controller.signal),
+      getMerchants({ ...baseParams, sort: "health", order: "asc", page: 1, page_size: 8 }, controller.signal),
     ])
       .then(([kpis, breakdown, merchants]) => {
         setOverviewRes({ key: overviewKey, kpis, breakdown, merchants, error: null });
@@ -111,8 +149,19 @@ export default function CommandCenter({
     return () => controller.abort();
   }, [baseParams, metric, effectiveGranularity, seriesKey]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    getIncidents(incidentParams, controller.signal)
+      .then((data) => setIncidentsRes({ key: incidentsKey, data, error: null }))
+      .catch((err) => {
+        if (!isAbortError(err)) setIncidentsRes({ key: incidentsKey, data: null, error: err });
+      });
+    return () => controller.abort();
+  }, [incidentParams, incidentsKey]);
+
   const overviewLoading = overviewRes.key !== overviewKey;
   const seriesLoading = seriesRes.key !== seriesKey;
+  const incidentsLoading = incidentsRes.key !== incidentsKey;
   const kpis = overviewRes.kpis;
   const breakdown = overviewRes.breakdown;
   const merchantPage = overviewRes.merchants;
@@ -128,8 +177,14 @@ export default function CommandCenter({
 
       <FilterBar
         filters={filters}
-        onChange={onFiltersChange}
-        onReset={onResetFilters}
+        onChange={(next) => {
+          setIncPage(1);
+          onFiltersChange(next);
+        }}
+        onReset={() => {
+          setIncPage(1);
+          onResetFilters();
+        }}
         filterOptions={filterState.data}
         loading={filterState.loading}
       />
@@ -215,6 +270,32 @@ export default function CommandCenter({
         )}
       </div>
 
+      <IncidentQueue
+        pageData={incidentsRes.data}
+        loading={incidentsLoading}
+        error={incidentsRes.error}
+        onRetry={() => setReloadTick((t) => t + 1)}
+        showRecovered={showRecovered}
+        onToggleShowRecovered={(checked) => {
+          setShowRecovered(checked);
+          setIncPage(1);
+        }}
+        criticality={incCriticality}
+        onCriticalityChange={(v) => {
+          setIncCriticality(v);
+          setIncPage(1);
+        }}
+        groupBy={incGroupBy}
+        onGroupByChange={(v) => {
+          setIncGroupBy(v);
+          setIncPage(1);
+        }}
+        page={incPage}
+        pageSize={INCIDENT_PAGE_SIZE}
+        onPageChange={setIncPage}
+        onSelectIncident={setSelectedIncidentId}
+      />
+
       <TimeseriesChart
         title="Network activity trend"
         data={seriesRes.data}
@@ -270,7 +351,7 @@ export default function CommandCenter({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {breakdown.rows.slice(0, 12).map((row) => {
+                  {breakdown.rows.slice(0, 10).map((row) => {
                     const clickable = breakdownBy === "merchant";
                     return (
                       <tr
@@ -360,6 +441,14 @@ export default function CommandCenter({
           )}
         </Panel>
       </div>
+
+      <IncidentDetailDrawer
+        incidentId={selectedIncidentId}
+        onClose={() => setSelectedIncidentId("")}
+        onActionSuccess={() => setReloadTick((t) => t + 1)}
+        onOpenMerchant={onOpenMerchant}
+        onOpenAnomaly={onOpenAnomaly}
+      />
     </div>
   );
 }

@@ -37,6 +37,7 @@ export function daysBetween(fromIso, toIso) {
 }
 
 export function resolvePeriodBounds({ period, customFrom, customTo }, meta) {
+  if (period === "all_dates") return {};
   if (!meta?.date_max) return {};
   const min = meta.date_min || meta.date_max;
   const max = meta.date_max;
@@ -67,7 +68,10 @@ export const fmtDzd = (n) => {
 };
 
 // Backend rates (approval_rate, reject_rate, cancel_rate, decline_rate, channel_mix) are 0..1 ratios.
-export const fmtRate = (ratio) => (ratio == null ? "—" : `${(ratio * 100).toFixed(1)} %`);
+export const fmtRate = (ratio, decimals = 1) =>
+  ratio == null ? "—" : `${(ratio * 100).toFixed(decimals)} %`;
+
+export const fmtMetric = (val, decimals = 3) => (val == null ? "—" : Number(val).toFixed(decimals));
 
 export const fmtDeltaPct = (v) => {
   if (v == null || Number.isNaN(v)) return "—";
@@ -94,9 +98,35 @@ export const fmtTimestamp = (t) => {
   if (!t) return "";
   if (t.length <= 10) return fmtDay(t);
   const [day, time] = t.split("T");
-  return `${fmtDay(day)} ${time || ""}`.trim();
+  return `${fmtDay(day)} ${time?.slice(0, 5) || ""}`.trim();
+};
+
+export const fmtIsoDateTime = (iso) => {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "UTC",
+    hour12: false,
+  }) + " UTC";
 };
 
 export function sumAnomalies(anomalies = {}) {
   return CRITICALITY_LEVELS.reduce((acc, k) => acc + (anomalies?.[k] ?? 0), 0);
 }
+
+export const PHASE_META = {
+  ongoing: { tone: "red", label: "Ongoing" },
+  recovering: { tone: "blue", label: "Recovering" },
+  recovered: { tone: "green", label: "Recovered" },
+};
+
+export const GROUP_BY_LABELS = {
+  merchant_category: "Category",
+  payment_channel: "Channel",
+  merchant: "Merchant",
+};

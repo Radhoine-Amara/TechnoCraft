@@ -1,0 +1,310 @@
+import { useCallback, useEffect, useState } from "react";
+import { Download, Loader2, Play, RefreshCw } from "lucide-react";
+import { downloadPredictionsCsv, getDataQuality, getModelReport, isAbortError } from "../api/client";
+import { Badge, ErrorBanner, KpiCard, Panel, Skeleton } from "../components/ui";
+import { fmtIsoDateTime, fmtMetric, fmtNum, fmtRate } from "../lib/format";
+
+const RUN_STATE_TONE = {
+  idle: "slate",
+  running: "blue",
+  succeeded: "green",
+  failed: "red",
+};
+
+const ISSUE_ACTION_TONE = {
+  dropped: "red",
+  fixed: "amber",
+  flagged: "blue",
+};
+
+export default function GovernancePage({
+  pipelineState,
+  onStartPipeline,
+  onRefreshPipeline,
+  refreshTick = 0,
+}) {
+  const [reloadTick, setReloadTick] = useState(0);
+  const [modelRes, setModelRes] = useState({ key: "", data: null, error: null });
+  const [qualityRes, setQualityRes] = useState({ key: "", data: null, error: null });
+  const [exportState, setExportState] = useState({ busy: false, error: "", info: "" });
+
+  const key = `${reloadTick}|${refreshTick}`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.allSettled([getModelReport(controller.signal), getDataQuality(controller.signal)]).then(
+      ([mRes, qRes]) => {
+        if (controller.signal.aborted) return;
+        if (mRes.status === "fulfilled") {
+          setModelRes({ key, data: mRes.value, error: null });
+        } else if (!isAbortError(mRes.reason)) {
+          setModelRes({ key, data: null, error: mRes.reason });
+        }
+        if (qRes.status === "fulfilled") {
+          setQualityRes({ key, data: qRes.value, error: null });
+        } else if (!isAbortError(qRes.reason)) {
+          setQualityRes({ key, data: null, error: qRes.reason });
+        }
+      }
+    );
+    return () => controller.abort();
+  }, [key]);
+
+  const handleExport = useCallback(async () => {
+    setExportState({ busy: true, error: "", info: "" });
+    try {
+      const { filename, sha256 } = await downloadPredictionsCsv();
+      setExportState({
+        busy: false,
+        error: "",
+        info: sha256 ? `Downloaded ${filename} (SHA-256: ${sha256.slice(0, 12)}…)` : `Downloaded ${filename}`,
+      });
+    } catch (err) {
+      setExportState({ busy: false, error: err?.message || "Failed to export predictions CSV.", info: "" });
+    }
+  }, []);
+
+  const modelLoading = modelRes.key !== key;
+  const qualityLoading = qualityRes.key !== key;
+  const model = modelRes.data;
+  const quality = qualityRes.data;
+  const currentRun = pipelineState.data?.current;
+  const runs = pipelineState.data?.runs ?? [];
+  const isRunning = pipelineState.isRunning || currentRun?.state === "running";
+
+  const retention =
+    quality && quality.rows_in > 0 ? quality.rows_out / quality.rows_in : null;
+
+  return (
+    <div className="space-y-5">
+      <Panel
+        title="Pipeline execution & submission export"
+        subtitle="Trigger a fresh pipeline run or download the exact committed y_pred_anomalies.csv output."
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={exportState.busy}
+              className="inline-flex items-center gap-2 rounded-lg border border-line bg-ink-800 px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-ink-700 disabled:opacity-50"
+            >
+              {exportState.busy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              ) : (
+                <Download className="h-3.5 w-3.5 text-brass" aria-hidden />
+              )}
+              Download predictions CSV
+            </button>
+            <button
+              type="button"
+              onClick={onStartPipeline}
+              disabled={isRunning}
+              className="inline-flex items-center gap-2 rounded-lg bg-brass px-3 py-2 text-xs font-semibold text-ink-950 hover:brightness-110 disabled:opacity-50"
+            >
+              {isRunning ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              ) : (
+                <Play className="h-3.5 w-3.5" aria-hidden />
+              )}
+              {isRunning ? "Pipeline running…" : "Re-run Pipeline"}
+            </button>
+          </div>
+        }
+      >
+        {exportState.error && <ErrorBanner title="Export failed" error={exportState.error} className="mb-3" />}
+        {exportState.info && <p className="mb-3 text-xs text-emerald-300">{exportState.info}</p>}
+        {pipelineState.startError && (
+          <ErrorBanner title="Pipeline trigger error" error={pipelineState.startError} className="mb-3" />
+        )}
+        {pipelineState.error ? (
+          <ErrorBanner title="Failed to load pipeline runs" error={pipelineState.error} onRetry={onRefreshPipeline} />
+        ) : pipelineState.loading && !pipelineState.data ? (
+          <Skeleton className="h-28" />
+        ) : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line/70 bg-ink-950/60 px-4 py-3 text-xs">
+              <span className="text-mist">Current runner state:</span>
+              <Badge tone={RUN_STATE_TONE[currentRun?.state] ?? "slate"}>
+                {currentRun?.state || "idle"}
+              </Badge>
+              {currentRun?.started_at && (
+                <span className="text-mist">Started: {fmtIsoDateTime(currentRun.started_at)}</span>
+              )}
+              {currentRun?.finished_at && (
+                <span className="text-mist">Finished: {fmtIsoDateTime(currentRun.finished_at)}</span>
+              )}
+              <button
+                type="button"
+                onClick={onRefreshPipeline}
+                className="ml-auto inline-flex items-center gap-1 text-mist hover:text-slate-100"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden />
+                Refresh
+              </button>
+            </div>
+
+            {runs.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="text-mist">
+                    <tr className="border-b border-line">
+                      <th className="py-2 pr-3 font-medium">Run ID</th>
+                      <th className="py-2 pr-3 font-medium">Status</th>
+                      <th className="py-2 pr-3 font-medium">Finished</th>
+                      <th className="py-2 pr-3 text-right font-medium">Threshold S*</th>
+                      <th className="py-2 font-medium">Submission SHA-256</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {runs.map((r) => (
+                      <tr key={r.run_id}>
+                        <td className="py-2 pr-3 font-mono text-slate-100">{r.run_id}</td>
+                        <td className="py-2 pr-3">
+                          <Badge tone={RUN_STATE_TONE[r.status] ?? "slate"}>{r.status}</Badge>
+                        </td>
+                        <td className="py-2 pr-3 text-mist">{fmtIsoDateTime(r.finished_at)}</td>
+                        <td className="py-2 pr-3 text-right font-semibold">
+                          {r.threshold == null ? "—" : fmtMetric(r.threshold, 3)}
+                        </td>
+                        <td className="py-2 font-mono text-mist">
+                          {r.submission_sha256 ? `${r.submission_sha256.slice(0, 16)}…` : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </Panel>
+
+      <Panel
+        title="Model quality report"
+        subtitle={
+          model?.run_id
+            ? `Calibrated detector metrics for run ${model.run_id}`
+            : "Validation metrics across evaluated models."
+        }
+      >
+        {modelRes.error ? (
+          <ErrorBanner title="Failed to load model report" error={modelRes.error} onRetry={() => setReloadTick((t) => t + 1)} />
+        ) : modelLoading || !model ? (
+          <Skeleton className="h-56" />
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+              <KpiCard
+                label="Calibrated threshold S*"
+                value={model.threshold == null ? "—" : fmtMetric(model.threshold, 3)}
+                hint="FPR-calibrated surprise cutoff"
+              />
+              <KpiCard
+                label="Train flag rate"
+                value={fmtRate(model.flag_rate_train, 2)}
+                hint="Share of training merchant-days flagged"
+              />
+              <KpiCard
+                label="Test flag rate"
+                value={fmtRate(model.flag_rate_test, 2)}
+                hint="Share of test merchant-days flagged"
+              />
+            </div>
+
+            {model.models?.length === 0 ? (
+              <p className="text-sm text-mist">No model validation rows stored for this run.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[820px] text-left text-xs">
+                  <thead className="text-mist">
+                    <tr className="border-b border-line">
+                      <th className="py-2 pr-3 font-medium">Model</th>
+                      <th className="py-2 pr-3 font-medium">Split</th>
+                      <th className="py-2 pr-3 text-right font-medium">Precision</th>
+                      <th className="py-2 pr-3 text-right font-medium">Recall</th>
+                      <th className="py-2 pr-3 text-right font-medium">F1</th>
+                      <th className="py-2 pr-3 text-right font-medium">FPR</th>
+                      <th className="py-2 pr-3 text-right font-medium">PR-AUC</th>
+                      <th className="py-2 pr-3 text-right font-medium">Ep. Prec (Overlap / Strict)</th>
+                      <th className="py-2 pr-3 text-right font-medium">Ep. Recall</th>
+                      <th className="py-2 text-right font-medium">TP / FP / FN</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {model.models.map((m) => (
+                      <tr key={`${m.model_name}-${m.split_name}`} className="hover:bg-ink-800/40">
+                        <td className="py-2 pr-3 font-semibold text-slate-100">{m.model_name}</td>
+                        <td className="py-2 pr-3 text-mist">{m.split_name}</td>
+                        <td className="py-2 pr-3 text-right">{fmtRate(m.precision)}</td>
+                        <td className="py-2 pr-3 text-right">{fmtRate(m.recall)}</td>
+                        <td className="py-2 pr-3 text-right font-semibold text-brass">{fmtMetric(m.f1, 3)}</td>
+                        <td className="py-2 pr-3 text-right">{fmtRate(m.fpr, 2)}</td>
+                        <td className="py-2 pr-3 text-right">{fmtMetric(m.pr_auc, 3)}</td>
+                        <td className="py-2 pr-3 text-right">
+                          {fmtRate(m.episode_precision_overlap)} / {fmtRate(m.episode_precision_strict)}
+                        </td>
+                        <td className="py-2 pr-3 text-right">{fmtRate(m.episode_recall)}</td>
+                        <td className="py-2 text-right text-mist">
+                          {m.tp ?? "—"} / {m.fp ?? "—"} / {m.fn ?? "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </Panel>
+
+      <Panel
+        title="Data cleaning & quality summary"
+        subtitle="Audit of rows ingested from official files, cleaned, and flagged."
+      >
+        {qualityRes.error ? (
+          <ErrorBanner title="Failed to load data quality summary" error={qualityRes.error} onRetry={() => setReloadTick((t) => t + 1)} />
+        ) : qualityLoading || !quality ? (
+          <Skeleton className="h-44" />
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <KpiCard label="Rows read" value={fmtNum(quality.rows_in)} />
+              <KpiCard label="Rows kept" value={fmtNum(quality.rows_out)} tone="green" />
+              <KpiCard label="Rows dropped" value={fmtNum(quality.rows_dropped)} tone={quality.rows_dropped > 0 ? "amber" : undefined} />
+              <KpiCard label="Retention rate" value={fmtRate(retention, 2)} />
+            </div>
+
+            {quality.issues?.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="text-xs text-mist">
+                    <tr className="border-b border-line">
+                      <th className="py-2 pr-3 font-medium">Issue type</th>
+                      <th className="py-2 pr-3 font-medium">Action taken</th>
+                      <th className="py-2 text-right font-medium">Count</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {quality.issues.map((issue) => (
+                      <tr key={`${issue.issue_type}-${issue.action}`}>
+                        <td className="py-2 pr-3 font-medium text-slate-100">
+                          {issue.issue_type.replaceAll("_", " ")}
+                        </td>
+                        <td className="py-2 pr-3">
+                          <Badge tone={ISSUE_ACTION_TONE[issue.action] ?? "slate"}>{issue.action}</Badge>
+                        </td>
+                        <td className="py-2 text-right">{fmtNum(issue.count)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-sm text-mist">No data quality issues recorded.</p>
+            )}
+          </div>
+        )}
+      </Panel>
+    </div>
+  );
+}

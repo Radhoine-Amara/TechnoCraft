@@ -1,9 +1,21 @@
-import { Activity, AlertTriangle, CheckCircle2, MessageSquareText, ShieldCheck, WifiOff } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  Loader2,
+  MessageSquareText,
+  Play,
+  ShieldCheck,
+  WifiOff,
+} from "lucide-react";
 
 const TABS = [
   { id: "command", label: "Command Center" },
+  { id: "anomalies", label: "Anomalies" },
   { id: "merchant", label: "Merchant Detail" },
+  { id: "transactions", label: "Payments" },
   { id: "explorer", label: "Network Explorer" },
+  { id: "governance", label: "Governance" },
 ];
 
 function HealthPill({ healthState }) {
@@ -42,10 +54,18 @@ function HealthPill({ healthState }) {
   );
 }
 
-export default function Header({ view, onNavigate, askOpen, onToggleAsk, healthState }) {
+export default function Header({
+  view,
+  onNavigate,
+  askOpen,
+  onToggleAsk,
+  healthState,
+  pipelineRunning,
+  onStartPipeline,
+}) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-ink-950/90 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
         <div className="flex items-center gap-2">
           <Activity className="h-5 w-5 text-brass" aria-hidden />
           <span className="text-base font-semibold">SATIM Payment Anomaly Intelligence</span>
@@ -58,7 +78,7 @@ export default function Header({ view, onNavigate, askOpen, onToggleAsk, healthS
               type="button"
               onClick={() => onNavigate(t.id)}
               aria-current={view === t.id ? "page" : undefined}
-              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm transition-colors ${
+              className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm transition-colors ${
                 view === t.id ? "bg-ink-700 text-slate-50" : "text-mist hover:bg-ink-800 hover:text-slate-100"
               }`}
             >
@@ -69,10 +89,24 @@ export default function Header({ view, onNavigate, askOpen, onToggleAsk, healthS
 
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <HealthPill healthState={healthState} />
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/15 px-2 py-1 text-xs font-medium text-emerald-300 ring-1 ring-inset ring-emerald-400/30">
+          <span className="hidden items-center gap-1.5 rounded-md bg-emerald-500/15 px-2 py-1 text-xs font-medium text-emerald-300 ring-1 ring-inset ring-emerald-400/30 xl:inline-flex">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-            Card Numbers Tokenized • Local-Only • Operational Mode
+            Card Numbers Tokenized • Local-Only
           </span>
+          <button
+            type="button"
+            onClick={onStartPipeline}
+            disabled={pipelineRunning}
+            title="Trigger pipeline re-run and refresh dashboard on completion"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-ink-800 px-2.5 py-1.5 text-xs font-medium text-slate-100 hover:bg-ink-700 disabled:opacity-50"
+          >
+            {pipelineRunning ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-brass" aria-hidden />
+            ) : (
+              <Play className="h-3.5 w-3.5 text-brass" aria-hidden />
+            )}
+            {pipelineRunning ? "Running…" : "Re-run Pipeline"}
+          </button>
           <button
             type="button"
             onClick={onToggleAsk}

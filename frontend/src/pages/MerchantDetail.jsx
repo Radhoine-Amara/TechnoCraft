@@ -174,7 +174,7 @@ function HourlyHeatmap({ hourlyRes, loading, error, onRetry, clamped }) {
   );
 }
 
-export default function MerchantDetail({ merchantId, onPick, filterState, onRetryMeta }) {
+export default function MerchantDetail({ merchantId, onPick, filterState, onRetryMeta, refreshTick = 0 }) {
   const [period, setPeriod] = useState("14");
   const [channel, setChannel] = useState("");
   const [status, setStatus] = useState("");
@@ -221,9 +221,9 @@ export default function MerchantDetail({ merchantId, onPick, filterState, onRetr
     return { ...scopedParams, from: addDays(windowBounds.to, -30), to: windowBounds.to };
   }, [heatmapClamped, scopedParams, windowBounds.to]);
 
-  const profileKey = JSON.stringify({ merchantId, scopedParams, reloadTick });
-  const seriesKey = JSON.stringify({ merchantId, scopedParams, metric, effectiveGranularity, reloadTick });
-  const hourlyKey = JSON.stringify({ merchantId, heatmapParams, reloadTick });
+  const profileKey = JSON.stringify({ merchantId, scopedParams, reloadTick, refreshTick });
+  const seriesKey = JSON.stringify({ merchantId, scopedParams, metric, effectiveGranularity, reloadTick, refreshTick });
+  const hourlyKey = JSON.stringify({ merchantId, heatmapParams, reloadTick, refreshTick });
 
   useEffect(() => {
     if (!merchantId) return;

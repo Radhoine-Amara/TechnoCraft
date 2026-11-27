@@ -31,6 +31,7 @@ export default function NetworkExplorer({
   filterState,
   onRetryMeta,
   onOpenMerchant,
+  refreshTick = 0,
 }) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("health");
@@ -63,8 +64,8 @@ export default function NetworkExplorer({
     [windowBounds, filters.channel, filters.category, filters.status, filters.merchant_id]
   );
 
-  const merchantsKey = JSON.stringify({ baseParams, search, sort, order, page, reloadTick });
-  const breakdownKey = JSON.stringify({ baseParams, breakdownBy, reloadTick });
+  const merchantsKey = JSON.stringify({ baseParams, search, sort, order, page, reloadTick, refreshTick });
+  const breakdownKey = JSON.stringify({ baseParams, breakdownBy, reloadTick, refreshTick });
 
   useEffect(() => {
     const controller = new AbortController();

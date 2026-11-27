@@ -12,8 +12,18 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from satim.api import API_PREFIX, API_VERSION
+from satim.api.actions import ActionStore
 from satim.api.errors import install_error_handlers
-from satim.api.routers import merchants, meta, overview
+from satim.api.routers import (
+    evaluation,
+    incidents,
+    merchants,
+    meta,
+    overview,
+    pipeline,
+    records,
+)
+from satim.api.runner import PipelineRunner
 from satim.config import Settings, get_settings
 
 log = logging.getLogger("satim.api")
@@ -29,6 +39,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
     )
     app.state.settings = settings or get_settings()
+    app.state.actions = ActionStore(app.state.settings.actions_db_path)
+    app.state.runner = PipelineRunner(app.state.settings)
 
     @app.middleware("http")
     async def request_id(request: Request, call_next):
@@ -56,6 +68,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         expose_headers=["X-Request-ID"],
     )
     install_error_handlers(app)
-    for router in (meta.router, overview.router, merchants.router):
+    for router in (
+        meta.router,
+        overview.router,
+        merchants.router,
+        records.transactions_router,
+        records.anomalies_router,
+        evaluation.router,
+        incidents.router,
+        pipeline.router,
+    ):
         app.include_router(router, prefix=API_PREFIX)
     return app

@@ -35,3 +35,40 @@ Modeling decisions use the `MD-` prefix from the modeling plan.
 ## MD-06 — Expanding reference, contamination exclusion, hysteresis kept (2026-11-26 22:25)
 **Evidence:** E3 trailing-28 (0.64 episode precision), E4 no exclusion (0.67, lower DROP recall), E5 no hysteresis (0.67) are all worse than B1 (0.70). E2 Negative Binomial had no effect (dispersion 1.02).
 **What would change our mind:** drift in a longer history (EDA shows flat weekly means, 12.4–13.4).
+
+## DL-010 — Incident grouping, lifecycle and multiplicative priority (2026-11-27 03:06)
+**Options:** (1) one incident per flagged merchant-day, ranked by score · (2) weighted sum of normalised impact, severity and confidence (design §6) · (3) the jury spec's product `impact × severity × confidence`, extended with urgency and actionability.
+**Decision:** option 3. Every constant is in `config/triage.yaml` → `incidents`.
+- **Grouping (spec #5).** Each merchant's run of consecutive flagged days is one *episode*.
+  - Episodes of the same `merchant_category` that share at least one date are chained into one incident, when at least `min_group_merchants` (2) merchants are involved.
+  - The rest are grouped the same way by `payment_channel` (the merchant's dominant channel up to the episode's first day).
+  - Anything left over is a single-merchant incident.
+  - *Revised 03:40:* a first version grouped day by day and merged consecutive days. It split one merchant's episode across incidents whenever its grouping changed. Merging on shared merchants instead chained unrelated groups into one large incident.
+- **Lifecycle (spec #11).** Each episode looks at the day after it ends:
+  - `ongoing`: there is no next day yet, or no data for that day.
+  - `recovering`: the next day is not flagged, but the count is still outside the normal band λ ± z·√λ.
+  - `recovered`: back inside the band.
+  - The incident takes its most urgent episode's phase. The status is `Recovered` only for `recovered`; otherwise it is `Active`.
+- **Priority** = `impact_dzd_at_risk × severity × confidence × urgency × actionability`.
+  - **`impact_dzd_at_risk`:** the value that departs from normal, summed over member-days and priced at the merchant's reference ticket (`amt_ref_median`). It covers missing transactions `max(λ − n, 0)`, extra declines `max(n_declined − n·r0_decline, 0)`, extra reversals `max(n_reversal − n·r0_reversal, 0)` and unexplained extra activity `max(n − λ, 0)`. It has a floor of `impact_floor_dzd`, so no incident can score 0.
+  - **`severity`:** the highest member criticality, mapped Critical 1.0, High 0.75, Medium 0.5, Low 0.25.
+  - **`confidence`:** the mean member `anomaly_score`, floored at 0.1. It is a stand-in until the engine publishes a confidence column (request-for-A #3).
+  - **`urgency`:** ongoing 1.0, recovering 0.75, recovered 0.5.
+  - **`actionability`:** one known owner with a concrete first action 1.0, several owners 0.75, unknown 0.5.
+  - Urgency and actionability are validated to lie in [0.5, 1.0], so neither can zero out an incident.
+- **Ranks** are strict 1..N. Ties are broken by impact (descending), then `start_day` (descending), then `incident_id` (ascending).
+- **Computed on read, not stored.** The API computes incidents from the stored flags at request time. The submission pipeline stays untouched, and `as_of` replay (spec #3) is exact: the same function, given only the days up to `as_of`.
+
+**Evidence:**
+- The jury spec ranks by impact, urgency, confidence and actionability.
+- A weighted sum lets a large impact hide a low confidence. A product needs every factor to be high, and the [0.5, 1] bounds stop the two softer factors from dominating.
+- On the real data (run `run-20261126T215016Z`), 70 flagged merchant-days form **15 incidents**:
+  - 4 category groups, 2 channel groups and 9 single merchants.
+  - 13 Recovered and 2 Active. One of the Active ones is Retail & Apparel on 11–13 Nov, with 2 merchants.
+  - Every flagged day belongs to exactly one incident (tested).
+- The whole `GET /incidents` request takes about 130 ms, so recomputing on read is affordable at this size.
+
+**What would change our mind:**
+- SATIM's cost ratio for a missed outage against a false alarm (Client Question #6), which would re-weight severity.
+- An engine confidence column, which would replace the stand-in.
+- Data volumes where the incidents request costs more than about 300 ms. Incidents would then move into a pipeline stage with a stored table.

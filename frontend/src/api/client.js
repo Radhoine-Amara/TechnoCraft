@@ -86,25 +86,98 @@ async function getJson(path, params, signal) {
   }
 }
 
-export const getHealth = (signal) => getJson("/api/v1/health", undefined, signal);
+async function postJson(path, body, signal) {
+  try {
+    const { data } = await http.post(path, body, { signal });
+    return data;
+  } catch (err) {
+    toApiError(err);
+  }
+}
 
+// Meta & Health
+export const getHealth = (signal) => getJson("/api/v1/health", undefined, signal);
 export const getFilterOptions = (signal) => getJson("/api/v1/meta/filters", undefined, signal);
 
+// Overview
 export const getOverviewKpis = (params, signal) => getJson("/api/v1/overview/kpis", params, signal);
-
 export const getOverviewTimeseries = (params, signal) =>
   getJson("/api/v1/overview/timeseries", params, signal);
-
 export const getOverviewBreakdown = (params, signal) =>
   getJson("/api/v1/overview/breakdown", params, signal);
 
+// Merchants
 export const getMerchants = (params, signal) => getJson("/api/v1/merchants", params, signal);
-
 export const getMerchantProfile = (merchantId, params, signal) =>
   getJson(`/api/v1/merchants/${encodeURIComponent(merchantId)}`, params, signal);
-
 export const getMerchantTimeseries = (merchantId, params, signal) =>
   getJson(`/api/v1/merchants/${encodeURIComponent(merchantId)}/timeseries`, params, signal);
-
 export const getMerchantHourly = (merchantId, params, signal) =>
   getJson(`/api/v1/merchants/${encodeURIComponent(merchantId)}/hourly`, params, signal);
+
+// Incidents & Operator Actions
+export const getIncidents = (params, signal) => getJson("/api/v1/incidents", params, signal);
+export const getIncidentDetail = (incidentId, signal) =>
+  getJson(`/api/v1/incidents/${encodeURIComponent(incidentId)}`, undefined, signal);
+export const postIncidentAction = (incidentId, payload, signal) =>
+  postJson(`/api/v1/incidents/${encodeURIComponent(incidentId)}/actions`, payload, signal);
+
+// Anomalies & Transactions
+export const getAnomalies = (params, signal) => getJson("/api/v1/anomalies", params, signal);
+export const getAnomalyDetail = (anomalyId, signal) =>
+  getJson(`/api/v1/anomalies/${encodeURIComponent(anomalyId)}`, undefined, signal);
+export const getTransactions = (params, signal) => getJson("/api/v1/transactions", params, signal);
+
+export function parseTransactionsQuery(queryPath = "") {
+  const qIndex = queryPath.indexOf("?");
+  if (qIndex === -1) return {};
+  const sp = new URLSearchParams(queryPath.slice(qIndex + 1));
+  const merchantIds = sp.getAll("merchant_id").filter(Boolean);
+  return {
+    merchant_id: merchantIds[0] || "",
+    from: sp.get("from") || "",
+    to: sp.get("to") || "",
+    category: sp.get("category") || "",
+    channel: sp.get("channel") || "",
+    status: sp.get("status") || "",
+    hour: sp.get("hour") || "",
+  };
+}
+
+// Evaluation, Data Quality & Export
+export const getModelReport = (signal) => getJson("/api/v1/model/report", undefined, signal);
+export const getDataQuality = (signal) => getJson("/api/v1/data-quality", undefined, signal);
+
+export async function downloadPredictionsCsv() {
+  try {
+    const res = await http.get("/api/v1/export/predictions", {
+      responseType: "blob",
+      timeout: 20000,
+    });
+    const cd = res.headers?.["content-disposition"] || "";
+    const match = cd.match(/filename="?([^"]+)"?/i);
+    const filename = match?.[1] || "y_pred_anomalies.csv";
+    const url = URL.createObjectURL(res.data);
+    const a = Object.assign(document.createElement("a"), { href: url, download: filename });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    return { filename, sha256: res.headers?.["x-content-sha256"] || null };
+  } catch (err) {
+    if (err?.response?.data instanceof Blob) {
+      try {
+        const text = await err.response.data.text();
+        const parsed = JSON.parse(text);
+        err.response.data = parsed;
+      } catch {
+        // leave original error
+      }
+    }
+    toApiError(err);
+  }
+}
+
+// Pipeline Runs
+export const getPipelineRuns = (signal) => getJson("/api/v1/pipeline/runs", undefined, signal);
+export const startPipelineRun = (signal) => postJson("/api/v1/pipeline/runs", {}, signal);
