@@ -15,6 +15,7 @@ import AlertDetailModal from "./components/AlertDetailModal";
 import AlertToastStack from "./components/AlertToastStack";
 import AskSatimDrawer from "./components/AskSatimDrawer";
 import Header from "./components/Header";
+import Sidebar from "./components/Sidebar";
 import SignInModal from "./components/SignInModal";
 import { Skeleton } from "./components/ui";
 import { useAuth } from "./context/useAuth";
@@ -27,6 +28,7 @@ import {
   writeStoredLastAlertId,
 } from "./lib/alerts";
 import { isAsOfInRange, isValidIsoDate } from "./lib/format";
+import { useSidebar } from "./lib/sidebar";
 
 const CommandCenter = lazy(() => import("./pages/CommandCenter"));
 const LivePage = lazy(() => import("./pages/LivePage"));
@@ -309,6 +311,7 @@ export default function App() {
   const { user, isSupervisor, openSignIn } = useAuth();
   const [navState, setNavState] = useState(readUrlState);
   const [askOpen, setAskOpen] = useState(false);
+  const sidebar = useSidebar();
   const [metaTick, setMetaTick] = useState(0);
   const [complianceTick, setComplianceTick] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -779,163 +782,174 @@ export default function App() {
   return (
     <div className="min-h-screen">
       <Header
-        view={view}
-        onNavigate={setView}
         askOpen={askOpen}
         onToggleAsk={() => setAskOpen((o) => !o)}
-        healthState={healthState}
-        complianceState={{ ...complianceState, retry: reloadCompliance }}
-        pipelineRunning={pipelineRunning}
-        onStartPipeline={handleStartPipeline}
-        openAlertsCount={openAlertsCount}
+        sidebarOpen={sidebar.open}
+        onToggleSidebar={sidebar.toggle}
       />
 
-      {view !== "live" && view !== "calendar" && view !== "reports" && view !== "notifications" && (
-        <div className="no-print border-b border-line/70 bg-surface/70">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <label className="inline-flex items-center gap-2 text-muted">
-              <CalendarClock className="h-3.5 w-3.5 text-brand-fg" aria-hidden />
-              <span>View as of</span>
-              <input
-                type="date"
-                value={effectiveAsOf}
-                min={meta?.date_min || undefined}
-                max={meta?.date_max || undefined}
-                onChange={(e) => setAsOf(e.target.value)}
-                aria-label="View as of date"
-                className="rounded-md border border-line bg-surface-2 px-2.5 py-1 text-xs text-fg"
-              />
-            </label>
-            {!effectiveAsOf && meta?.date_max && (
-              <span className="text-muted">Latest data ({meta.date_max})</span>
-            )}
-          </div>
+      <div className="flex">
+        <Sidebar
+          open={sidebar.open}
+          onClose={sidebar.close}
+          view={view}
+          onNavigate={setView}
+          healthState={healthState}
+          complianceState={{ ...complianceState, retry: reloadCompliance }}
+          pipelineRunning={pipelineRunning}
+          onStartPipeline={handleStartPipeline}
+          openAlertsCount={openAlertsCount}
+        />
 
-          {effectiveAsOf && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-1 text-warning-fg">
-              <span className="font-semibold">Replaying as of {effectiveAsOf}</span>
-              <span className="hidden text-warning-fg/80 sm:inline">
-                (Forecasts, Merchant Report, and Operator Actions reflect latest run)
-              </span>
-              <button
-                type="button"
-                onClick={() => setAsOf("")}
-                className="inline-flex items-center gap-1 rounded border border-warning/40 bg-surface/70 px-2 py-0.5 text-[11px] font-medium hover:bg-surface-2"
-              >
-                <RotateCcw className="h-3 w-3" aria-hidden />
-                Back to latest
-              </button>
+        <div className="min-w-0 flex-1">
+          {view !== "live" && view !== "calendar" && view !== "reports" && view !== "notifications" && (
+            <div className="no-print border-b border-line/70 bg-surface/70">
+            <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs sm:px-6">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <label className="inline-flex items-center gap-2 text-muted">
+                  <CalendarClock className="h-3.5 w-3.5 text-brand-fg" aria-hidden />
+                  <span>View as of</span>
+                  <input
+                    type="date"
+                    value={effectiveAsOf}
+                    min={meta?.date_min || undefined}
+                    max={meta?.date_max || undefined}
+                    onChange={(e) => setAsOf(e.target.value)}
+                    aria-label="View as of date"
+                    className="rounded-md border border-line bg-surface-2 px-2.5 py-1 text-xs text-fg"
+                  />
+                </label>
+                {!effectiveAsOf && meta?.date_max && (
+                  <span className="text-muted">Latest data ({meta.date_max})</span>
+                )}
+              </div>
+
+              {effectiveAsOf && (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-1 text-warning-fg">
+                  <span className="font-semibold">Replaying as of {effectiveAsOf}</span>
+                  <span className="hidden text-warning-fg/80 sm:inline">
+                    (Forecasts, Merchant Report, and Operator Actions reflect latest run)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAsOf("")}
+                    className="inline-flex items-center gap-1 rounded border border-warning/40 bg-surface/70 px-2 py-0.5 text-[11px] font-medium hover:bg-surface-2"
+                  >
+                    <RotateCcw className="h-3 w-3" aria-hidden />
+                    Back to latest
+                  </button>
+                </div>
+              )}
             </div>
+          </div>
           )}
+
+          <main className="mx-auto max-w-screen-2xl px-4 py-5 sm:px-6">
+            <Suspense fallback={<PageFallback />}>
+              {view === "live" && (
+                <LivePage
+                  liveTick={liveTick}
+                  onSelectAlert={setSelectedAlert}
+                  onStatusSync={handleStatusSync}
+                  onLiveReset={handleLiveReset}
+                  onOpenMerchant={openMerchant}
+                />
+              )}
+              {view === "calendar" && <CalendarPage filterState={filterState} onRetryMeta={reloadMeta} />}
+              {view === "command" && (
+                <CommandCenter
+                  filters={filters}
+                  onFiltersChange={setFilters}
+                  onResetFilters={resetFilters}
+                  filterState={filterState}
+                  onRetryMeta={reloadMeta}
+                  onOpenMerchant={openMerchant}
+                  onOpenExplorer={() => setView("explorer")}
+                  onOpenAnomaly={openAnomaly}
+                  asOf={effectiveAsOf}
+                  asOfPending={asOfPending}
+                  refreshTick={refreshTick}
+                />
+              )}
+              {view === "anomalies" && (
+                <AnomaliesPage
+                  filterState={filterState}
+                  onRetryMeta={reloadMeta}
+                  anomalyId={anomalyId}
+                  onSelectAnomaly={selectAnomaly}
+                  anomalyFilters={anomalyFilters}
+                  onAnomalyFiltersChange={setAnomalyFilters}
+                  onOpenMerchant={openMerchant}
+                  onDrilldownPayments={drilldownPayments}
+                  asOf={effectiveAsOf}
+                  asOfPending={asOfPending}
+                  refreshTick={refreshTick}
+                />
+              )}
+              {view === "merchant" && (
+                <MerchantDetail
+                  merchantId={merchantId}
+                  onPick={openMerchant}
+                  merchantFilters={merchantFilters}
+                  onMerchantFiltersChange={setMerchantFilters}
+                  filterState={filterState}
+                  onRetryMeta={reloadMeta}
+                  asOf={effectiveAsOf}
+                  asOfPending={asOfPending}
+                  refreshTick={refreshTick}
+                />
+              )}
+              {view === "transactions" && (
+                <TransactionsPage
+                  filterState={filterState}
+                  onRetryMeta={reloadMeta}
+                  txFilters={txFilters}
+                  onTxFiltersChange={setTxFilters}
+                  onClearDrilldown={clearTxDrilldown}
+                  onOpenMerchant={openMerchant}
+                  asOf={effectiveAsOf}
+                  asOfPending={asOfPending}
+                  refreshTick={refreshTick}
+                />
+              )}
+              {view === "explorer" && (
+                <NetworkExplorer
+                  filters={filters}
+                  onFiltersChange={setFilters}
+                  onResetFilters={resetFilters}
+                  filterState={filterState}
+                  onRetryMeta={reloadMeta}
+                  onOpenMerchant={openMerchant}
+                  compare={compare}
+                  onCompareChange={setCompare}
+                  onClearCompare={clearCompare}
+                  asOf={effectiveAsOf}
+                  asOfPending={asOfPending}
+                  refreshTick={refreshTick}
+                />
+              )}
+              {view === "governance" && (
+                <GovernancePage
+                  pipelineState={pipelineState}
+                  onStartPipeline={handleStartPipeline}
+                  onRefreshPipeline={refreshPipeline}
+                  refreshTick={refreshTick}
+                />
+              )}
+              {view === "reports" && (
+                <ReportsPage
+                  key={user?.username || "operator"}
+                  filterState={filterState}
+                  onRetryMeta={reloadMeta}
+                />
+              )}
+              {view === "notifications" && (
+                <NotificationsPage key={user?.username || "operator"} filterState={filterState} />
+              )}
+            </Suspense>
+          </main>
         </div>
       </div>
-      )}
-
-      <main className="mx-auto max-w-7xl px-4 py-5">
-        <Suspense fallback={<PageFallback />}>
-          {view === "live" && (
-            <LivePage
-              liveTick={liveTick}
-              onSelectAlert={setSelectedAlert}
-              onStatusSync={handleStatusSync}
-              onLiveReset={handleLiveReset}
-              onOpenMerchant={openMerchant}
-            />
-          )}
-          {view === "calendar" && <CalendarPage filterState={filterState} onRetryMeta={reloadMeta} />}
-          {view === "command" && (
-            <CommandCenter
-              filters={filters}
-              onFiltersChange={setFilters}
-              onResetFilters={resetFilters}
-              filterState={filterState}
-              onRetryMeta={reloadMeta}
-              onOpenMerchant={openMerchant}
-              onOpenExplorer={() => setView("explorer")}
-              onOpenAnomaly={openAnomaly}
-              asOf={effectiveAsOf}
-              asOfPending={asOfPending}
-              refreshTick={refreshTick}
-            />
-          )}
-          {view === "anomalies" && (
-            <AnomaliesPage
-              filterState={filterState}
-              onRetryMeta={reloadMeta}
-              anomalyId={anomalyId}
-              onSelectAnomaly={selectAnomaly}
-              anomalyFilters={anomalyFilters}
-              onAnomalyFiltersChange={setAnomalyFilters}
-              onOpenMerchant={openMerchant}
-              onDrilldownPayments={drilldownPayments}
-              asOf={effectiveAsOf}
-              asOfPending={asOfPending}
-              refreshTick={refreshTick}
-            />
-          )}
-          {view === "merchant" && (
-            <MerchantDetail
-              merchantId={merchantId}
-              onPick={openMerchant}
-              merchantFilters={merchantFilters}
-              onMerchantFiltersChange={setMerchantFilters}
-              filterState={filterState}
-              onRetryMeta={reloadMeta}
-              asOf={effectiveAsOf}
-              asOfPending={asOfPending}
-              refreshTick={refreshTick}
-            />
-          )}
-          {view === "transactions" && (
-            <TransactionsPage
-              filterState={filterState}
-              onRetryMeta={reloadMeta}
-              txFilters={txFilters}
-              onTxFiltersChange={setTxFilters}
-              onClearDrilldown={clearTxDrilldown}
-              onOpenMerchant={openMerchant}
-              asOf={effectiveAsOf}
-              asOfPending={asOfPending}
-              refreshTick={refreshTick}
-            />
-          )}
-          {view === "explorer" && (
-            <NetworkExplorer
-              filters={filters}
-              onFiltersChange={setFilters}
-              onResetFilters={resetFilters}
-              filterState={filterState}
-              onRetryMeta={reloadMeta}
-              onOpenMerchant={openMerchant}
-              compare={compare}
-              onCompareChange={setCompare}
-              onClearCompare={clearCompare}
-              asOf={effectiveAsOf}
-              asOfPending={asOfPending}
-              refreshTick={refreshTick}
-            />
-          )}
-          {view === "governance" && (
-            <GovernancePage
-              pipelineState={pipelineState}
-              onStartPipeline={handleStartPipeline}
-              onRefreshPipeline={refreshPipeline}
-              refreshTick={refreshTick}
-            />
-          )}
-          {view === "reports" && (
-            <ReportsPage
-              key={user?.username || "operator"}
-              filterState={filterState}
-              onRetryMeta={reloadMeta}
-            />
-          )}
-          {view === "notifications" && (
-            <NotificationsPage key={user?.username || "operator"} filterState={filterState} />
-          )}
-        </Suspense>
-      </main>
       <AskSatimDrawer open={askOpen} onClose={() => setAskOpen(false)} health={healthState.data} />
       <AlertToastStack
         toasts={alertToasts.slice(0, 3)}

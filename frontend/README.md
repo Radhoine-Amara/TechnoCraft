@@ -36,3 +36,12 @@ or the screen breaks in one of the themes. Values are in `src/index.css`.
 Brand red and `critical` are deliberately different reds: the brand marks SATIM controls, `critical`
 marks problems and always comes with a label. The printable reports (`MerchantReportModal`, the
 `<article>` in `ReportsPage`) stay white paper in both themes and keep fixed colours on purpose.
+
+### Layout
+
+The red brand bar (`components/Header.jsx`) is `--header-h` tall (set in `index.css`). Pages are listed
+in a left sidebar (`components/Sidebar.jsx`, the `TABS` list) with the system status at its bottom.
+The button at the left of the brand bar hides or shows it: on wide screens (`lg` and up) the page
+content then takes the full width and the choice is saved (`satim-sidebar`); on narrow screens the
+sidebar opens over the page and closes when a page is picked. To add a page, add it to `TABS` with a
+`lucide-react` icon.

@@ -83,6 +83,10 @@
   --t-series: #c9cdd4;
 }
 
+/* Height of the red brand bar; the sidebar sits right below it. */
+:root { --header-h: 4.5rem; }
+@media (min-width: 640px) { :root { --header-h: 5.5rem; } }
+
 html, body, #root { min-height: 100%; }
 body { @apply bg-canvas text-fg font-sans antialiased; font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
