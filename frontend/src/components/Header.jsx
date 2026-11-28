@@ -84,7 +84,7 @@ export default function Header({ askOpen, onToggleAsk, sidebarOpen, onToggleSide
             className="h-12 w-auto shrink-0 rounded-lg ring-1 ring-white/25 sm:h-16"
           />
           <div className="min-w-0 leading-tight">
-            <p className="truncate text-base font-semibold sm:text-lg">Payment Anomaly Intelligence</p>
+            <p className="text-sm font-semibold leading-tight sm:truncate sm:text-lg">Payment Anomaly Intelligence</p>
             <p className="hidden truncate text-xs text-white/85 sm:block">Merchant activity monitoring</p>
           </div>
         </div>
