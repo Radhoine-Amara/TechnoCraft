@@ -506,14 +506,13 @@ export default function CalendarPage({ filterState, onRetryMeta }) {
   const { user, category: managerCategory, isSupervisor, isManager } = useAuth();
   const canCreate = isSupervisor || isManager;
 
-  const [todayIso] = useState(() => toIsoDate(new Date()));
-  const [cursorMonth, setCursorMonth] = useState(() => {
-    const d = new Date();
-    return {
-      year: d.getUTCFullYear(),
-      month: d.getUTCMonth(),
-    };
-  });
+  // The data ends before today, so the calendar opens on, and highlights, the last day of data.
+  const [fallbackIso] = useState(() => toIsoDate(new Date()));
+  const latestIso = filterState?.data?.date_max || fallbackIso;
+  const todayIso = latestIso;
+  const [cursorMonth, setCursorMonth] = useState(null); // null: follow the latest data day
+  const monthOf = (iso) => ({ year: Number(iso.slice(0, 4)), month: Number(iso.slice(5, 7)) - 1 });
+  const shownMonth = cursorMonth || monthOf(latestIso);
   const [reloadTick, setReloadTick] = useState(0);
   const [res, setRes] = useState({ key: "", items: [], error: null });
 
@@ -537,8 +536,8 @@ export default function CalendarPage({ filterState, onRetryMeta }) {
   );
 
   const grid = useMemo(
-    () => getMonthCells(cursorMonth.year, cursorMonth.month),
-    [cursorMonth.year, cursorMonth.month]
+    () => getMonthCells(shownMonth.year, shownMonth.month),
+    [shownMonth.year, shownMonth.month]
   );
   const reqKey = `${grid.from}|${grid.to}|${reloadTick}`;
 
@@ -577,15 +576,13 @@ export default function CalendarPage({ filterState, onRetryMeta }) {
 
   const stepMonth = (delta) => {
     setCursorMonth((prev) => {
-      const d = new Date(Date.UTC(prev.year, prev.month + delta, 1));
+      const base = prev || monthOf(latestIso);
+      const d = new Date(Date.UTC(base.year, base.month + delta, 1));
       return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
     });
   };
 
-  const jumpToday = () => {
-    const d = new Date();
-    setCursorMonth({ year: d.getUTCFullYear(), month: d.getUTCMonth() });
-  };
+  const jumpToday = () => setCursorMonth(null);
 
   const openCreateModal = (start, end) => {
     if (!canCreate) return;
@@ -707,7 +704,7 @@ export default function CalendarPage({ filterState, onRetryMeta }) {
               onClick={jumpToday}
               className="rounded-lg border border-line bg-surface-2 px-2.5 py-1 text-xs font-medium text-fg hover:bg-surface-3"
             >
-              Today
+              Latest data
             </button>
             <button
               type="button"

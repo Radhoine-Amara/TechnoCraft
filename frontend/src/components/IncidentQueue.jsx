@@ -145,7 +145,7 @@ export default function IncidentQueue({
                         </p>
                       </div>
 
-                      <div className="text-right">
+                      <div className="w-full pl-11 sm:w-auto sm:pl-0 sm:text-right">
                         <p className="text-base font-semibold text-fg">
                           {fmtDzd(inc.priority_components?.impact_dzd_at_risk)}
                         </p>
