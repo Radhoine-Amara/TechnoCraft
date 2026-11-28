@@ -29,7 +29,7 @@ const PAGE_SIZE = 20;
 const SORT_OPTIONS = [
   { value: "day", label: "Day" },
   { value: "merchant_id", label: "Merchant ID" },
-  { value: "anomaly_score", label: "Surprise score" },
+  { value: "anomaly_score", label: "Anomaly score" },
 ];
 
 export default function AnomaliesPage({
@@ -288,6 +288,12 @@ export default function AnomaliesPage({
                     <th className="py-2 pr-3 font-medium">Observed signal</th>
                     <th className="py-2 pr-3 font-medium">Merchant</th>
                     <th className="py-2 pr-3 font-medium">Day</th>
+                    <th
+                      className="py-2 pr-3 text-right font-medium"
+                      title="How unusual the day is, from 0 to 1. Flagged days score 0.5 or more."
+                    >
+                      Anomaly score
+                    </th>
                     <th className="py-2 font-medium">Baseline</th>
                   </tr>
                 </thead>
@@ -317,6 +323,9 @@ export default function AnomaliesPage({
                           {a.category && <span className="block text-xs text-muted">{a.category}</span>}
                         </td>
                         <td className="py-2.5 pr-3 whitespace-nowrap">{fmtDay(a.day)}</td>
+                        <td className="py-2.5 pr-3 text-right tabular-nums font-medium text-fg">
+                          {fmtMetric(a.anomaly_score, 2)}
+                        </td>
                         <td className="py-2.5">
                           {a.baseline_source && a.baseline_source !== "own" ? (
                             <Badge tone="blue">{BASELINE_LABELS[a.baseline_source] ?? "Benchmark"}</Badge>
@@ -457,7 +466,7 @@ export default function AnomaliesPage({
                 )}
 
                 <p className="text-[11px] text-muted">
-                  Signal code: {detail.signal_type} · Surprise index: {fmtMetric(detail.anomaly_score, 2)}
+                  Signal code: {detail.signal_type} · Anomaly score: {fmtMetric(detail.anomaly_score, 2)}
                 </p>
 
                 {detail.drilldown?.transactions_query && (
