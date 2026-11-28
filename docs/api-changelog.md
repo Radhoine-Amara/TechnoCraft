@@ -31,6 +31,15 @@ Protected calls send `Authorization: Bearer <token>`. Tokens last 8 hours and en
 
 **Breaking change:** `POST /pipeline/runs` now needs the supervisor (401 signed out, 403 manager).
 
+### Incident actions need sign-in — **live** (breaking)
+| Endpoint | Notes |
+|---|---|
+| `POST /incidents/{id}/actions` | Now needs `Authorization`. 401 for visitors. A manager may act only when every merchant of the incident is in their category, else 403; the supervisor may act on any. |
+| `GET /incidents/{id}` | Each item of `actions` gains `by`: the username who did it (`null` for actions saved before this change). |
+
+Recovery is not an action: the status turns to Recovered from the data. Marking an alert as seen
+(`POST /alerts/{id}/ack`) still needs no sign-in.
+
 ### Scheduled email reports — **live**
 Signed in. The supervisor schedules any report; a manager only their category or its merchants, to a
 contact of their category (403 otherwise).

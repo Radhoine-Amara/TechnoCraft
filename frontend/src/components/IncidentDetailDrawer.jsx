@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { getIncidentDetail, isAbortError, postIncidentAction } from "../api/client";
+import { useAuth } from "../context/useAuth";
 import ExplainedByBadges from "./ExplainedByBadges";
 import MerchantContactCard from "./MerchantContactCard";
 import { Badge, ErrorBanner, Skeleton } from "./ui";
@@ -43,6 +44,7 @@ export default function IncidentDetailDrawer({
   const [busyAction, setBusyAction] = useState(null); // "ack" | "note" | null
   const [actionError, setActionError] = useState("");
   const [actionNotice, setActionNotice] = useState("");
+  const { isSupervisor, isManager, category: myCategory, openSignIn } = useAuth();
 
   const open = Boolean(incidentId);
   const detailKey = incidentId ? `${incidentId}|${asOf}|${reloadTick}` : "";
@@ -114,6 +116,11 @@ export default function IncidentDetailDrawer({
   const detail = detailRes.key === detailKey ? detailRes.data : detailRes.data;
   const phase = detail ? PHASE_META[detail.phase] ?? { tone: "slate", label: detail.phase } : null;
   const remaining = NOTE_MAX_LEN - note.length;
+  // Same rule as the API: the supervisor, or a manager when every merchant is in their category.
+  const signedIn = isSupervisor || isManager;
+  const incidentCategories = [...new Set((detail?.members ?? []).map((m) => m.category))].sort();
+  const canAct =
+    isSupervisor || (isManager && incidentCategories.length === 1 && incidentCategories[0] === myCategory);
 
   return (
     <>
@@ -269,9 +276,11 @@ export default function IncidentDetailDrawer({
                       {asOf && <Badge tone="amber">Latest run (not replayed)</Badge>}
                     </div>
                     <p className="text-xs text-muted">
-                      Recovery is detected automatically from data; acknowledge or record an operational note.
+                      The status changes to Recovered on its own when the data is back to normal. Acknowledge
+                      to show the team someone is on it, or record a note.
                     </p>
                   </div>
+                  {canAct && (
                   <button
                     type="button"
                     onClick={handleAck}
@@ -289,8 +298,26 @@ export default function IncidentDetailDrawer({
                     )}
                     {detail.acked ? "Acknowledged" : "Acknowledge"}
                   </button>
+                  )}
+                  {!canAct && detail.acked && <Badge tone="green">Acknowledged</Badge>}
                 </div>
 
+                {!signedIn && (
+                  <p className="mt-3 text-xs text-muted">
+                    <button type="button" onClick={openSignIn} className="font-medium text-brand hover:underline">
+                      Sign in
+                    </button>{" "}
+                    to acknowledge this incident or add a note.
+                  </p>
+                )}
+                {signedIn && !canAct && (
+                  <p className="mt-3 text-xs text-muted">
+                    Only the supervisor or the manager of {incidentCategories.join(", ")} can act on this
+                    incident.
+                  </p>
+                )}
+
+                {canAct && (
                 <form onSubmit={handleAddNote} className="mt-3 space-y-2">
                   <label className="block text-xs text-muted">
                     Add operational note (no card numbers or disallowed wording)
@@ -324,6 +351,7 @@ export default function IncidentDetailDrawer({
                     </button>
                   </div>
                 </form>
+                )}
 
                 {actionError && (
                   <div
@@ -352,6 +380,7 @@ export default function IncidentDetailDrawer({
                           <span className="inline-flex items-center gap-1 text-[11px] text-muted">
                             <Clock className="h-3 w-3" aria-hidden />
                             {fmtIsoDateTime(a.at)}
+                            {a.by && <> · {a.by}</>}
                           </span>
                         </div>
                         {a.note && <p className="mt-1.5 text-sm text-fg">{a.note}</p>}

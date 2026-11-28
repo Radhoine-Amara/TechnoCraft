@@ -367,6 +367,10 @@ class IncidentAction(BaseModel):
     action: Literal["ack", "note"]
     note: str | None
     at: str = Field(description="UTC timestamp, ISO 8601.")
+    by: str | None = Field(
+        None,
+        description="Username of who did it (null for actions saved before sign-in was required).",
+    )
 
 
 class IncidentDetail(Incident):

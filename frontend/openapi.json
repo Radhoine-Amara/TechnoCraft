@@ -1919,6 +1919,18 @@
             "title": "At",
             "type": "string"
           },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Username of who did it (null for actions saved before sign-in was required).",
+            "title": "By"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -6228,6 +6240,7 @@
     },
     "/api/v1/incidents/{incident_id}/actions": {
       "post": {
+        "description": "Stored in SQLite, never in DuckDB. A manager may act only when every merchant of the incident is in their category. Recovery is not an action: it is detected from data.",
         "operationId": "add_action_api_v1_incidents__incident_id__actions_post",
         "parameters": [
           {
@@ -6274,7 +6287,12 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Acknowledge an incident or add a note (stored in SQLite, never in DuckDB)",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Acknowledge an incident or add a note (supervisor, or the manager of its category)",
         "tags": [
           "incidents"
         ]

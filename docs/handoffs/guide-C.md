@@ -59,8 +59,8 @@ If time runs short, N1–N3 come first and N6 is dropped first.
 ### N1. Login and roles — **backend live**
 | Role | Who | Can do |
 |---|---|---|
-| operator | nobody signed in | Read everything, acknowledge incidents and alerts, Ask SATIM |
-| manager | one per merchant category | Also manage events and contacts of **their category** |
+| operator | nobody signed in | Read everything, mark alerts as seen, Ask SATIM |
+| manager | one per merchant category | Also acknowledge and annotate incidents, and manage events and contacts, of **their category** |
 | supervisor | one | Everything, including upload, live controls, holidays and Re-run Pipeline |
 
 ```
