@@ -844,3 +844,28 @@ class MerchantContactUpload(BaseModel):
     saved: int
     skipped: int = Field(description="Rows with no name, email or phone (left empty).")
     rejected: list[LiveRejected]
+
+
+class ReportScheduleIn(BaseModel):
+    scope: Literal["network", "category", "merchant"]
+    value: str | None = Field(None, max_length=100, description="Category name or merchant id.")
+    detail: Literal["summary", "detailed"] = "summary"
+    every_days: int = Field(ge=1, le=31, description="Sent every N days; covers the last N days.")
+    contact_id: int = Field(ge=1, description="An alert contact with an email.")
+
+
+class ReportSchedule(BaseModel):
+    schedule_id: int
+    scope: Literal["network", "category", "merchant"]
+    value: str | None
+    detail: Literal["summary", "detailed"]
+    every_days: int
+    contact_id: int
+    contact_name: str
+    created_by: str
+    next_run_at: datetime
+    last_sent_at: datetime | None
+
+
+class ReportSchedules(BaseModel):
+    items: list[ReportSchedule]

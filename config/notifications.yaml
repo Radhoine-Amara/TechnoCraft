@@ -2,6 +2,7 @@
 # dry_run: messages are listed, never sent. smtp: email goes through the server below.
 # SMS is always simulated (a real provider would send data outside the platform).
 mode: dry_run
+report_check_seconds: 60   # how often scheduled reports are checked (0: never)
 smtp:                      # used only with mode: smtp; replace from .env, never commit a password
   host: localhost
   port: 25

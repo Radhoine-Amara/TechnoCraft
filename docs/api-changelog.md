@@ -31,6 +31,20 @@ Protected calls send `Authorization: Bearer <token>`. Tokens last 8 hours and en
 
 **Breaking change:** `POST /pipeline/runs` now needs the supervisor (401 signed out, 403 manager).
 
+### Scheduled email reports — **live**
+Signed in. The supervisor schedules any report; a manager only their category or its merchants, to a
+contact of their category (403 otherwise).
+| Endpoint | Notes |
+|---|---|
+| `GET /report-schedules` | `{items: [{schedule_id, scope, value, detail, every_days, contact_id, contact_name, created_by, next_run_at, last_sent_at}]}` |
+| `POST /report-schedules` | `{scope, value, detail, every_days (1-31), contact_id}` → 201. The contact needs an email (422). |
+| `DELETE /report-schedules/{schedule_id}` | 204 |
+| `POST /report-schedules/{schedule_id}/send` | sends now (next date unchanged) → 201 `{mode, items, ...}` like `/notifications` |
+
+Each email holds the report-page sections for the last `every_days` days of data. A background check
+(`report_check_seconds` in `config/notifications.yaml`) sends due reports and moves their next date; missed
+dates are not sent twice. Delivery follows the notification mode (`dry_run` lists them).
+
 ### Merchant contacts (who to call) — **live**
 Signed in only (401 for visitors). Shown in full so an operator can call; never added to reports, CSV
 downloads, assistant answers or logs. The supervisor edits any merchant; a manager only those of their

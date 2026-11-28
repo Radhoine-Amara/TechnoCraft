@@ -285,3 +285,10 @@ requirements:
       - tests/api/test_merchant_contacts.py::test_visitors_see_nothing
       - tests/api/test_merchant_contacts.py::test_a_manager_edits_only_their_category
       - tests/api/test_merchant_contacts.py::test_contacts_never_reach_reports_or_downloads
+  - id: REP-2
+    title: Reports emailed automatically every N days, within each role
+    endpoints: [GET /api/v1/report-schedules, POST /api/v1/report-schedules, "POST /api/v1/report-schedules/{schedule_id}/send"]
+    tests:
+      - tests/api/test_report_schedules.py::test_the_supervisor_schedules_a_weekly_report
+      - tests/api/test_report_schedules.py::test_due_schedules_are_sent_and_moved_forward
+      - tests/api/test_report_schedules.py::test_a_manager_schedules_only_their_category

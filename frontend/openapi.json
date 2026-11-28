@@ -4051,6 +4051,160 @@
         "title": "QualityIssue",
         "type": "object"
       },
+      "ReportSchedule": {
+        "properties": {
+          "contact_id": {
+            "title": "Contact Id",
+            "type": "integer"
+          },
+          "contact_name": {
+            "title": "Contact Name",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "detail": {
+            "enum": [
+              "summary",
+              "detailed"
+            ],
+            "title": "Detail",
+            "type": "string"
+          },
+          "every_days": {
+            "title": "Every Days",
+            "type": "integer"
+          },
+          "last_sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sent At"
+          },
+          "next_run_at": {
+            "format": "date-time",
+            "title": "Next Run At",
+            "type": "string"
+          },
+          "schedule_id": {
+            "title": "Schedule Id",
+            "type": "integer"
+          },
+          "scope": {
+            "enum": [
+              "network",
+              "category",
+              "merchant"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "schedule_id",
+          "scope",
+          "value",
+          "detail",
+          "every_days",
+          "contact_id",
+          "contact_name",
+          "created_by",
+          "next_run_at",
+          "last_sent_at"
+        ],
+        "title": "ReportSchedule",
+        "type": "object"
+      },
+      "ReportScheduleIn": {
+        "properties": {
+          "contact_id": {
+            "description": "An alert contact with an email.",
+            "minimum": 1.0,
+            "title": "Contact Id",
+            "type": "integer"
+          },
+          "detail": {
+            "default": "summary",
+            "enum": [
+              "summary",
+              "detailed"
+            ],
+            "title": "Detail",
+            "type": "string"
+          },
+          "every_days": {
+            "description": "Sent every N days; covers the last N days.",
+            "maximum": 31.0,
+            "minimum": 1.0,
+            "title": "Every Days",
+            "type": "integer"
+          },
+          "scope": {
+            "enum": [
+              "network",
+              "category",
+              "merchant"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Category name or merchant id.",
+            "title": "Value"
+          }
+        },
+        "required": [
+          "scope",
+          "every_days",
+          "contact_id"
+        ],
+        "title": "ReportScheduleIn",
+        "type": "object"
+      },
+      "ReportSchedules": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSchedule"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ReportSchedules",
+        "type": "object"
+      },
       "RunState": {
         "properties": {
           "finished_at": {
@@ -8038,6 +8192,167 @@
         "summary": "Start a pipeline run in the background (supervisor; one at a time)",
         "tags": [
           "pipeline"
+        ]
+      }
+    },
+    "/api/v1/report-schedules": {
+      "get": {
+        "operationId": "list_schedules_api_v1_report_schedules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportSchedules"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Scheduled reports (signed in)",
+        "tags": [
+          "reports"
+        ]
+      },
+      "post": {
+        "operationId": "add_schedule_api_v1_report_schedules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportScheduleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportSchedule"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Schedule a report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/report-schedules/{schedule_id}": {
+      "delete": {
+        "operationId": "delete_schedule_api_v1_report_schedules__schedule_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schedule_id",
+            "required": true,
+            "schema": {
+              "maximum": 1000000000,
+              "minimum": 1,
+              "title": "Schedule Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Stop a scheduled report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/report-schedules/{schedule_id}/send": {
+      "post": {
+        "operationId": "send_now_api_v1_report_schedules__schedule_id__send_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schedule_id",
+            "required": true,
+            "schema": {
+              "maximum": 1000000000,
+              "minimum": 1,
+              "title": "Schedule Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send this report now (its next date does not move)",
+        "tags": [
+          "reports"
         ]
       }
     },
