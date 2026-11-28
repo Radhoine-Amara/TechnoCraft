@@ -278,3 +278,10 @@ requirements:
       - tests/api/test_notifications.py::test_contact_details_are_never_shown_in_full
       - tests/api/test_notifications.py::test_a_manager_manages_only_their_category
       - tests/api/test_notifications.py::test_final_live_alerts_send_one_message_per_contact_and_channel
+  - id: MC-1
+    title: Merchant contacts for signed-in users, edited within each role, never in reports
+    endpoints: ["GET /api/v1/merchants/{merchant_id}/contact", "PUT /api/v1/merchants/{merchant_id}/contact", POST /api/v1/merchant-contacts/upload]
+    tests:
+      - tests/api/test_merchant_contacts.py::test_visitors_see_nothing
+      - tests/api/test_merchant_contacts.py::test_a_manager_edits_only_their_category
+      - tests/api/test_merchant_contacts.py::test_contacts_never_reach_reports_or_downloads

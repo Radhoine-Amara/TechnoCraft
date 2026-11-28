@@ -812,3 +812,34 @@ class Notification(BaseModel):
 
 class NotificationPage(Page[Notification]):
     mode: Literal["dry_run", "smtp"] = Field(description="dry_run: messages are listed, not sent.")
+
+
+class MerchantContactIn(BaseModel):
+    contact_name: str = Field(min_length=1, max_length=60, description="Person or desk to call.")
+    email: str | None = Field(None, max_length=120, pattern=_EMAIL)
+    phone: str | None = Field(None, max_length=20, pattern=_PHONE)
+
+    @model_validator(mode="after")
+    def _one_address(self) -> MerchantContactIn:
+        if not self.email and not self.phone:
+            raise ValueError("give an email or a phone number")
+        return self
+
+
+class MerchantContact(BaseModel):
+    contact_name: str
+    email: str | None
+    phone: str | None
+    updated_by: str
+    updated_at: datetime
+
+
+class MerchantContactView(BaseModel):
+    merchant_id: str
+    contact: MerchantContact | None
+    editable: bool = Field(description="Whether the caller may change it.")
+
+
+class MerchantContactUpload(BaseModel):
+    saved: int
+    rejected: list[LiveRejected]

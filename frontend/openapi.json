@@ -2947,6 +2947,147 @@
         "title": "MerchantBrief",
         "type": "object"
       },
+      "MerchantContact": {
+        "properties": {
+          "contact_name": {
+            "title": "Contact Name",
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "updated_by": {
+            "title": "Updated By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contact_name",
+          "email",
+          "phone",
+          "updated_by",
+          "updated_at"
+        ],
+        "title": "MerchantContact",
+        "type": "object"
+      },
+      "MerchantContactIn": {
+        "properties": {
+          "contact_name": {
+            "description": "Person or desk to call.",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Contact Name",
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "pattern": "^[^@\\s]{1,64}@[^@\\s]+\\.[A-Za-z]{2,}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "pattern": "^\\+?[0-9 ]{8,20}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "contact_name"
+        ],
+        "title": "MerchantContactIn",
+        "type": "object"
+      },
+      "MerchantContactUpload": {
+        "properties": {
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/LiveRejected"
+            },
+            "title": "Rejected",
+            "type": "array"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "saved",
+          "rejected"
+        ],
+        "title": "MerchantContactUpload",
+        "type": "object"
+      },
+      "MerchantContactView": {
+        "properties": {
+          "contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MerchantContact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "editable": {
+            "description": "Whether the caller may change it.",
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "contact",
+          "editable"
+        ],
+        "title": "MerchantContactView",
+        "type": "object"
+      },
       "MerchantHealth": {
         "properties": {
           "benchmark": {
@@ -6237,6 +6378,43 @@
         ]
       }
     },
+    "/api/v1/merchant-contacts/upload": {
+      "post": {
+        "operationId": "upload_contacts_api_v1_merchant_contacts_upload_post",
+        "requestBody": {
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Columns merchant_id, contact_name, email, phone; `row` counts from 0.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantContactUpload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Load merchant contacts from a CSV (supervisor)",
+        "tags": [
+          "merchant contacts"
+        ]
+      }
+    },
     "/api/v1/merchants": {
       "get": {
         "operationId": "list_merchants_api_v1_merchants_get",
@@ -6628,6 +6806,155 @@
         "summary": "Merchant profile",
         "tags": [
           "merchants"
+        ]
+      }
+    },
+    "/api/v1/merchants/{merchant_id}/contact": {
+      "delete": {
+        "operationId": "delete_contact_api_v1_merchants__merchant_id__contact_delete",
+        "parameters": [
+          {
+            "description": "Merchant id, e.g. `MER-1000`.",
+            "in": "path",
+            "name": "merchant_id",
+            "required": true,
+            "schema": {
+              "description": "Merchant id, e.g. `MER-1000`.",
+              "maxLength": 40,
+              "title": "Merchant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove the contact",
+        "tags": [
+          "merchant contacts"
+        ]
+      },
+      "get": {
+        "operationId": "get_contact_api_v1_merchants__merchant_id__contact_get",
+        "parameters": [
+          {
+            "description": "Merchant id, e.g. `MER-1000`.",
+            "in": "path",
+            "name": "merchant_id",
+            "required": true,
+            "schema": {
+              "description": "Merchant id, e.g. `MER-1000`.",
+              "maxLength": 40,
+              "title": "Merchant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantContactView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Who to call at this merchant (signed in)",
+        "tags": [
+          "merchant contacts"
+        ]
+      },
+      "put": {
+        "operationId": "save_contact_api_v1_merchants__merchant_id__contact_put",
+        "parameters": [
+          {
+            "description": "Merchant id, e.g. `MER-1000`.",
+            "in": "path",
+            "name": "merchant_id",
+            "required": true,
+            "schema": {
+              "description": "Merchant id, e.g. `MER-1000`.",
+              "maxLength": 40,
+              "title": "Merchant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantContactIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantContactView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set the merchant's contact (supervisor, or the manager of its category)",
+        "tags": [
+          "merchant contacts"
         ]
       }
     },

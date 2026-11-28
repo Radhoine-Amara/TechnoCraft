@@ -19,6 +19,7 @@ from satim.api.assistant.llm import OllamaClient
 from satim.api.calendar import CalendarStore
 from satim.api.compliance import ComplianceCache
 from satim.api.errors import install_error_handlers
+from satim.api.merchant_contacts import MerchantContacts
 from satim.api.notifications import Notifier
 from satim.api.routers import (
     assistant,
@@ -28,6 +29,7 @@ from satim.api.routers import (
     forecasts,
     incidents,
     live,
+    merchant_contacts,
     merchants,
     meta,
     notifications,
@@ -80,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings or get_settings()
     app.state.actions = ActionStore(app.state.settings.actions_db_path)
     app.state.calendar = CalendarStore(app.state.settings.actions_db_path)
+    app.state.merchant_contacts = MerchantContacts(app.state.settings.actions_db_path)
     app.state.accounts = Accounts(
         load_config("users", app.state.settings),
         app.state.settings.passwords,
@@ -133,6 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         assistant.router,
         auth.router,
         calendar.router,
+        merchant_contacts.router,
         notifications.router,
         live.router,
         live.alerts_router,

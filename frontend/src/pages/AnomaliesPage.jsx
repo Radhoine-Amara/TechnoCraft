@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { getAnomalies, getAnomalyDetail, isAbortError } from "../api/client";
 import ExplainedByBadges from "../components/ExplainedByBadges";
+import MerchantContactCard from "../components/MerchantContactCard";
 import { Badge, ErrorBanner, Panel, Select, Skeleton } from "../components/ui";
 import {
   BASELINE_LABELS,
@@ -443,6 +444,8 @@ export default function AnomaliesPage({
                     </div>
                   </div>
                 </dl>
+
+                <MerchantContactCard merchantId={detail.merchant_id} compact />
 
                 {detail.evidence && Object.keys(detail.evidence).length > 0 && (
                   <div>
