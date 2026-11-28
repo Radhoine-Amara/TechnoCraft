@@ -467,3 +467,29 @@ export const sendTestMessage = (contactId) =>
 
 export const getNotifications = (params = {}, _actor, signal) =>
   getJson("/api/v1/notifications", params, signal);
+
+// Merchant contacts (who to call): signed-in users only
+export const getMerchantContact = (merchantId, signal) =>
+  getJson(`/api/v1/merchants/${encodeURIComponent(merchantId)}/contact`, undefined, signal);
+
+export async function saveMerchantContact(merchantId, contact) {
+  const blankToNull = (v) => (typeof v === "string" && v.trim() === "" ? null : v);
+  try {
+    const { data } = await http.put(`/api/v1/merchants/${encodeURIComponent(merchantId)}/contact`, {
+      contact_name: contact.contact_name.trim(),
+      email: blankToNull(contact.email),
+      phone: blankToNull(contact.phone),
+    });
+    return data;
+  } catch (err) {
+    toApiError(err);
+  }
+}
+
+export async function deleteMerchantContact(merchantId) {
+  try {
+    await http.delete(`/api/v1/merchants/${encodeURIComponent(merchantId)}/contact`);
+  } catch (err) {
+    toApiError(err);
+  }
+}

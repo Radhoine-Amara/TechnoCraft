@@ -31,6 +31,19 @@ Protected calls send `Authorization: Bearer <token>`. Tokens last 8 hours and en
 
 **Breaking change:** `POST /pipeline/runs` now needs the supervisor (401 signed out, 403 manager).
 
+### Merchant contacts (who to call) — **live**
+Signed in only (401 for visitors). Shown in full so an operator can call; never added to reports, CSV
+downloads, assistant answers or logs. The supervisor edits any merchant; a manager only those of their
+category (403 otherwise).
+| Endpoint | Notes |
+|---|---|
+| `GET /merchants/{merchant_id}/contact` | `{merchant_id, contact: {contact_name, email, phone, updated_by, updated_at} \| null, editable}`; 404 unknown merchant |
+| `PUT /merchants/{merchant_id}/contact` | `{contact_name, email, phone}` (an email or a phone) → same shape |
+| `DELETE /merchants/{merchant_id}/contact` | 204 |
+| `POST /merchant-contacts/upload` | supervisor; CSV `merchant_id, contact_name, email, phone` → `{saved, rejected: [{row, reason}]}` |
+
+Demo file (invented contacts, `@example.dz`): `config/demo/merchant_contacts.csv`.
+
 ### Contacts and alert messages — **live**
 All need sign-in. A manager sees and changes only contacts and messages of their own category.
 | Endpoint | Notes |

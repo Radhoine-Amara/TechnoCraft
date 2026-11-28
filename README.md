@@ -119,6 +119,16 @@ it goes through the same checks into the same live file. Live days start after t
 period (25 Oct 2026) and must arrive in order. The key is a
 demo value; set `SATIM_LIVE_API_KEY` in `.env` to replace it. Settings: `config/live.yaml`.
 
+### Merchant contacts
+
+Signed-in users see who to call at each merchant (Merchant Detail, anomaly and incident details). To load
+the invented demo contacts (`config/demo/merchant_contacts.csv`) as the supervisor:
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8000/api/v1/auth/login -H "Content-Type: application/json"   -d '{"username": "supervisor", "password": "supervisor"}' | python -c "import json,sys;print(json.load(sys.stdin)['token'])")
+curl -X POST http://localhost:8000/api/v1/merchant-contacts/upload -H "Authorization: Bearer $TOKEN"   -H "Content-Type: text/csv" --data-binary @config/demo/merchant_contacts.csv
+```
+
 ### Live demo
 
 Play official test days through the live API, one simulated hour at a time, as a payment system would:

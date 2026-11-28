@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { getIncidentDetail, isAbortError, postIncidentAction } from "../api/client";
 import ExplainedByBadges from "./ExplainedByBadges";
+import MerchantContactCard from "./MerchantContactCard";
 import { Badge, ErrorBanner, Skeleton } from "./ui";
 import {
   CRITICALITY_TONES,
@@ -206,6 +207,11 @@ export default function IncidentDetailDrawer({
                     </dd>
                   </div>
                 </dl>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {(detail.merchants || []).slice(0, 5).map((mid) => (
+                    <MerchantContactCard key={mid} merchantId={mid} compact />
+                  ))}
+                </div>
               </section>
 
               <section className="rounded-xl border border-line bg-surface-2/50 p-4">

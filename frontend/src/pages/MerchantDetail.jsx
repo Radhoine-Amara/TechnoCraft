@@ -12,6 +12,7 @@ import ExplainedByBadges from "../components/ExplainedByBadges";
 import ForecastChart from "../components/ForecastChart";
 import MerchantReportModal from "../components/MerchantReportModal";
 import TimeseriesChart from "../components/TimeseriesChart";
+import MerchantContactCard from "../components/MerchantContactCard";
 import { Badge, ErrorBanner, KpiCard, Panel, Select, Skeleton } from "../components/ui";
 import {
   addDays,
@@ -466,6 +467,8 @@ export default function MerchantDetail({
                 </div>
               </div>
             </Panel>
+
+            <MerchantContactCard merchantId={profile.merchant_id} />
 
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <KpiCard
