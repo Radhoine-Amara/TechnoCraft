@@ -1,7 +1,7 @@
 # SATIM – Payment Anomaly Intelligence
 ## Anomaly engine — architecture & model card
 
-> **Status:** implemented on branch `feat/anomaly-engine` (2026-11-26). Implements `docs/design/modeling-plan.pdf`
+> **Status:** implemented and in use on `main` since 2026-11-26. Implements `docs/design/modeling-plan.pdf`
 > (§P1–P12), which **supersedes** the LightGBM-led hybrid of `docs/design/02-architecture.md` §6.1 (see MD-01).
 > All numbers below come from `make pipeline`, `make experiments` and `make stress` on the official files.
 
