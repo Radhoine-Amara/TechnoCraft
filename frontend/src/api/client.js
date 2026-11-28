@@ -506,3 +506,16 @@ export async function uploadMerchantContacts(csvText) {
   }
 }
 
+// Scheduled email reports (signed in)
+export const getReportSchedules = (signal) => getJson("/api/v1/report-schedules", undefined, signal);
+export const createReportSchedule = (body) => postJson("/api/v1/report-schedules", body);
+export const sendReportScheduleNow = (id) =>
+  postJson(`/api/v1/report-schedules/${encodeURIComponent(id)}/send`, {});
+export async function deleteReportSchedule(id) {
+  try {
+    await http.delete(`/api/v1/report-schedules/${encodeURIComponent(id)}`);
+  } catch (err) {
+    toApiError(err);
+  }
+}
+

@@ -21,6 +21,7 @@ from satim.api.compliance import ComplianceCache
 from satim.api.errors import install_error_handlers
 from satim.api.merchant_contacts import MerchantContacts
 from satim.api.notifications import Notifier
+from satim.api.report_schedules import ReportScheduler, ScheduleStore
 from satim.api.routers import (
     assistant,
     auth,
@@ -36,6 +37,7 @@ from satim.api.routers import (
     overview,
     pipeline,
     records,
+    report_schedules,
     reports,
 )
 from satim.api.runner import PipelineRunner
@@ -91,6 +93,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.runner = PipelineRunner(app.state.settings)
     app.state.notifier = notifier(app.state.settings)
     app.state.live = LiveService(app.state.settings, app.state.notifier)
+    app.state.report_scheduler = ReportScheduler(
+        app.state.settings, app.state.notifier, ScheduleStore(app.state.settings.actions_db_path)
+    )
+    check = float(load_config("notifications", app.state.settings).get("report_check_seconds", 0))
+    if check > 0:
+        app.state.report_scheduler.start(check)
     app.state.compliance = ComplianceCache()
     app.state.llm = ollama_client(app.state.settings)
     if load_config("assistant", app.state.settings).get("warm_up"):
@@ -137,6 +145,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auth.router,
         calendar.router,
         merchant_contacts.router,
+        report_schedules.router,
         notifications.router,
         live.router,
         live.alerts_router,

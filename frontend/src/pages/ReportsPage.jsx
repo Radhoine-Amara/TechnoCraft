@@ -2,6 +2,7 @@ import { Download, FileText, Loader2, Printer, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { downloadReportSummaryCsv, getReportSummary, isAbortError } from "../api/client";
 import ExplainedByBadges from "../components/ExplainedByBadges";
+import ReportSchedules from "../components/ReportSchedules";
 import { ErrorBanner, Panel, Select, Skeleton } from "../components/ui";
 import { useAuth } from "../context/useAuth";
 import {
@@ -244,6 +245,8 @@ export default function ReportsPage({ filterState, onRetryMeta }) {
         {csvError && <ErrorBanner title="CSV export failed" error={csvError} className="mt-3" />}
         {csvInfo && <p className="mt-3 text-xs text-success-fg">{csvInfo}</p>}
       </Panel>
+
+      <ReportSchedules scope={scope} value={effectiveValue} detail={detail} />
 
       {periodTooLong ? null : reportRes.error ? (
         <ErrorBanner
