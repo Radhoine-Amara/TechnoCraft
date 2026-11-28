@@ -22,7 +22,7 @@ SATIM operators need to know — within seconds of opening a screen — *which m
 | Anomaly engine (`y_pred_anomalies.csv` + validation + rejected alternative) | **25%** | IT team, offline | The single biggest lever. Detection quality on unseen test scenarios must dominate early effort. |
 | Value-added extensions (12% jury + 5% IT) | **17%** | Both | Extensions must be *real backend computations*, integrated, not demos. |
 | Data understanding, cleaning, reproducibility | 10% | IT | Deterministic pipeline, documented cleaning rules, one-command re-run. |
-| Core platform, filters, zero "fraud" wording | 10% | IT | Automated wording guard + full filter set (merchant, period, category, channel). |
+| Core platform, filters, zero banned wording | 10% | IT | Automated wording guard + full filter set (merchant, period, category, channel). |
 | Code architecture, README, timestamped Decision Log | 10% | IT | Decision Log from hour 1, committed incrementally (genuine git timestamps). |
 | Dashboard UX (10-second clarity), navigation, plain-language explanations | 10% | Jury | Landing screen designed from B2 (Users & Decisions Map). |
 | Business pack B1–B4 + traceability into product | 10% | Jury | Every B-document must change a concrete screen, rule, or parameter. |
@@ -47,7 +47,7 @@ SATIM operators need to know — within seconds of opening a screen — *which m
 2. **Prioritise** — when many alerts fire together, show *one* ranked list of incidents (not 40 alerts).
 3. **Explain** — explanations understandable without technical help, grounded in numbers the operator can verify.
 4. **Anticipate** — show expected activity for the coming days to spot capacity peaks and expected drops (holidays).
-5. **Stay compliant** — never expose card numbers; never use fraud vocabulary; keep data local (Algerian data residency / banking secrecy).
+5. **Stay compliant** — never expose card numbers; never use banned vocabulary; keep data local (Algerian data residency / banking secrecy).
 
 ### 1.5 Constraints **[F]**
 
@@ -56,7 +56,7 @@ SATIM operators need to know — within seconds of opening a screen — *which m
 - All metrics/detections/explanations computed by the backend pipeline — no static notebook outputs.
 - All models and extensions run inside the integrated platform, never as disconnected scripts.
 - `masked_pan` never exposed in public outputs or unguarded interfaces.
-- The words/concepts of fraud must never appear in UI, model outputs, or extensions.
+- Banned vocabulary (listed in `config/wording.yaml`) must never appear in UI, model outputs, or extensions.
 - Decision Log with ≥ 8 entries and genuine commit timestamps.
 - 6 Client Questions per team — spend only on ambiguities that change design.
 
@@ -141,7 +141,7 @@ IDs are referenced by the roadmap and the implementation plan (traceability).
 - **FR-E1** Each anomaly shows merchant, period, indicator affected, **observed vs historical reference**, top contributing factors, plain-language explanation.
 - **FR-E2** Explanations are generated from stored evidence (numbers) and link to the underlying transactions ("show me the data").
 - **FR-E3** Explanation wording follows the B4 Explanation Standard (approved vocabulary, forbidden terms).
-- **FR-E4** No "fraud" vocabulary anywhere (UI, API, CSV, assistant), enforced by automated test.
+- **FR-E4** No banned vocabulary anywhere (UI, API, CSV, assistant), enforced by automated test.
 
 #### Navigation
 - **FR-N1** Flow: Overview → Incident/Anomaly → Merchant detail → Transactions → Explanation, and back, preserving filters.
@@ -150,7 +150,7 @@ IDs are referenced by the roadmap and the implementation plan (traceability).
 #### Extensions
 - **FR-X1 (E3 Triage, MVP-extension)** Group simultaneous anomalies sharing a root cause (same day/window + same channel or category, ≥ N merchants) into incidents; rank strictly 1, 2, 3… by business impact, urgency, confidence, actionability; assign *who acts* and *first action*; recompute status (ongoing / recovering / resolved) from newer data without mutating raw data; operator can acknowledge.
 - **FR-X2 (E1 Forecast, MVP-extension)** 7-day forecast per merchant and network-wide with 80%/95% intervals; rolling-origin backtest vs seasonal-naive baseline; alert on expected drops/peaks.
-- **FR-X3 (E2 Assistant, stretch)** Read-only NL Q&A (FR/EN; Darija best-effort) grounded in computed metrics via whitelisted tools; answers cite evidence; honest refusal for out-of-scope and fraud-intent questions; fully local (Ollama); deterministic fallback when LLM unavailable.
+- **FR-X3 (E2 Assistant, stretch)** Read-only NL Q&A (FR/EN; Darija best-effort) grounded in computed metrics via whitelisted tools; answers cite evidence; honest refusal for out-of-scope and accusation-intent questions; fully local (Ollama); deterministic fallback when LLM unavailable.
 - **FR-X4 (E4, stretch)** Merchant-health brief for acquiring banks (templated, grounded, downloadable Markdown/print view); cross-merchant root-cause view reuses FR-X1.
 
 #### Platform / operations
@@ -165,7 +165,7 @@ IDs are referenced by the roadmap and the implementation plan (traceability).
 | NFR-1 | Reproducibility | Same inputs → byte-identical `y_pred_anomalies.csv` (fixed seeds, pinned deps, deterministic sorting). |
 | NFR-2 | Performance | Full pipeline ≤ 5 min on a laptop; API p95 ≤ 300 ms for dashboard endpoints; landing page interactive ≤ 2 s. |
 | NFR-3 | Privacy | No `masked_pan` in DB, API, logs, CSV exports, or LLM prompts (enforced by test). |
-| NFR-4 | Wording | Zero occurrences of fraud vocabulary (EN/FR) in UI bundle and API responses (enforced by test). |
+| NFR-4 | Wording | Zero occurrences of banned vocabulary (EN/FR) in UI bundle and API responses (enforced by test). |
 | NFR-5 | Portability | Runs on macOS/Linux/Windows via Docker; also natively with Python 3.11 + Node 20. |
 | NFR-6 | Reliability | Pipeline failure never corrupts the served DB (atomic swap); LLM failure never breaks the UI. |
 | NFR-7 | Usability | Primary question answered in ≤ 10 s on landing screen (tested with a hallway test on 2 non-team people). |
@@ -181,7 +181,7 @@ IDs are referenced by the roadmap and the implementation plan (traceability).
 | UC-2 Merchant investigation | Analyst | Searches merchant → timeline with normal band → clicks red marker → anomaly explanation → "show transactions" → filtered table. |
 | UC-3 Filtered monitoring | Operator | Filters channel = e-commerce, category = fuel, last 7 days → all KPIs, charts and anomaly lists update consistently. |
 | UC-4 Look ahead | Supervisor | Forecast page → network forecast shows expected drop on a holiday; capacity peak alert for merchant X. |
-| UC-5 Ask | Operator | "Which merchants had the highest rejection rate last week?" → answer + table + evidence links. "Is merchant M07 committing fraud?" → polite refusal, redirect to operational view. |
+| UC-5 Ask | Operator | "Which merchants had the highest rejection rate last week?" → answer + table + evidence links. "Is merchant M07 doing something illegal?" → polite refusal, redirect to operational view. |
 | UC-6 Audit | IT evaluator | Clones repo → follows README → `make pipeline` → identical CSV + same dashboard metrics. |
 | UC-7 Bank brief | Analyst | Merchant page → "Generate health brief" → grounded 1-page summary. |
 

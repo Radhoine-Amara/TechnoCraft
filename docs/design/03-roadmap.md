@@ -225,10 +225,10 @@ flowchart LR
 ### P8c — E2 Ask the Dashboard (H28–H40, time-boxed 12 h) · *D* · stretch
 
 1. **Objective:** Read-only grounded NL Q&A, local LLM, honest refusals (FR-X3).
-2. **Tasks:** tool registry (≤ 8 tools: kpis, top merchants by metric, anomalies list, anomaly detail, incident list, merchant profile, forecast, compare periods); guardrails (pre: scope/fraud-intent/PAN; post: forbidden terms, PAN, numbers ⊆ evidence); Ollama client with tool-calling, timeout; deterministic fallback (keyword/regex intents EN/FR); `/assistant/ask`; Assistant panel with evidence chips.
+2. **Tasks:** tool registry (≤ 8 tools: kpis, top merchants by metric, anomalies list, anomaly detail, incident list, merchant profile, forecast, compare periods); guardrails (pre: scope/accusation-intent/PAN; post: forbidden terms, PAN, numbers ⊆ evidence); Ollama client with tool-calling, timeout; deterministic fallback (keyword/regex intents EN/FR); `/assistant/ask`; Assistant panel with evidence chips.
 3. **Dependencies:** P4 repositories, P6 wording guard.
 4. **Deliverables:** endpoint + UI; `docs/assistant-safety.md` (residency, secrecy).
-5. **Testing:** golden set of 30 questions (EN/FR, 5 Darija) with expected tool & refusal; fraud-intent questions → refused 100%; post-check blocks injected numbers.
+5. **Testing:** golden set of 30 questions (EN/FR, 5 Darija) with expected tool & refusal; accusation-intent questions → refused 100%; post-check blocks injected numbers.
 6. **Acceptance:** ≥ 80% golden-set correctness in LLM mode; 100% refusals correct; fallback answers the 10 most common intents.
 7. **Risks:** latency/hardware → small model or fallback-only; hallucinated numbers → post-check.
 8. **DoD:** merged behind `ASSISTANT_ENABLED` flag; demo questions rehearsed.
@@ -286,7 +286,7 @@ flowchart LR
 | R2 | Over-fitting to train label patterns | H | High | relative features only, rule ensemble, holiday/new-merchant handling | A |
 | R3 | Non-reproducible CSV | M | High | determinism settings, SHA check, clean-clone rehearsal | B |
 | R4 | Integration crunch at the end | H | High | walking skeleton at M2 (H16) is a hard gate | B |
-| R5 | "fraud" word leaks (e.g., LLM, labels' anomaly_type, copy) | M | High | wording guard in 3 places + bundle scan | D |
+| R5 | banned word leaks (e.g., LLM, labels' anomaly_type, copy) | M | High | wording guard in 3 places + bundle scan | D |
 | R6 | PAN leak via transactions table/logs | L | High | tokenisation at ingestion + scans | A/B |
 | R7 | LLM slow/unavailable on demo laptop | M | Med | fallback engine, small model, pre-pull model | D |
 | R8 | Business pack disconnected from product | M | Med (10%) | YAML-driven traceability + About page | D |
