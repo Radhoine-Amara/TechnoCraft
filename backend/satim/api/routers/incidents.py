@@ -5,6 +5,7 @@ from datetime import date
 import duckdb
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 
+from satim.api.accounts import User
 from satim.api.actions import ActionStore
 from satim.api.calendar import Explainer
 from satim.api.deps import get_app_settings, get_db
@@ -20,6 +21,7 @@ from satim.api.schemas import (
     IncidentStatus,
     Page,
 )
+from satim.api.security import current_user
 from satim.config import Settings, load_config
 from satim.pipeline.privacy import contains_pan
 from satim.wording import find_forbidden
@@ -107,11 +109,14 @@ def get_incident(
     "/{incident_id}/actions",
     response_model=ActionCreated,
     status_code=201,
-    summary="Acknowledge an incident or add a note (stored in SQLite, never in DuckDB)",
+    summary="Acknowledge an incident or add a note (supervisor, or the manager of its category)",
+    description="Stored in SQLite, never in DuckDB. A manager may act only when every merchant "
+    "of the incident is in their category. Recovery is not an action: it is detected from data.",
 )
 def add_action(
     body: ActionIn,
     incident_id: str = IncidentId,
+    user: User = Depends(current_user),
     con: duckdb.DuckDBPyConnection = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
     store: ActionStore = Depends(get_actions),
@@ -122,5 +127,9 @@ def add_action(
     # The refused text is not echoed back or logged.
     if body.note and (contains_pan(body.note) or find_forbidden(body.note)):
         raise HTTPException(422, "The note contains a card number or wording that is not allowed.")
-    _find(ranked_queue(con, settings, store), incident_id)
-    return ActionCreated.model_validate(store.add(incident_id, body.action, body.note))
+    inc = _find(ranked_queue(con, settings, store), incident_id)
+    if user.role != "supervisor" and {m["category"] for m in inc["members"]} != {user.category}:
+        raise HTTPException(403, "You can only act on incidents of your own category.")
+    return ActionCreated.model_validate(
+        store.add(incident_id, body.action, body.note, user.username)
+    )
