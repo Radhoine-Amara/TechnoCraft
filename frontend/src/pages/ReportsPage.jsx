@@ -123,8 +123,8 @@ export default function ReportsPage({ filterState, onRetryMeta }) {
     <div className="space-y-5">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-slate-50">Operational Summary Reports</h1>
-          <p className="mt-0.5 text-xs text-mist">
+          <h1 className="text-lg font-semibold text-fg">Operational Summary Reports</h1>
+          <p className="mt-0.5 text-xs text-muted">
             Build network, category, or merchant operational reports and export as PDF or CSV.
           </p>
         </div>
@@ -133,12 +133,12 @@ export default function ReportsPage({ filterState, onRetryMeta }) {
             type="button"
             onClick={handleDownloadCsv}
             disabled={csvBusy || (scope !== "network" && !effectiveValue)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-ink-800 px-3 py-1.5 text-xs font-semibold text-slate-100 hover:bg-ink-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-fg hover:bg-surface-3 disabled:opacity-50"
           >
             {csvBusy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-brass" aria-hidden />
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-fg" aria-hidden />
             ) : (
-              <Download className="h-3.5 w-3.5 text-brass" aria-hidden />
+              <Download className="h-3.5 w-3.5 text-brand-fg" aria-hidden />
             )}
             Download CSV
           </button>
@@ -146,7 +146,7 @@ export default function ReportsPage({ filterState, onRetryMeta }) {
             type="button"
             onClick={() => window.print()}
             disabled={loading || Boolean(reportRes.error) || !report}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brass px-3.5 py-1.5 text-xs font-semibold text-ink-950 hover:brightness-110 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-xs font-semibold text-on-brand hover:brightness-110 disabled:opacity-50"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden />
             Save as PDF
@@ -164,9 +164,9 @@ export default function ReportsPage({ filterState, onRetryMeta }) {
               onRetryMeta?.();
               setReloadTick((t) => t + 1);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-ink-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-ink-700"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2.5 py-1 text-xs text-fg hover:bg-surface-3"
           >
-            <RefreshCw className="h-3.5 w-3.5 text-brass" aria-hidden />
+            <RefreshCw className="h-3.5 w-3.5 text-brand-fg" aria-hidden />
             Refresh
           </button>
         }
@@ -199,7 +199,7 @@ export default function ReportsPage({ filterState, onRetryMeta }) {
             />
           )}
 
-          <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-mist">
+          <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-muted">
             From day
             <input
               type="date"
@@ -207,11 +207,11 @@ export default function ReportsPage({ filterState, onRetryMeta }) {
               min={meta?.date_min || undefined}
               max={effectiveTo || meta?.date_max || undefined}
               onChange={(e) => setCustomFrom(e.target.value)}
-              className="rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm text-slate-100"
+              className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg"
             />
           </label>
 
-          <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-mist">
+          <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-muted">
             To day
             <input
               type="date"
@@ -219,7 +219,7 @@ export default function ReportsPage({ filterState, onRetryMeta }) {
               min={effectiveFrom || meta?.date_min || undefined}
               max={meta?.date_max || undefined}
               onChange={(e) => setCustomTo(e.target.value)}
-              className="rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm text-slate-100"
+              className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg"
             />
           </label>
 
@@ -242,7 +242,7 @@ export default function ReportsPage({ filterState, onRetryMeta }) {
           />
         )}
         {csvError && <ErrorBanner title="CSV export failed" error={csvError} className="mt-3" />}
-        {csvInfo && <p className="mt-3 text-xs text-emerald-300">{csvInfo}</p>}
+        {csvInfo && <p className="mt-3 text-xs text-success-fg">{csvInfo}</p>}
       </Panel>
 
       {periodTooLong ? null : reportRes.error ? (

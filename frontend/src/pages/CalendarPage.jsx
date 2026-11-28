@@ -217,13 +217,13 @@ function CalendarEntryModal({
       }}
     >
       <div
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-ink-900 p-5 shadow-2xl"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-line bg-surface p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
-            <CalendarIcon className="h-4 w-4 text-brass" aria-hidden />
-            <h2 id="calendar-modal-title" className="text-base font-semibold text-slate-100">
+            <CalendarIcon className="h-4 w-4 text-brand-fg" aria-hidden />
+            <h2 id="calendar-modal-title" className="text-base font-semibold text-fg">
               {mode === "view"
                 ? entry?.name
                 : mode === "edit"
@@ -235,7 +235,7 @@ function CalendarEntryModal({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-ink-800 hover:text-slate-100"
+            className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg"
             aria-label="Close calendar dialog"
           >
             <X className="h-4 w-4" aria-hidden />
@@ -255,43 +255,43 @@ function CalendarEntryModal({
               {isFixed && <Badge tone="slate">Read-only system holiday</Badge>}
             </div>
 
-            <dl className="grid gap-2.5 rounded-lg border border-line bg-ink-950/60 p-3 sm:grid-cols-2">
+            <dl className="grid gap-2.5 rounded-lg border border-line bg-canvas/60 p-3 sm:grid-cols-2">
               <div>
-                <dt className="text-mist">Dates</dt>
-                <dd className="mt-0.5 font-medium text-slate-100">
+                <dt className="text-muted">Dates</dt>
+                <dd className="mt-0.5 font-medium text-fg">
                   {entry.start_day === entry.end_day
                     ? fmtDay(entry.start_day)
                     : `${fmtDay(entry.start_day)} – ${fmtDay(entry.end_day)}`}
                 </dd>
               </div>
               <div>
-                <dt className="text-mist">Scope</dt>
-                <dd className="mt-0.5 font-medium text-slate-100">{formatScope(entry)}</dd>
+                <dt className="text-muted">Scope</dt>
+                <dd className="mt-0.5 font-medium text-fg">{formatScope(entry)}</dd>
               </div>
               <div>
-                <dt className="text-mist">Created by</dt>
-                <dd className="mt-0.5 inline-flex items-center gap-1 font-medium text-slate-100">
-                  <User className="h-3 w-3 text-brass" aria-hidden />
+                <dt className="text-muted">Created by</dt>
+                <dd className="mt-0.5 inline-flex items-center gap-1 font-medium text-fg">
+                  <User className="h-3 w-3 text-brand-fg" aria-hidden />
                   {entry.created_by || "system"}
                 </dd>
               </div>
               <div>
-                <dt className="text-mist">Recorded at</dt>
-                <dd className="mt-0.5 text-slate-300">
+                <dt className="text-muted">Recorded at</dt>
+                <dd className="mt-0.5 text-fg-2">
                   {entry.created_at ? fmtIsoDateTime(entry.created_at) : "—"}
                 </dd>
               </div>
             </dl>
 
             {confirmDelete ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-400/40 bg-rose-500/10 p-3">
-                <span className="text-rose-200">Delete &ldquo;{entry.name}&rdquo;?</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-critical/40 bg-critical/10 p-3">
+                <span className="text-critical-fg">Delete &ldquo;{entry.name}&rdquo;?</span>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(false)}
                     disabled={busy}
-                    className="rounded-lg border border-line bg-ink-800 px-2.5 py-1 text-slate-200 hover:bg-ink-700"
+                    className="rounded-lg border border-line bg-surface-2 px-2.5 py-1 text-fg hover:bg-surface-3"
                   >
                     Cancel
                   </button>
@@ -299,7 +299,7 @@ function CalendarEntryModal({
                     type="button"
                     onClick={handleDelete}
                     disabled={busy}
-                    className="rounded-lg bg-rose-500 px-2.5 py-1 font-semibold text-white hover:bg-rose-400 disabled:opacity-50"
+                    className="rounded-lg bg-critical px-2.5 py-1 font-semibold text-white hover:bg-critical disabled:opacity-50"
                   >
                     {busy ? "Deleting…" : "Confirm delete"}
                   </button>
@@ -310,7 +310,7 @@ function CalendarEntryModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg border border-line bg-ink-800 px-3 py-1.5 font-medium text-slate-200 hover:bg-ink-700"
+                  className="rounded-lg border border-line bg-surface-2 px-3 py-1.5 font-medium text-fg hover:bg-surface-3"
                 >
                   Close
                 </button>
@@ -319,7 +319,7 @@ function CalendarEntryModal({
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(true)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/40 bg-rose-500/10 px-3 py-1.5 font-medium text-rose-200 hover:bg-rose-500/20"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-critical/40 bg-critical/10 px-3 py-1.5 font-medium text-critical-fg hover:bg-critical/20"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden />
                       Delete
@@ -327,7 +327,7 @@ function CalendarEntryModal({
                     <button
                       type="button"
                       onClick={onSwitchToEdit}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-brass px-3 py-1.5 font-semibold text-ink-950 hover:brightness-110"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 font-semibold text-on-brand hover:brightness-110"
                     >
                       <Edit3 className="h-3.5 w-3.5" aria-hidden />
                       Edit
@@ -340,7 +340,7 @@ function CalendarEntryModal({
         ) : (
           <form onSubmit={handleSubmit} className="mt-4 space-y-3 text-xs">
             <div>
-              <label htmlFor="cal-name" className="block text-mist">
+              <label htmlFor="cal-name" className="block text-muted">
                 Name
               </label>
               <input
@@ -351,13 +351,13 @@ function CalendarEntryModal({
                 onChange={(e) => setName(e.target.value)}
                 disabled={busy}
                 placeholder="e.g. Eid al-Fitr or Telecom Promo"
-                className="mt-1 w-full rounded-lg border border-line bg-ink-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500"
+                className="mt-1 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg placeholder:text-subtle"
               />
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="cal-start" className="block text-mist">
+                <label htmlFor="cal-start" className="block text-muted">
                   Start day
                 </label>
                 <input
@@ -370,11 +370,11 @@ function CalendarEntryModal({
                     if (!endDay || e.target.value > endDay) setEndDay(e.target.value);
                   }}
                   disabled={busy}
-                  className="mt-1 w-full rounded-lg border border-line bg-ink-950 px-3 py-2 text-sm text-slate-100"
+                  className="mt-1 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg"
                 />
               </div>
               <div>
-                <label htmlFor="cal-end" className="block text-mist">
+                <label htmlFor="cal-end" className="block text-muted">
                   End day
                 </label>
                 <input
@@ -385,7 +385,7 @@ function CalendarEntryModal({
                   value={endDay}
                   onChange={(e) => setEndDay(e.target.value)}
                   disabled={busy}
-                  className="mt-1 w-full rounded-lg border border-line bg-ink-950 px-3 py-2 text-sm text-slate-100"
+                  className="mt-1 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg"
                 />
               </div>
             </div>
@@ -472,7 +472,7 @@ function CalendarEntryModal({
             </div>
 
             {isManager && (
-              <p className="text-[11px] text-mist">
+              <p className="text-[11px] text-muted">
                 Manager permissions: events only, scoped to {managerCategory} or a merchant in{" "}
                 {managerCategory}.
               </p>
@@ -483,14 +483,14 @@ function CalendarEntryModal({
                 type="button"
                 onClick={onClose}
                 disabled={busy}
-                className="rounded-lg border border-line bg-ink-800 px-3 py-1.5 font-medium text-slate-200 hover:bg-ink-700"
+                className="rounded-lg border border-line bg-surface-2 px-3 py-1.5 font-medium text-fg hover:bg-surface-3"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="rounded-lg bg-brass px-3.5 py-1.5 font-semibold text-ink-950 hover:brightness-110 disabled:opacity-60"
+                className="rounded-lg bg-brand px-3.5 py-1.5 font-semibold text-on-brand hover:brightness-110 disabled:opacity-60"
               >
                 {busy ? "Saving…" : mode === "edit" ? "Save changes" : "Create entry"}
               </button>
@@ -630,15 +630,15 @@ export default function CalendarPage({ filterState, onRetryMeta }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-slate-50">Holidays & Business Calendar</h1>
-          <p className="mt-0.5 text-xs text-mist">
+          <h1 className="text-lg font-semibold text-fg">Holidays & Business Calendar</h1>
+          <p className="mt-0.5 text-xs text-muted">
             Known holidays and scheduled events used to annotate anomaly and incident attribution.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {!user ? (
-            <span className="rounded-lg border border-line/70 bg-ink-900 px-3 py-1.5 text-xs text-mist">
+            <span className="rounded-lg border border-line/70 bg-surface px-3 py-1.5 text-xs text-muted">
               Read-only view (sign in as Manager or Supervisor to edit)
             </span>
           ) : (
@@ -651,8 +651,8 @@ export default function CalendarPage({ filterState, onRetryMeta }) {
                 }}
                 className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                   rangeMode
-                    ? "border-brass bg-brass/15 text-brass"
-                    : "border-line bg-ink-800 text-slate-200 hover:bg-ink-700"
+                    ? "border-brand bg-brand/15 text-brand-fg"
+                    : "border-line bg-surface-2 text-fg hover:bg-surface-3"
                 }`}
               >
                 {rangeMode
@@ -664,7 +664,7 @@ export default function CalendarPage({ filterState, onRetryMeta }) {
               <button
                 type="button"
                 onClick={() => openCreateModal(todayIso, todayIso)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-brass px-3 py-1.5 text-xs font-semibold text-ink-950 hover:brightness-110"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-on-brand hover:brightness-110"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden />
                 Add event
@@ -697,7 +697,7 @@ export default function CalendarPage({ filterState, onRetryMeta }) {
             <button
               type="button"
               onClick={() => stepMonth(-1)}
-              className="rounded-lg border border-line bg-ink-800 p-1.5 text-slate-200 hover:bg-ink-700"
+              className="rounded-lg border border-line bg-surface-2 p-1.5 text-fg hover:bg-surface-3"
               aria-label="Previous month"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden />
@@ -705,14 +705,14 @@ export default function CalendarPage({ filterState, onRetryMeta }) {
             <button
               type="button"
               onClick={jumpToday}
-              className="rounded-lg border border-line bg-ink-800 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-ink-700"
+              className="rounded-lg border border-line bg-surface-2 px-2.5 py-1 text-xs font-medium text-fg hover:bg-surface-3"
             >
               Today
             </button>
             <button
               type="button"
               onClick={() => stepMonth(1)}
-              className="rounded-lg border border-line bg-ink-800 p-1.5 text-slate-200 hover:bg-ink-700"
+              className="rounded-lg border border-line bg-surface-2 p-1.5 text-fg hover:bg-surface-3"
               aria-label="Next month"
             >
               <ChevronRight className="h-4 w-4" aria-hidden />
@@ -733,7 +733,7 @@ export default function CalendarPage({ filterState, onRetryMeta }) {
         ) : (
           <div className="overflow-x-auto">
             <div className="min-w-[680px]">
-              <div className="grid grid-cols-7 border-b border-line pb-2 text-center text-xs font-medium text-mist">
+              <div className="grid grid-cols-7 border-b border-line pb-2 text-center text-xs font-medium text-muted">
                 {WEEKDAYS.map((d) => (
                   <div key={d}>{d}</div>
                 ))}
@@ -752,19 +752,19 @@ export default function CalendarPage({ filterState, onRetryMeta }) {
                         if (canCreate) handleDayClick(cell.iso);
                       }}
                       className={`min-h-24 p-2 transition ${
-                        cell.inMonth ? "bg-ink-900" : "bg-ink-950/75 text-slate-500"
-                      } ${canCreate ? "cursor-pointer hover:bg-ink-800/70" : ""} ${
-                        isRangeStart ? "ring-2 ring-inset ring-brass" : ""
+                        cell.inMonth ? "bg-surface" : "bg-canvas/75 text-subtle"
+                      } ${canCreate ? "cursor-pointer hover:bg-surface-2/70" : ""} ${
+                        isRangeStart ? "ring-2 ring-inset ring-brand" : ""
                       }`}
                     >
                       <div className="flex items-center justify-between">
                         <span
                           className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${
                             isToday
-                              ? "bg-brass font-bold text-ink-950"
+                              ? "bg-brand font-bold text-on-brand"
                               : cell.inMonth
-                                ? "text-slate-200"
-                                : "text-slate-500"
+                                ? "text-fg"
+                                : "text-subtle"
                           }`}
                         >
                           {cell.dayNum}
@@ -776,10 +776,10 @@ export default function CalendarPage({ filterState, onRetryMeta }) {
                           const km = KIND_META[ev.kind] || KIND_META.event;
                           const pillClass =
                             km.tone === "amber"
-                              ? "border-amber-400/40 bg-amber-400/15 text-amber-100"
+                              ? "border-warning/40 bg-warning/15 text-warning-fg"
                               : km.tone === "blue"
-                                ? "border-sky-400/40 bg-sky-500/15 text-sky-100"
-                                : "border-slate-500/40 bg-slate-500/15 text-slate-200";
+                                ? "border-info/40 bg-info/15 text-info-fg"
+                                : "border-neutral/40 bg-neutral/15 text-fg";
                           return (
                             <button
                               key={ev.event_id}
@@ -820,7 +820,7 @@ export default function CalendarPage({ filterState, onRetryMeta }) {
         {loading ? (
           <Skeleton className="h-28" />
         ) : items.length === 0 ? (
-          <p className="py-4 text-center text-xs text-mist">No holidays or events in this view.</p>
+          <p className="py-4 text-center text-xs text-muted">No holidays or events in this view.</p>
         ) : (
           <div className="divide-y divide-line/70">
             {items.map((ev) => {
@@ -831,23 +831,23 @@ export default function CalendarPage({ filterState, onRetryMeta }) {
                   key={ev.event_id}
                   type="button"
                   onClick={() => openEntryModal(ev)}
-                  className="flex w-full flex-wrap items-center justify-between gap-3 py-2.5 text-left text-xs hover:bg-ink-800/40"
+                  className="flex w-full flex-wrap items-center justify-between gap-3 py-2.5 text-left text-xs hover:bg-surface-2/40"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-slate-100">{ev.name}</span>
+                      <span className="font-semibold text-fg">{ev.name}</span>
                       <Badge tone={km.tone}>{km.label}</Badge>
                       <Badge tone={eff.tone}>{eff.short}</Badge>
                     </div>
-                    <p className="text-mist">
+                    <p className="text-muted">
                       {ev.start_day === ev.end_day
                         ? fmtDay(ev.start_day)
                         : `${fmtDay(ev.start_day)} – ${fmtDay(ev.end_day)}`}{" "}
                       · {formatScope(ev)} · Created by{" "}
-                      <span className="text-slate-200">{ev.created_by || "system"}</span>
+                      <span className="text-fg">{ev.created_by || "system"}</span>
                     </p>
                   </div>
-                  <span className="text-brass">Details →</span>
+                  <span className="text-brand-fg">Details →</span>
                 </button>
               );
             })}

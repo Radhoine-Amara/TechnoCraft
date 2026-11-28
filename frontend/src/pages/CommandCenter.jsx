@@ -222,10 +222,10 @@ export default function CommandCenter({
           aria-live="polite"
           className={`rounded-xl border p-5 ${
             severeCount > 0
-              ? "border-rose-400/30 bg-rose-500/10"
+              ? "border-critical/30 bg-critical/10"
               : totalAnomalies > 0
-                ? "border-amber-300/30 bg-amber-400/10"
-                : "border-emerald-400/30 bg-emerald-500/10"
+                ? "border-warning/30 bg-warning/10"
+                : "border-success/30 bg-success/10"
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -233,17 +233,17 @@ export default function CommandCenter({
               <p className="flex items-center gap-2 text-xl font-semibold sm:text-2xl">
                 {totalAnomalies > 0 ? (
                   <>
-                    <ShieldAlert className="h-5 w-5 text-rose-300" aria-hidden />
+                    <ShieldAlert className="h-5 w-5 text-critical-fg" aria-hidden />
                     {totalAnomalies} flagged {totalAnomalies === 1 ? "merchant-day" : "merchant-days"} in window
                   </>
                 ) : (
                   <>
-                    <CircleCheck className="h-5 w-5 text-emerald-300" aria-hidden />
+                    <CircleCheck className="h-5 w-5 text-success-fg" aria-hidden />
                     No flagged merchant-days for this selection
                   </>
                 )}
               </p>
-              <p className="mt-1 text-xs text-slate-300">
+              <p className="mt-1 text-xs text-fg-2">
                 Window: {fmtDay(kpis.window.start)} – {fmtDay(kpis.window.end)} ({kpis.reference_label})
               </p>
             </div>
@@ -350,7 +350,7 @@ export default function CommandCenter({
           subtitle="Aggregated over the selected window and filters."
           className="lg:col-span-3"
           action={
-            <div className="flex gap-1 rounded-lg bg-ink-800 p-1" role="group" aria-label="Breakdown dimension">
+            <div className="flex gap-1 rounded-lg bg-surface-2 p-1" role="group" aria-label="Breakdown dimension">
               {BREAKDOWN_TABS.map((tab) => (
                 <button
                   key={tab.key}
@@ -358,7 +358,7 @@ export default function CommandCenter({
                   onClick={() => setBreakdownBy(tab.key)}
                   aria-pressed={breakdownBy === tab.key}
                   className={`rounded-md px-2.5 py-1 text-xs transition-colors ${
-                    breakdownBy === tab.key ? "bg-ink-700 text-slate-50" : "text-mist hover:text-slate-100"
+                    breakdownBy === tab.key ? "bg-surface-3 text-fg" : "text-muted hover:text-fg"
                   }`}
                 >
                   {tab.label}
@@ -372,11 +372,11 @@ export default function CommandCenter({
           ) : overviewLoading || !breakdown ? (
             <Skeleton className="h-64" />
           ) : breakdown.rows.length === 0 ? (
-            <p className="text-sm text-mist">No breakdown rows match these filters.</p>
+            <p className="text-sm text-muted">No breakdown rows match these filters.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="text-xs text-mist">
+                <thead className="text-xs text-muted">
                   <tr className="border-b border-line">
                     <th className="py-2 pr-3 font-medium">Segment</th>
                     <th className="py-2 pr-3 text-right font-medium">Transactions</th>
@@ -392,19 +392,19 @@ export default function CommandCenter({
                       <tr
                         key={row.key}
                         onClick={clickable ? () => onOpenMerchant(row.key) : undefined}
-                        className={clickable ? "cursor-pointer hover:bg-ink-800/60" : "hover:bg-ink-800/40"}
+                        className={clickable ? "cursor-pointer hover:bg-surface-2/60" : "hover:bg-surface-2/40"}
                       >
-                        <td className="py-2 pr-3 font-medium text-slate-100">{row.label}</td>
+                        <td className="py-2 pr-3 font-medium text-fg">{row.label}</td>
                         <td className="py-2 pr-3 text-right">{fmtNum(row.tx_count)}</td>
                         <td className="py-2 pr-3 text-right">{fmtDzd(row.amount_sum)}</td>
                         <td className="py-2 pr-3 text-right">{fmtRate(row.reject_rate)}</td>
                         <td className="py-2 text-right">
                           {row.anomalies == null ? (
-                            <span className="text-mist">—</span>
+                            <span className="text-muted">—</span>
                           ) : row.anomalies > 0 ? (
                             <Badge tone="amber">{row.anomalies}</Badge>
                           ) : (
-                            <span className="text-mist">0</span>
+                            <span className="text-muted">0</span>
                           )}
                         </td>
                       </tr>
@@ -428,7 +428,7 @@ export default function CommandCenter({
             <button
               type="button"
               onClick={onOpenExplorer}
-              className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs text-mist hover:bg-ink-800 hover:text-slate-100"
+              className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs text-muted hover:bg-surface-2 hover:text-fg"
             >
               View all{merchantPage ? ` (${fmtNum(merchantPage.total)})` : ""}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -440,7 +440,7 @@ export default function CommandCenter({
           ) : overviewLoading || !merchantPage ? (
             <Skeleton className="h-64" />
           ) : merchantPage.items.length === 0 ? (
-            <p className="text-sm text-mist">No merchants match these filters.</p>
+            <p className="text-sm text-muted">No merchants match these filters.</p>
           ) : (
             <ul className="divide-y divide-line">
               {merchantPage.items.map((m) => {
@@ -450,26 +450,26 @@ export default function CommandCenter({
                     <button
                       type="button"
                       onClick={() => onOpenMerchant(m.merchant_id)}
-                      className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-ink-800/60"
+                      className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-surface-2/60"
                     >
                       <span className={`w-11 text-right text-lg font-semibold ${h.text}`}>
                         {m.health_score.toFixed(0)}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-medium text-slate-100">{m.merchant_id}</span>
+                          <span className="font-medium text-fg">{m.merchant_id}</span>
                           <Badge tone={h.tone}>{h.label}</Badge>
                           {benchmarkBadge(m) && <Badge tone="blue">{benchmarkBadge(m)}</Badge>}
                         </span>
-                        <span className="mt-0.5 block truncate text-xs text-mist">
+                        <span className="mt-0.5 block truncate text-xs text-muted">
                           {m.category || "Uncategorized"} · {fmtNum(m.tx_count)} txns · {fmtRate(m.decline_rate)} declined
                           {m.anomalies > 0 ? ` · ${m.anomalies} flagged` : ""}
                         </span>
-                        <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-ink-700">
+                        <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-3">
                           <span className={`block h-full rounded-full ${h.bar}`} style={{ width: `${m.health_score}%` }} />
                         </span>
                       </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-mist" aria-hidden />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
                     </button>
                   </li>
                 );

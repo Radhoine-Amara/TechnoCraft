@@ -77,7 +77,7 @@ export default function LiveCsvUploadPanel({ onUploaded }) {
       subtitle={`Columns: ${EXPECTED_COLUMNS}. Maximum size 5 MB.`}
     >
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-line bg-ink-950/60 p-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-line bg-canvas/60 p-3">
           <input
             ref={inputRef}
             type="file"
@@ -85,14 +85,14 @@ export default function LiveCsvUploadPanel({ onUploaded }) {
             onChange={handleFileChange}
             disabled={uploading}
             aria-label="Choose CSV file to upload"
-            className="block max-w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border file:border-line file:bg-ink-800 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-slate-100 hover:file:bg-ink-700"
+            className="block max-w-full text-xs text-fg-2 file:mr-3 file:rounded-lg file:border file:border-line file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-fg hover:file:bg-surface-3"
           />
 
           {selectedFile && (
-            <div className="flex items-center gap-2 text-xs text-slate-300">
-              <FileSpreadsheet className="h-4 w-4 text-brass" aria-hidden />
-              <span className="font-medium text-slate-100">{selectedFile.name}</span>
-              <span className="text-mist">({formatFileSize(selectedFile.size)})</span>
+            <div className="flex items-center gap-2 text-xs text-fg-2">
+              <FileSpreadsheet className="h-4 w-4 text-brand-fg" aria-hidden />
+              <span className="font-medium text-fg">{selectedFile.name}</span>
+              <span className="text-muted">({formatFileSize(selectedFile.size)})</span>
             </div>
           )}
 
@@ -100,7 +100,7 @@ export default function LiveCsvUploadPanel({ onUploaded }) {
             type="button"
             onClick={handleUpload}
             disabled={!selectedFile || Boolean(sizeError) || uploading}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-brass px-3 py-1.5 text-xs font-semibold text-ink-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+            className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-on-brand hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {uploading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -111,14 +111,14 @@ export default function LiveCsvUploadPanel({ onUploaded }) {
           </button>
         </div>
 
-        <p className="text-[11px] text-mist">
+        <p className="text-[11px] text-muted">
           File contents are never previewed on screen so card values remain protected.
         </p>
 
         {uploading && (
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink-800">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
             <div
-              className="h-full bg-brass transition-all duration-200"
+              className="h-full bg-brand transition-all duration-200"
               style={{ width: `${Math.max(10, progress)}%` }}
             />
           </div>
@@ -128,7 +128,7 @@ export default function LiveCsvUploadPanel({ onUploaded }) {
         {uploadError && <ErrorBanner title="CSV upload failed" error={uploadError} />}
 
         {result && (
-          <div className="space-y-3 rounded-lg border border-line bg-ink-950/60 p-3">
+          <div className="space-y-3 rounded-lg border border-line bg-canvas/60 p-3">
             <div className="flex flex-wrap items-center gap-3 text-xs">
               <Badge tone="green">
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
@@ -139,19 +139,19 @@ export default function LiveCsvUploadPanel({ onUploaded }) {
                 Rejected: {fmtNum(rejectedRows.length)}
               </Badge>
               {result.current_day && (
-                <span className="text-mist">
+                <span className="text-muted">
                   Current live day:{" "}
-                  <span className="font-mono text-slate-100">{result.current_day}</span>
+                  <span className="font-mono text-fg">{result.current_day}</span>
                 </span>
               )}
-              <span className="text-mist">
-                New alerts: <span className="font-mono text-slate-100">{result.new_alerts ?? 0}</span>
+              <span className="text-muted">
+                New alerts: <span className="font-mono text-fg">{result.new_alerts ?? 0}</span>
               </span>
             </div>
 
             {visibleRejected.length > 0 && (
               <div className="space-y-1.5">
-                <p className="text-xs font-medium text-slate-200">
+                <p className="text-xs font-medium text-fg">
                   Rejected rows
                   {rejectedRows.length > 20
                     ? ` (showing first 20 of ${fmtNum(rejectedRows.length)})`
@@ -159,7 +159,7 @@ export default function LiveCsvUploadPanel({ onUploaded }) {
                 </p>
                 <div className="max-h-48 overflow-y-auto rounded-lg border border-line/70">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-line bg-ink-900 text-mist">
+                    <thead className="border-b border-line bg-surface text-muted">
                       <tr>
                         <th className="px-3 py-1.5 font-medium">Data row (0-based)</th>
                         <th className="px-3 py-1.5 font-medium">Reason</th>
@@ -168,8 +168,8 @@ export default function LiveCsvUploadPanel({ onUploaded }) {
                     <tbody className="divide-y divide-line/60">
                       {visibleRejected.map((item, idx) => (
                         <tr key={`${item.row}-${idx}`}>
-                          <td className="px-3 py-1.5 font-mono text-slate-200">{item.row}</td>
-                          <td className="px-3 py-1.5 text-rose-200">{item.reason}</td>
+                          <td className="px-3 py-1.5 font-mono text-fg">{item.row}</td>
+                          <td className="px-3 py-1.5 text-critical-fg">{item.reason}</td>
                         </tr>
                       ))}
                     </tbody>

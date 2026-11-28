@@ -48,7 +48,7 @@ export default function AlertDetailModal({ alert, onClose, onAcked, onOpenMercha
       }}
     >
       <div
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-line bg-ink-900 p-5 shadow-2xl"
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-line bg-surface p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -62,12 +62,12 @@ export default function AlertDetailModal({ alert, onClose, onAcked, onOpenMercha
                 </Badge>
               )}
               <ExplainedByBadges item={alert} />
-              <span className="font-mono text-xs text-slate-400">#{alert.alert_id}</span>
+              <span className="font-mono text-xs text-muted">#{alert.alert_id}</span>
             </div>
-            <h2 id="alert-detail-title" className="mt-2 text-base font-semibold text-slate-100">
+            <h2 id="alert-detail-title" className="mt-2 text-base font-semibold text-fg">
               {alert.message || alert.signal_label || "Live alert"}
             </h2>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mist">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
               {alert.merchant_id &&
                 (onOpenMerchant ? (
                   <button
@@ -76,12 +76,12 @@ export default function AlertDetailModal({ alert, onClose, onAcked, onOpenMercha
                       onClose();
                       onOpenMerchant(alert.merchant_id);
                     }}
-                    className="font-mono text-brass hover:underline"
+                    className="font-mono text-brand-fg hover:underline"
                   >
                     {alert.merchant_id}
                   </button>
                 ) : (
-                  <span className="font-mono text-slate-200">{alert.merchant_id}</span>
+                  <span className="font-mono text-fg">{alert.merchant_id}</span>
                 ))}
               {alert.category && <span>{alert.category}</span>}
               {alert.day && <span>Day: {fmtDay(alert.day)}</span>}
@@ -92,7 +92,7 @@ export default function AlertDetailModal({ alert, onClose, onAcked, onOpenMercha
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-ink-800 hover:text-slate-100"
+            className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg"
             aria-label="Close alert detail"
           >
             <X className="h-4 w-4" aria-hidden />
@@ -101,34 +101,34 @@ export default function AlertDetailModal({ alert, onClose, onAcked, onOpenMercha
 
         <div className="mt-4 space-y-3 text-sm">
           {alert.signal_label && (
-            <div className="flex items-center gap-2 text-xs text-mist">
-              <ShieldAlert className="h-3.5 w-3.5 text-brass" aria-hidden />
+            <div className="flex items-center gap-2 text-xs text-muted">
+              <ShieldAlert className="h-3.5 w-3.5 text-brand-fg" aria-hidden />
               <span>Signal:</span>
-              <span className="font-medium text-slate-200">{alert.signal_label}</span>
+              <span className="font-medium text-fg">{alert.signal_label}</span>
               {alert.signal_type && (
-                <span className="font-mono text-[11px] text-slate-400">({alert.signal_type})</span>
+                <span className="font-mono text-[11px] text-muted">({alert.signal_type})</span>
               )}
             </div>
           )}
 
-          <div className="rounded-lg border border-line bg-ink-950/60 p-3">
-            <p className="text-xs font-medium text-mist">Explanation</p>
-            <p className="mt-1 text-sm text-slate-200">
+          <div className="rounded-lg border border-line bg-canvas/60 p-3">
+            <p className="text-xs font-medium text-muted">Explanation</p>
+            <p className="mt-1 text-sm text-fg">
               {alert.explanation || "No additional explanation provided."}
             </p>
           </div>
 
-          <div className="rounded-lg border border-line bg-ink-950/60 p-3">
-            <p className="text-xs font-medium text-mist">Recommended action</p>
-            <p className="mt-1 text-sm text-slate-100">
+          <div className="rounded-lg border border-line bg-canvas/60 p-3">
+            <p className="text-xs font-medium text-muted">Recommended action</p>
+            <p className="mt-1 text-sm text-fg">
               {alert.recommended_action || "Review merchant traffic and monitor payment status."}
             </p>
           </div>
 
-          <div className="flex items-center gap-2 rounded-lg border border-line/70 bg-ink-850/60 px-3 py-2 text-xs text-slate-300">
-            <Users className="h-3.5 w-3.5 text-brass" aria-hidden />
-            <span className="text-mist">Owner team:</span>
-            <span className="font-medium text-slate-100">{alert.owner_team || "Operations"}</span>
+          <div className="flex items-center gap-2 rounded-lg border border-line/70 bg-surface-2/60 px-3 py-2 text-xs text-fg-2">
+            <Users className="h-3.5 w-3.5 text-brand-fg" aria-hidden />
+            <span className="text-muted">Owner team:</span>
+            <span className="font-medium text-fg">{alert.owner_team || "Operations"}</span>
           </div>
         </div>
 
@@ -139,7 +139,7 @@ export default function AlertDetailModal({ alert, onClose, onAcked, onOpenMercha
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="rounded-lg border border-line bg-ink-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-ink-700"
+            className="rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-3"
           >
             Close
           </button>
@@ -147,7 +147,7 @@ export default function AlertDetailModal({ alert, onClose, onAcked, onOpenMercha
             type="button"
             onClick={handleAck}
             disabled={busy || Boolean(alert.acked)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brass px-3.5 py-1.5 text-xs font-semibold text-ink-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-xs font-semibold text-on-brand hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />

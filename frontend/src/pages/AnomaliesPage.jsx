@@ -157,7 +157,7 @@ export default function AnomaliesPage({
         <ErrorBanner title="Could not load filter options" error={filterState.error} onRetry={onRetryMeta} />
       )}
 
-      <div className="space-y-2 rounded-xl border border-line bg-ink-900 p-3">
+      <div className="space-y-2 rounded-xl border border-line bg-surface p-3">
         <div className="flex flex-wrap items-end gap-3">
           <Select
             label="Period"
@@ -167,7 +167,7 @@ export default function AnomaliesPage({
           />
           {activePeriod === "custom" && (
             <>
-              <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-mist">
+              <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-muted">
                 From
                 <input
                   type="date"
@@ -175,10 +175,10 @@ export default function AnomaliesPage({
                   min={meta?.date_min || undefined}
                   max={customTo && maxDate && customTo < maxDate ? customTo : maxDate || undefined}
                   onChange={(e) => updateFilter({ period: "custom", customFrom: e.target.value })}
-                  className="rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm text-slate-100"
+                  className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg"
                 />
               </label>
-              <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-mist">
+              <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-muted">
                 To
                 <input
                   type="date"
@@ -186,7 +186,7 @@ export default function AnomaliesPage({
                   min={customFrom || meta?.date_min || undefined}
                   max={maxDate || undefined}
                   onChange={(e) => updateFilter({ period: "custom", customTo: e.target.value })}
-                  className="rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm text-slate-100"
+                  className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg"
                 />
               </label>
             </>
@@ -218,14 +218,14 @@ export default function AnomaliesPage({
               ...CRITICALITY_LEVELS.map((c) => ({ value: c, label: c })),
             ]}
           />
-          <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-mist">
+          <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-muted">
             Signal code
             <input
               value={signal}
               maxLength={40}
               onChange={(e) => updateFilter({ signal: e.target.value }, { replace: true })}
               placeholder="e.g. S3_decline"
-              className="rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500"
+              className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg placeholder:text-subtle"
             />
           </label>
           <Select
@@ -240,7 +240,7 @@ export default function AnomaliesPage({
             ]}
           />
         </div>
-        <p className="flex items-center gap-1.5 text-xs text-mist">
+        <p className="flex items-center gap-1.5 text-xs text-muted">
           <Info className="h-3.5 w-3.5 shrink-0" aria-hidden />
           <span>
             Defaulting to the test period so training-period days are excluded. Channel and payment status filters do not apply to merchant-day anomalies.
@@ -265,9 +265,9 @@ export default function AnomaliesPage({
               <button
                 type="button"
                 onClick={() => updateFilter({ order: order === "asc" ? "desc" : "asc" })}
-                className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-line bg-ink-800 px-3 text-xs font-medium text-slate-100 hover:bg-ink-700"
+                className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 text-xs font-medium text-fg hover:bg-surface-3"
               >
-                <ArrowDownUp className="h-3.5 w-3.5 text-mist" aria-hidden />
+                <ArrowDownUp className="h-3.5 w-3.5 text-muted" aria-hidden />
                 {order === "asc" ? "Asc" : "Desc"}
               </button>
             </div>
@@ -278,11 +278,11 @@ export default function AnomaliesPage({
           ) : listLoading || !pageData ? (
             <Skeleton className="h-80" />
           ) : pageData.items.length === 0 ? (
-            <p className="text-sm text-mist">No flagged days match these filters.</p>
+            <p className="text-sm text-muted">No flagged days match these filters.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[600px] text-left text-sm">
-                <thead className="text-xs text-mist">
+                <thead className="text-xs text-muted">
                   <tr className="border-b border-line">
                     <th className="py-2 pr-3 font-medium">Criticality</th>
                     <th className="py-2 pr-3 font-medium">Observed signal</th>
@@ -299,7 +299,7 @@ export default function AnomaliesPage({
                         key={a.anomaly_id}
                         onClick={() => onSelectAnomaly?.(a.anomaly_id)}
                         className={`cursor-pointer ${
-                          isSelected ? "bg-ink-700/70" : "hover:bg-ink-800/60"
+                          isSelected ? "bg-surface-3/70" : "hover:bg-surface-2/60"
                         }`}
                       >
                         <td className="py-2.5 pr-3">
@@ -309,19 +309,19 @@ export default function AnomaliesPage({
                           </div>
                         </td>
                         <td className="py-2.5 pr-3">
-                          <span className="font-medium text-slate-100">{a.signal_label}</span>
-                          <span className="block text-[11px] text-mist">{a.signal_type}</span>
+                          <span className="font-medium text-fg">{a.signal_label}</span>
+                          <span className="block text-[11px] text-muted">{a.signal_type}</span>
                         </td>
                         <td className="py-2.5 pr-3">
-                          <span className="font-medium text-slate-100">{a.merchant_id}</span>
-                          {a.category && <span className="block text-xs text-mist">{a.category}</span>}
+                          <span className="font-medium text-fg">{a.merchant_id}</span>
+                          {a.category && <span className="block text-xs text-muted">{a.category}</span>}
                         </td>
                         <td className="py-2.5 pr-3 whitespace-nowrap">{fmtDay(a.day)}</td>
                         <td className="py-2.5">
                           {a.baseline_source && a.baseline_source !== "own" ? (
                             <Badge tone="blue">{BASELINE_LABELS[a.baseline_source] ?? "Benchmark"}</Badge>
                           ) : (
-                            <span className="text-xs text-mist">{BASELINE_LABELS.own}</span>
+                            <span className="text-xs text-muted">{BASELINE_LABELS.own}</span>
                           )}
                         </td>
                       </tr>
@@ -332,7 +332,7 @@ export default function AnomaliesPage({
             </div>
           )}
 
-          <div className="mt-4 flex items-center justify-between text-sm text-mist">
+          <div className="mt-4 flex items-center justify-between text-sm text-muted">
             <span>
               Page {page} of {pages}
             </span>
@@ -369,7 +369,7 @@ export default function AnomaliesPage({
                 type="button"
                 onClick={closeDetail}
                 aria-label="Close detail"
-                className="rounded-lg p-1 text-mist hover:bg-ink-800 hover:text-slate-100"
+                className="rounded-lg p-1 text-muted hover:bg-surface-2 hover:text-fg"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -395,40 +395,40 @@ export default function AnomaliesPage({
                     <button
                       type="button"
                       onClick={() => onOpenMerchant(detail.merchant_id)}
-                      className="inline-flex items-center gap-1 text-base font-semibold text-sky-300 hover:underline"
+                      className="inline-flex items-center gap-1 text-base font-semibold text-info-fg hover:underline"
                     >
                       {detail.merchant_id}
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden />
                     </button>
-                    <span className="text-xs text-mist">
+                    <span className="text-xs text-muted">
                       {fmtDay(detail.day)} · {detail.category || "Uncategorized"}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-100">{detail.explanation}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-fg">{detail.explanation}</p>
                   {detail.evidence?.rarity && (
-                    <p className="mt-1.5 text-xs font-medium text-amber-200">
+                    <p className="mt-1.5 text-xs font-medium text-warning-fg">
                       Rarity: {String(detail.evidence.rarity)}
                     </p>
                   )}
                 </div>
 
-                <dl className="space-y-2 rounded-lg bg-ink-950/60 p-3 text-xs">
+                <dl className="space-y-2 rounded-lg bg-canvas/60 p-3 text-xs">
                   <div className="flex gap-2">
-                    <User className="mt-0.5 h-3.5 w-3.5 shrink-0 text-mist" aria-hidden />
+                    <User className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden />
                     <div>
                       <dt className="sr-only">Owner team</dt>
-                      <dd className="text-slate-200">
-                        <span className="text-mist">Owner: </span>
+                      <dd className="text-fg">
+                        <span className="text-muted">Owner: </span>
                         {detail.owner_team}
                       </dd>
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <Wrench className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brass" aria-hidden />
+                    <Wrench className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-fg" aria-hidden />
                     <div>
                       <dt className="sr-only">Recommended action</dt>
-                      <dd className="text-slate-200">
-                        <span className="text-mist">Action: </span>
+                      <dd className="text-fg">
+                        <span className="text-muted">Action: </span>
                         {detail.recommended_action}
                       </dd>
                     </div>
@@ -437,7 +437,7 @@ export default function AnomaliesPage({
 
                 {detail.evidence && Object.keys(detail.evidence).length > 0 && (
                   <div>
-                    <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-mist">
+                    <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
                       Observed vs expected figures
                     </h3>
                     <dl className="grid grid-cols-2 gap-2 text-xs">
@@ -445,9 +445,9 @@ export default function AnomaliesPage({
                         .filter(([k]) => detail.evidence[k] != null && detail.evidence[k] !== "")
                         .map(([k, label]) => [k, label, detail.evidence[k]])
                         .map(([k, label, v]) => (
-                          <div key={k} className="rounded-lg border border-line/60 bg-ink-800/60 px-2.5 py-2">
-                            <dt className="truncate text-[11px] text-mist">{label}</dt>
-                            <dd className="mt-0.5 font-semibold text-slate-100">
+                          <div key={k} className="rounded-lg border border-line/60 bg-surface-2/60 px-2.5 py-2">
+                            <dt className="truncate text-[11px] text-muted">{label}</dt>
+                            <dd className="mt-0.5 font-semibold text-fg">
                               {k === "baseline_source" ? (BASELINE_LABELS[v] ?? String(v)) : String(v)}
                             </dd>
                           </div>
@@ -456,7 +456,7 @@ export default function AnomaliesPage({
                   </div>
                 )}
 
-                <p className="text-[11px] text-mist">
+                <p className="text-[11px] text-muted">
                   Signal code: {detail.signal_type} · Surprise index: {fmtMetric(detail.anomaly_score, 2)}
                 </p>
 
@@ -466,7 +466,7 @@ export default function AnomaliesPage({
                     onClick={() =>
                       onDrilldownPayments(detail.drilldown.transactions_query, detail.anomaly_id)
                     }
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brass px-4 py-2 text-sm font-semibold text-ink-950 hover:brightness-110"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-on-brand hover:brightness-110"
                   >
                     <ReceiptText className="h-4 w-4" aria-hidden />
                     Show me the payments

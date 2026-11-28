@@ -46,16 +46,16 @@ export default function FilterBar({
     filters.period !== "7" ||
     Boolean(filters.channel || filters.category || filters.status || (!hideMerchant && filters.merchant_id));
 
-  const dateInputClass = "rounded-lg border border-line bg-ink-800 px-3 py-2 text-sm text-slate-100";
+  const dateInputClass = "rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg";
 
   return (
-    <div className="space-y-3 rounded-xl border border-line bg-ink-900 p-3">
+    <div className="space-y-3 rounded-xl border border-line bg-surface p-3">
       <div className="flex flex-wrap items-end gap-3">
         <Select label="Period" value={filters.period} onChange={set("period")} options={periodOptions} />
 
         {filters.period === "custom" && (
           <>
-            <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-mist">
+            <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-muted">
               From
               <input
                 type="date"
@@ -66,7 +66,7 @@ export default function FilterBar({
                 className={dateInputClass}
               />
             </label>
-            <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-mist">
+            <label className="flex min-w-36 flex-1 flex-col gap-1 text-xs text-muted">
               To
               <input
                 type="date"
@@ -115,7 +115,7 @@ export default function FilterBar({
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-line bg-ink-800 px-3 text-xs font-medium text-mist hover:bg-ink-700 hover:text-slate-100"
+            className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 text-xs font-medium text-muted hover:bg-surface-3 hover:text-fg"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden />
             Reset

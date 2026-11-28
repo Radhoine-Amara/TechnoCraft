@@ -122,17 +122,17 @@ export default function IncidentDetailDrawer({
         aria-label="Incident detail"
         aria-hidden={!open}
         inert={!open}
-        className={`no-print fixed right-0 top-0 z-50 flex h-full w-full max-w-2xl flex-col border-l border-line bg-ink-900 shadow-2xl transition-transform duration-200 ${
+        className={`no-print fixed right-0 top-0 z-50 flex h-full w-full max-w-2xl flex-col border-l border-line bg-surface shadow-2xl transition-transform duration-200 ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
       >
         <header className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
-            <p className="text-xs text-mist">
+            <p className="text-xs text-muted">
               Incident detail · {incidentId || "—"}
               {asOf ? ` · as of ${asOf}` : ""}
             </p>
-            <h2 className="mt-0.5 truncate text-base font-semibold text-slate-50">
+            <h2 className="mt-0.5 truncate text-base font-semibold text-fg">
               {detail ? `#${detail.rank} · ${detail.title}` : "Loading incident…"}
             </h2>
           </div>
@@ -140,7 +140,7 @@ export default function IncidentDetailDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close incident detail"
-            className="rounded-lg p-1.5 text-mist hover:bg-ink-800 hover:text-slate-100"
+            className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg"
           >
             <X className="h-5 w-5" />
           </button>
@@ -157,7 +157,7 @@ export default function IncidentDetailDrawer({
             </div>
           ) : detail ? (
             <>
-              <section className="rounded-xl border border-line bg-ink-800/70 p-4">
+              <section className="rounded-xl border border-line bg-surface-2/70 p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="slate">Rank #{detail.rank}</Badge>
                   <Badge tone={detail.status === "Active" ? "red" : "green"}>
@@ -181,88 +181,88 @@ export default function IncidentDetailDrawer({
                   <ExplainedByBadges item={detail} />
                 </div>
 
-                <p className="mt-2 text-xs text-mist">
+                <p className="mt-2 text-xs text-muted">
                   Grouped by {GROUP_BY_LABELS[detail.group_by] || detail.group_by}:{" "}
-                  <strong className="text-slate-100">{detail.group_label}</strong> ·{" "}
+                  <strong className="text-fg">{detail.group_label}</strong> ·{" "}
                   {fmtDay(detail.start_day)} – {fmtDay(detail.end_day)} · {detail.n_merchants} merchants ·{" "}
                   {detail.n_member_days} merchant-days
                 </p>
 
-                <dl className="mt-3 space-y-1.5 rounded-lg bg-ink-950/60 p-3 text-sm">
+                <dl className="mt-3 space-y-1.5 rounded-lg bg-canvas/60 p-3 text-sm">
                   <div className="flex gap-2">
-                    <User className="mt-0.5 h-4 w-4 shrink-0 text-mist" aria-hidden />
+                    <User className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
                     <dt className="sr-only">Owner team</dt>
                     <dd>
-                      <span className="text-mist">Owner team: </span>
+                      <span className="text-muted">Owner team: </span>
                       {detail.owner_team || "Unassigned"}
                     </dd>
                   </div>
                   <div className="flex gap-2">
-                    <Wrench className="mt-0.5 h-4 w-4 shrink-0 text-brass" aria-hidden />
+                    <Wrench className="mt-0.5 h-4 w-4 shrink-0 text-brand-fg" aria-hidden />
                     <dt className="sr-only">First action</dt>
                     <dd>
-                      <span className="text-mist">Recommended first step: </span>
+                      <span className="text-muted">Recommended first step: </span>
                       {detail.first_action || "Inspect member merchant-days below."}
                     </dd>
                   </div>
                 </dl>
               </section>
 
-              <section className="rounded-xl border border-line bg-ink-800/50 p-4">
+              <section className="rounded-xl border border-line bg-surface-2/50 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold text-slate-100">Why this rank</h3>
-                    <p className="text-xs text-mist">
+                    <h3 className="text-sm font-semibold text-fg">Why this rank</h3>
+                    <p className="text-xs text-muted">
                       Priority score = impact × severity × confidence × urgency × actionability
                     </p>
                   </div>
-                  <span className="rounded-lg bg-ink-950 px-2.5 py-1 text-sm font-semibold text-brass">
+                  <span className="rounded-lg bg-canvas px-2.5 py-1 text-sm font-semibold text-brand-fg">
                     Score: {fmtNum(detail.priority_score)}
                   </span>
                 </div>
 
                 <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-5">
-                  <div className="rounded-lg bg-ink-950/70 p-2.5">
-                    <dt className="text-mist">Impact at risk</dt>
-                    <dd className="mt-1 text-sm font-semibold text-slate-50">
+                  <div className="rounded-lg bg-canvas/70 p-2.5">
+                    <dt className="text-muted">Impact at risk</dt>
+                    <dd className="mt-1 text-sm font-semibold text-fg">
                       {fmtDzd(detail.priority_components.impact_dzd_at_risk)}
                     </dd>
                   </div>
-                  <div className="rounded-lg bg-ink-950/70 p-2.5">
-                    <dt className="text-mist">Severity</dt>
-                    <dd className="mt-1 text-sm font-semibold text-slate-50">
+                  <div className="rounded-lg bg-canvas/70 p-2.5">
+                    <dt className="text-muted">Severity</dt>
+                    <dd className="mt-1 text-sm font-semibold text-fg">
                       {fmtMetric(detail.priority_components.severity, 2)}
                     </dd>
                   </div>
-                  <div className="rounded-lg bg-ink-950/70 p-2.5">
-                    <dt className="text-mist">Confidence</dt>
-                    <dd className="mt-1 text-sm font-semibold text-slate-50">
+                  <div className="rounded-lg bg-canvas/70 p-2.5">
+                    <dt className="text-muted">Confidence</dt>
+                    <dd className="mt-1 text-sm font-semibold text-fg">
                       {fmtMetric(detail.priority_components.confidence, 2)}
                     </dd>
                   </div>
-                  <div className="rounded-lg bg-ink-950/70 p-2.5">
-                    <dt className="text-mist">Urgency</dt>
-                    <dd className="mt-1 text-sm font-semibold text-slate-50">
+                  <div className="rounded-lg bg-canvas/70 p-2.5">
+                    <dt className="text-muted">Urgency</dt>
+                    <dd className="mt-1 text-sm font-semibold text-fg">
                       {fmtMetric(detail.priority_components.urgency, 2)}
                     </dd>
                   </div>
-                  <div className="rounded-lg bg-ink-950/70 p-2.5">
-                    <dt className="text-mist">Actionability</dt>
-                    <dd className="mt-1 text-sm font-semibold text-slate-50">
+                  <div className="rounded-lg bg-canvas/70 p-2.5">
+                    <dt className="text-muted">Actionability</dt>
+                    <dd className="mt-1 text-sm font-semibold text-fg">
                       {fmtMetric(detail.priority_components.actionability, 2)}
                     </dd>
                   </div>
                 </dl>
               </section>
 
-              <section className="rounded-xl border border-line bg-ink-800/50 p-4">
+              <section className="rounded-xl border border-line bg-surface-2/50 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-semibold text-slate-100">Operator actions</h3>
+                      <h3 className="text-sm font-semibold text-fg">Operator actions</h3>
                       {asOf && <Badge tone="amber">Latest run (not replayed)</Badge>}
                     </div>
-                    <p className="text-xs text-mist">
+                    <p className="text-xs text-muted">
                       Recovery is detected automatically from data; acknowledge or record an operational note.
                     </p>
                   </div>
@@ -272,8 +272,8 @@ export default function IncidentDetailDrawer({
                     disabled={detail.acked || busyAction !== null}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                       detail.acked
-                        ? "border border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
-                        : "bg-brass text-ink-950 hover:brightness-110 disabled:opacity-50"
+                        ? "border border-success/30 bg-success/15 text-success-fg"
+                        : "bg-brand text-on-brand hover:brightness-110 disabled:opacity-50"
                     }`}
                   >
                     {busyAction === "ack" ? (
@@ -286,7 +286,7 @@ export default function IncidentDetailDrawer({
                 </div>
 
                 <form onSubmit={handleAddNote} className="mt-3 space-y-2">
-                  <label className="block text-xs text-mist">
+                  <label className="block text-xs text-muted">
                     Add operational note (no card numbers or disallowed wording)
                     <textarea
                       rows={3}
@@ -297,17 +297,17 @@ export default function IncidentDetailDrawer({
                         if (actionError) setActionError("");
                       }}
                       placeholder="Document triage findings or next follow-up…"
-                      className="mt-1 w-full rounded-lg border border-line bg-ink-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500"
+                      className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg placeholder:text-subtle"
                     />
                   </label>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className={`text-xs ${remaining < 40 ? "text-amber-300" : "text-mist"}`}>
+                    <span className={`text-xs ${remaining < 40 ? "text-warning-fg" : "text-muted"}`}>
                       {note.length} / {NOTE_MAX_LEN} characters
                     </span>
                     <button
                       type="submit"
                       disabled={!note.trim() || note.length > NOTE_MAX_LEN || busyAction !== null}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-ink-700 px-3 py-1.5 text-xs font-medium text-slate-100 hover:bg-ink-700/80 disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-3 px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-3/80 disabled:opacity-40"
                     >
                       {busyAction === "note" ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -322,14 +322,14 @@ export default function IncidentDetailDrawer({
                 {actionError && (
                   <div
                     role="alert"
-                    className="mt-2 flex items-start gap-2 rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+                    className="mt-2 flex items-start gap-2 rounded-lg border border-critical/30 bg-critical/10 px-3 py-2 text-xs text-critical-fg"
                   >
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-300" aria-hidden />
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-critical-fg" aria-hidden />
                     <span>{actionError}</span>
                   </div>
                 )}
                 {actionNotice && !actionError && (
-                  <p className="mt-2 flex items-center gap-1.5 text-xs text-emerald-300">
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-success-fg">
                     <Info className="h-3.5 w-3.5" aria-hidden />
                     {actionNotice}
                   </p>
@@ -338,30 +338,30 @@ export default function IncidentDetailDrawer({
                 {detail.actions?.length > 0 && (
                   <ul className="mt-3 space-y-2 border-t border-line pt-3">
                     {detail.actions.map((a) => (
-                      <li key={a.id} className="rounded-lg bg-ink-950/60 px-3 py-2 text-xs">
+                      <li key={a.id} className="rounded-lg bg-canvas/60 px-3 py-2 text-xs">
                         <div className="flex items-center justify-between gap-2">
                           <Badge tone={a.action === "ack" ? "blue" : "slate"}>
                             {a.action === "ack" ? "Acknowledged" : "Note"}
                           </Badge>
-                          <span className="inline-flex items-center gap-1 text-[11px] text-mist">
+                          <span className="inline-flex items-center gap-1 text-[11px] text-muted">
                             <Clock className="h-3 w-3" aria-hidden />
                             {fmtIsoDateTime(a.at)}
                           </span>
                         </div>
-                        {a.note && <p className="mt-1.5 text-sm text-slate-200">{a.note}</p>}
+                        {a.note && <p className="mt-1.5 text-sm text-fg">{a.note}</p>}
                       </li>
                     ))}
                   </ul>
                 )}
               </section>
 
-              <section className="rounded-xl border border-line bg-ink-800/50 p-4">
-                <h3 className="text-sm font-semibold text-slate-100">
+              <section className="rounded-xl border border-line bg-surface-2/50 p-4">
+                <h3 className="text-sm font-semibold text-fg">
                   Member merchant-days ({detail.members?.length ?? 0})
                 </h3>
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="text-mist">
+                    <thead className="text-muted">
                       <tr className="border-b border-line">
                         <th className="py-1.5 pr-2 font-medium">Merchant</th>
                         <th className="py-1.5 pr-2 font-medium">Day</th>
@@ -381,14 +381,14 @@ export default function IncidentDetailDrawer({
                                 onClose();
                                 onOpenMerchant?.(m.merchant_id);
                               }}
-                              className="font-medium text-sky-300 hover:underline"
+                              className="font-medium text-info-fg hover:underline"
                             >
                               {m.merchant_id}
                             </button>
                           </td>
                           <td className="py-2 pr-2">{fmtDay(m.day)}</td>
                           <td className="py-2 pr-2">
-                            <span className="text-slate-200">{m.signal_label}</span>
+                            <span className="text-fg">{m.signal_label}</span>
                             {(m.explained_by?.length > 0 || m.original_criticality) && (
                               <div className="mt-1 flex flex-wrap gap-1">
                                 <ExplainedByBadges item={m} />
@@ -406,7 +406,7 @@ export default function IncidentDetailDrawer({
                                 onClose();
                                 onOpenAnomaly?.(m.anomaly_id);
                               }}
-                              className="inline-flex items-center gap-1 rounded border border-line px-2 py-0.5 text-[11px] text-mist hover:bg-ink-700 hover:text-slate-100"
+                              className="inline-flex items-center gap-1 rounded border border-line px-2 py-0.5 text-[11px] text-muted hover:bg-surface-3 hover:text-fg"
                             >
                               Anomaly
                               <ExternalLink className="h-3 w-3" aria-hidden />
@@ -420,11 +420,11 @@ export default function IncidentDetailDrawer({
               </section>
 
               {detail.timeline?.length > 0 && (
-                <section className="rounded-xl border border-line bg-ink-800/50 p-4">
-                  <h3 className="text-sm font-semibold text-slate-100">Daily progression</h3>
+                <section className="rounded-xl border border-line bg-surface-2/50 p-4">
+                  <h3 className="text-sm font-semibold text-fg">Daily progression</h3>
                   <div className="mt-2 overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="text-mist">
+                      <thead className="text-muted">
                         <tr className="border-b border-line">
                           <th className="py-1.5 pr-2 font-medium">Day</th>
                           <th className="py-1.5 pr-2 text-right font-medium">Merchants</th>

@@ -48,12 +48,12 @@ export default function IncidentQueue({
       title="Priority incident queue"
       subtitle="Ordered by backend triage rank (#1 = handle first). Filtered views keep original queue ranks."
       action={
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-ink-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-ink-700">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs text-fg hover:bg-surface-3">
           <input
             type="checkbox"
             checked={showRecovered}
             onChange={(e) => onToggleShowRecovered(e.target.checked)}
-            className="h-3.5 w-3.5 accent-amber-400"
+            className="h-3.5 w-3.5 accent-warning"
           />
           Show all (including Recovered)
         </label>
@@ -74,7 +74,7 @@ export default function IncidentQueue({
             options={GROUP_BY_OPTIONS}
           />
         </div>
-        <p className="flex items-center gap-1.5 text-xs text-mist">
+        <p className="flex items-center gap-1.5 text-xs text-muted">
           <Info className="h-3.5 w-3.5 shrink-0" aria-hidden />
           <span>
             Showing {showRecovered ? "Active and Recovered" : "Active only"} incidents — payment channel and payment status filters do not apply at incident level.
@@ -87,7 +87,7 @@ export default function IncidentQueue({
       ) : loading || !pageData ? (
         <Skeleton className="h-64" />
       ) : items.length === 0 ? (
-        <p className="rounded-lg border border-line/60 bg-ink-950/40 p-6 text-center text-sm text-mist">
+        <p className="rounded-lg border border-line/60 bg-canvas/40 p-6 text-center text-sm text-muted">
           {showRecovered
             ? "No incidents match these filters."
             : "No Active incidents match these filters. Toggle “Show all (including Recovered)” to review recovered incidents."}
@@ -105,21 +105,21 @@ export default function IncidentQueue({
                     onClick={() => onSelectIncident(inc.incident_id)}
                     className={`w-full rounded-lg border p-4 text-left transition-colors ${
                       active
-                        ? "border-line bg-ink-800 hover:border-brass/60 hover:bg-ink-800/90"
-                        : "border-line/60 bg-ink-900/70 opacity-85 hover:border-line"
+                        ? "border-line bg-surface-2 hover:border-brand/60 hover:bg-surface-2/90"
+                        : "border-line/60 bg-surface/70 opacity-85 hover:border-line"
                     }`}
                   >
                     <div className="flex flex-wrap items-start gap-3">
                       <span
                         title={`Global queue rank #${inc.rank}`}
-                        className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-ink-700 px-2 text-sm font-bold text-brass"
+                        className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-surface-3 px-2 text-sm font-bold text-brand-fg"
                       >
                         #{inc.rank}
                       </span>
 
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-semibold text-slate-100">{inc.title}</h3>
+                          <h3 className="font-semibold text-fg">{inc.title}</h3>
                           <Badge tone={active ? "red" : "green"}>
                             {active ? (
                               <AlertTriangle className="h-3 w-3" aria-hidden />
@@ -138,7 +138,7 @@ export default function IncidentQueue({
                           )}
                           <ExplainedByBadges item={inc} />
                         </div>
-                        <p className="mt-1 text-xs text-mist">
+                        <p className="mt-1 text-xs text-muted">
                           {GROUP_BY_LABELS[inc.group_by] || inc.group_by}: {inc.group_label} ·{" "}
                           {fmtNum(inc.n_merchants)} {inc.n_merchants === 1 ? "merchant" : "merchants"} ·{" "}
                           {fmtDay(inc.start_day)} – {fmtDay(inc.end_day)}
@@ -146,22 +146,22 @@ export default function IncidentQueue({
                       </div>
 
                       <div className="text-right">
-                        <p className="text-base font-semibold text-slate-50">
+                        <p className="text-base font-semibold text-fg">
                           {fmtDzd(inc.priority_components?.impact_dzd_at_risk)}
                         </p>
-                        <p className="text-[11px] text-mist">
+                        <p className="text-[11px] text-muted">
                           impact · score {fmtNum(inc.priority_score)}
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-3 grid gap-1.5 rounded-lg bg-ink-950/60 p-2.5 text-xs text-slate-300 sm:grid-cols-2">
+                    <div className="mt-3 grid gap-1.5 rounded-lg bg-canvas/60 p-2.5 text-xs text-fg-2 sm:grid-cols-2">
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <User className="h-3.5 w-3.5 shrink-0 text-mist" aria-hidden />
+                        <User className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden />
                         <span>Owner: {inc.owner_team || "Unassigned"}</span>
                       </span>
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <Wrench className="h-3.5 w-3.5 shrink-0 text-brass" aria-hidden />
+                        <Wrench className="h-3.5 w-3.5 shrink-0 text-brand-fg" aria-hidden />
                         <span className="min-w-0 sm:truncate">{inc.first_action || "Open for details & actions"}</span>
                       </span>
                     </div>
@@ -171,7 +171,7 @@ export default function IncidentQueue({
             })}
           </ol>
 
-          <div className="mt-4 flex items-center justify-between text-xs text-mist">
+          <div className="mt-4 flex items-center justify-between text-xs text-muted">
             <span>
               Showing {items.length} of {fmtNum(total)} incidents · Page {page} of {pages}
             </span>
