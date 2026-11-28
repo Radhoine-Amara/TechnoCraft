@@ -3049,10 +3049,16 @@
           "saved": {
             "title": "Saved",
             "type": "integer"
+          },
+          "skipped": {
+            "description": "Rows with no name, email or phone (left empty).",
+            "title": "Skipped",
+            "type": "integer"
           }
         },
         "required": [
           "saved",
+          "skipped",
           "rejected"
         ],
         "title": "MerchantContactUpload",

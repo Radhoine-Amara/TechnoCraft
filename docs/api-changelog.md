@@ -40,7 +40,7 @@ category (403 otherwise).
 | `GET /merchants/{merchant_id}/contact` | `{merchant_id, contact: {contact_name, email, phone, updated_by, updated_at} \| null, editable}`; 404 unknown merchant |
 | `PUT /merchants/{merchant_id}/contact` | `{contact_name, email, phone}` (an email or a phone) → same shape |
 | `DELETE /merchants/{merchant_id}/contact` | 204 |
-| `POST /merchant-contacts/upload` | supervisor; CSV `merchant_id, contact_name, email, phone` → `{saved, rejected: [{row, reason}]}` |
+| `POST /merchant-contacts/upload` | supervisor; CSV `merchant_id, contact_name, email, phone` → `{saved, skipped, rejected: [{row, reason}]}`; rows left empty are skipped |
 
 Demo file (invented contacts, `@example.dz`): `config/demo/merchant_contacts.csv`.
 

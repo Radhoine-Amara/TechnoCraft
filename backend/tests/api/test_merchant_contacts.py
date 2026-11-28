@@ -95,6 +95,7 @@ def test_the_supervisor_loads_a_csv(client, supervisor_headers, manager_headers)
         "M002,Desk B,,+213 555 00 00 02\n"
         "M999,Unknown,x@example.dz,\n"
         "M003,Bad,not-an-email,\n"
+        "M004,,,\n"
     )
     r = client.post(
         "/api/v1/merchant-contacts/upload",
@@ -104,6 +105,7 @@ def test_the_supervisor_loads_a_csv(client, supervisor_headers, manager_headers)
     assert r.status_code == 200
     assert r.json() == {
         "saved": 2,
+        "skipped": 1,  # an empty template row is not an error
         "rejected": [
             {"row": 2, "reason": "Unknown merchant."},
             {"row": 3, "reason": "Invalid email or phone, or a missing name."},
