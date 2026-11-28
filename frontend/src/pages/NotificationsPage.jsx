@@ -19,6 +19,7 @@ import {
   getNotifications,
   isAbortError,
 } from "../api/client";
+import MerchantContactsUpload from "../components/MerchantContactsUpload";
 import { Badge, ErrorBanner, Panel, Select, Skeleton } from "../components/ui";
 import { useAuth } from "../context/useAuth";
 import { categoryNames, fmtIsoDateTime } from "../lib/format";
@@ -412,6 +413,8 @@ export default function NotificationsPage({ filterState }) {
           </div>
         )}
       </Panel>
+
+      {isSupervisor && <MerchantContactsUpload merchants={filterState?.data?.merchants || []} />}
 
       {/* Notification log */}
       <Panel

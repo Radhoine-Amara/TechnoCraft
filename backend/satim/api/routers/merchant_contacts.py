@@ -133,9 +133,12 @@ async def upload_contacts(
     if not needed <= set(reader.fieldnames or []):
         raise HTTPException(422, "Columns needed: merchant_id, contact_name, email, phone.")
     known = {m for (m,) in con.execute("SELECT merchant_id FROM merchants").fetchall()}
-    saved, rejected = 0, []
+    saved, skipped, rejected = 0, 0, []
     for i, row in enumerate(reader):
         merchant = (row["merchant_id"] or "").strip()
+        if not any((row[k] or "").strip() for k in ("contact_name", "email", "phone")):
+            skipped += 1  # an empty template row: nothing to save, not an error
+            continue
         if merchant not in known:
             rejected.append({"row": i, "reason": "Unknown merchant."})
             continue
@@ -152,4 +155,4 @@ async def upload_contacts(
         store.save(merchant, contact, user.username)
         saved += 1
     accounts.record(user, "merchant_contacts_uploaded", f"{saved} saved")
-    return MerchantContactUpload(saved=saved, rejected=rejected)
+    return MerchantContactUpload(saved=saved, skipped=skipped, rejected=rejected)

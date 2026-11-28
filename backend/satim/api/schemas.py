@@ -842,4 +842,5 @@ class MerchantContactView(BaseModel):
 
 class MerchantContactUpload(BaseModel):
     saved: int
+    skipped: int = Field(description="Rows with no name, email or phone (left empty).")
     rejected: list[LiveRejected]

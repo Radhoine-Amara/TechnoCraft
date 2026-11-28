@@ -493,3 +493,16 @@ export async function deleteMerchantContact(merchantId) {
     toApiError(err);
   }
 }
+
+export async function uploadMerchantContacts(csvText) {
+  try {
+    const { data } = await http.post("/api/v1/merchant-contacts/upload", csvText, {
+      headers: { "Content-Type": "text/csv" },
+      timeout: 30000,
+    });
+    return data;
+  } catch (err) {
+    toApiError(err);
+  }
+}
+
